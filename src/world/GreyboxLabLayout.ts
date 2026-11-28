@@ -283,6 +283,12 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
       targetPosition: { x: -18.3, y: 3.0, z: -14.2 },
       visibility: 'DIAGNOSTIC_ONLY',
     },
+    {
+      id: 'anchor-combat-shield',
+      position: { x: 15.8, y: 1.55, z: -13.2 },
+      targetPosition: { x: 17.4, y: 1.2, z: -16.0 },
+      visibility: 'DIAGNOSTIC_ONLY',
+    },
   ];
 
   return {
