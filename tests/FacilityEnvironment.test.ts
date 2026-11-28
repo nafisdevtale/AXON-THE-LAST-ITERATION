@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { EnemyVisualFactory } from '../src/enemies/EnemyVisualFactory';
 import { CombatEffectsManager } from '../src/render/CombatEffectsManager';
 import { buildAetherionFacility } from '../src/render/environment/AetherionFacilityBuilder';
 import { createGreyboxLabLayout } from '../src/world/GreyboxLabLayout';
@@ -79,7 +80,11 @@ describe('AetherionFacilityBuilder visual & physics alignment', () => {
       expect(facility.root.getObjectByName('aetherion-environmental-details')).toBeDefined();
       expect(facility.root.getObjectByName('aetherion-reality-demo-zone')).toBeDefined();
       expect(facility.root.getObjectByName('aetherion-combat-calibration-sector')).toBeDefined();
+      expect(facility.root.getObjectByName('aetherion-encounter-01-zone')).toBeDefined();
+      expect(facility.root.getObjectByName('aetherion-encounter-02-zone')).toBeDefined();
+      expect(facility.root.getObjectByName('aetherion-encounter-03-zone')).toBeDefined();
       expect(facility.root.getObjectByName('anchor-combat-shield')).toBeDefined();
+      expect(facility.root.getObjectByName('anchor-warden-02-shield')).toBeDefined();
       expect(facility.combatTargetVisuals.has('target-standard-01')).toBe(true);
       expect(facility.combatTargetVisuals.has('target-diagnostic-02')).toBe(true);
       expect(facility.combatTargetVisuals.has('target-shielded-03')).toBe(true);
@@ -160,5 +165,33 @@ describe('AetherionFacilityBuilder visual & physics alignment', () => {
     vfx.dispose();
     expect(vfx.group.children.length).toBe(0);
     expect(() => vfx.dispose()).not.toThrow();
+
+    // Verify procedural EnemyVisualFactory creates all 3 distinct enemy classes & disposes cleanly
+    const factory = new EnemyVisualFactory();
+    const fragVis = factory.createVisual('f1', 'FRAGMENT', { x: 0, y: 1.45, z: 0 });
+    const wardenVis = factory.createVisual('w1', 'WARDEN', { x: 2, y: 1.15, z: 0 });
+    const stalkerVis = factory.createVisual('s1', 'GLITCH_STALKER', { x: 4, y: 1.05, z: 0 });
+    expect(factory.group.children.length).toBe(3);
+
+    fragVis.updateVisuals(
+      {
+        state: 'TELEGRAPH',
+        phase: 'RENDERED',
+        activeReality: 'DIAGNOSTIC',
+        shieldActive: false,
+        isCharging: true,
+        chargeProgress: 0.7,
+        isDimensionalTransitioning: false,
+        transitionAlpha: 1,
+        velocitySpeed: 3.0,
+        timeSeconds: 1.2,
+      },
+      1 / 60,
+    );
+    wardenVis.setDead(true);
+    stalkerVis.resetVisuals();
+    factory.dispose();
+    expect(factory.group.children.length).toBe(0);
+    expect(() => factory.dispose()).not.toThrow();
   });
 });
