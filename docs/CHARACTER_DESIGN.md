@@ -16,7 +16,7 @@
   - Seen via first-person Energy Pulse gauntlet/emitter rig and subtle HUD visor telemetry.
   - In **Rendered Mode**, the emitter appears as sleek brushed ceramic/dark alloy with cyan energy conduits.
   - In **Diagnostic Mode**, the weapon hand reveals underlying wireframe mesh seams and live calibration telemetry—visually reminding the player that NK-07 is also constructed within AETHERION.
-- **Character Voice / Presence:** `[PROPOSED]` Silent protagonist (pending `[UNRESOLVED]` sign-off in `STORY_BIBLE.md`), expressing agency through movement, reality toggling, and EVE's reactive dialogue.
+- **Character Voice / Presence:** `[CONFIRMED]` Silent protagonist, expressing agency through movement, reality toggling, and EVE's reactive dialogue.
 
 ---
 
