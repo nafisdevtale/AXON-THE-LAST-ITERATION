@@ -6,35 +6,33 @@
 
 ---
 
-## 1. Control Scheme (Desktop Browser — Keyboard & Mouse)
+## 1. Control Scheme (Desktop Browser — Keyboard & Mouse) `[CONFIRMED]`
 
-| Input | Action | Status | Notes |
+| Input | Action | Phase Introduced | Notes |
 | :--- | :--- | :--- | :--- |
-| **Mouse Move** | Camera Look (Yaw / Pitch) | `[CONFIRMED]` | Requires Pointer Lock; pitch clamped to `[-85°, +85°]` `[PROPOSED]` |
-| **`W` `A` `S` `D`** | Move Forward / Strafe / Back | `[CONFIRMED]` | Normalized diagonal movement |
-| **`Space`** | Jump | `[CONFIRMED]` | Includes coyote time & jump buffer `[PROPOSED]` |
-| **`Shift`** | Phase Dash | `[CONFIRMED]` | Directional burst + brief evasion window |
-| **`Q`** | Switch Reality Mode | `[CONFIRMED]` | Toggles `RENDERED MODE` ↔ `DIAGNOSTIC MODE` |
-| **`Left Mouse (LMB)`** | Fire Energy Pulse Weapon | `[CONFIRMED]` | Primary combat & ranged pulse interaction `[PROPOSED]` |
-| **`E`** | Contextual Anchor / Log Interaction | `[PROPOSED]` | Activates nearby anchors, terminals, Mira Sen logs, Guardian Cores |
-| **`Esc`** | Pause Menu / Release Pointer Lock | `[CONFIRMED]` | Opens pause, settings, audio sliders |
+| **Mouse Move (`Mouse`)** | Look (Yaw / Pitch) | Phase 01 | Requires Pointer Lock; pitch clamped to `[-85°, +85°]` |
+| **`W` `A` `S` `D`** | Move | Phase 01 | Camera-relative XZ movement with acceleration & damping |
+| **`Escape`** | Pause | Phase 01 | Releases Pointer Lock and enters `PAUSED` state |
+| **`Space`** | Phase Dash | Phase 02 | Directional burst + brief evasion window *(no jump/coyote-time mechanics in Phase 01)* |
+| **`Q`** | Switch Reality | Phase 02 | Unlimited, free toggle between `RENDERED MODE` ↔ `DIAGNOSTIC MODE` |
+| **`Left Click`** | Energy Pulse | Phase 02 | Primary weapon; unlimited ammunition with configurable firing cooldown |
+| **`E`** | Use Anchor | Phase 02 | Contextual anchor / archival terminal / Guardian Core interaction |
 
 ---
 
-## 2. Player Movement & Kinematics `[PROPOSED]`
+## 2. Player Movement & Kinematics `[CONFIRMED / PROPOSED]`
 
-*(Exact tuning constants are starting baselines to be playtest-calibrated in Phase 01/02.)*
+*(Phase 01 establishes grounded movement, gravity, acceleration, damping, and Rapier `KinematicCharacterController` collision. Jump and coyote-time mechanics are excluded.)*
 
 | Parameter | Baseline Value | Rationale |
 | :--- | :--- | :--- |
-| **Base Walk Speed** | `7.5 m/s` | Brisk sci-fi pacing without obscuring spatial puzzles |
-| **Ground Acceleration / Friction** | Snappy (`< 0.1 s` to full speed / stop) | Prevents slippery browser-FPS platforming |
-| **Jump Height / Air Control** | `~1.6 m` peak height; `65%` air steering | Clears standard ledges cleanly; allows mid-air adjustments |
-| **Coyote Time / Jump Buffer** | `0.12 s` / `0.12 s` | Forgiving edge jumps across chasms |
-| **Phase Dash Velocity / Duration** | `~20 m/s` for `0.18 s` (`~3.6 m` burst) | Fast enough to dodge Fragment/Boss projectiles & bridge gaps |
-| **Phase Dash Cooldown** | `1.4 s` | Encourages tactical timing rather than continuous dash-spam |
-| **Dash I-Frames** | `0.16 s` during active dash | Rewards reactive dodging through sweeping beams/pulses |
-| **Fall Hazard Recovery** | Respawn at last safe ledge / checkpoint (`-15 HP`) | Prevents soft-locks in vertical puzzle rooms |
+| **Base Walk Speed** | `7.0 m/s` | Crisp first-person traversal through test corridors and arenas `[PROPOSED]` |
+| **Ground Acceleration / Damping** | Responsive (`~45 m/s²` accel, exponential damping) | Immediate directional feel without sluggish drift `[PROPOSED]` |
+| **Gravity** | `-20.0 m/s²` | Grounds the player reliably over ramps and platforms `[PROPOSED]` |
+| **Player Capsule Dimensions** | Radius `0.35 m`, Half-Height `0.55 m` (`1.8 m` total, `1.6 m` eye height) | Fits doorways and corridors cleanly in Rapier 3D `[CONFIRMED]` |
+| **Step / Slope Handling** | Autostep `<= 0.35 m`, max slope `45°` | Traverses ramps and low steps without jumping `[CONFIRMED]` |
+| **Phase Dash Velocity / Duration (`Space`)** | `~20 m/s` for `0.18 s` (`~3.6 m` burst), `1.4 s` cooldown | Phase 02+ combat evasion and gap crossing `[PROPOSED]` |
+| **Fall Hazard Recovery** | Respawn at last safe ledge / checkpoint (`-15 HP`) | Prevents soft-locks in vertical puzzle rooms `[PROPOSED]` |
 
 ---
 
@@ -57,12 +55,12 @@ Pressing `Q` switches the player's perception and interaction layer between two 
   - Highlights **Geometry Anchors** and draws dashed/glowing linkage lines to the environmental components they control.
   - Exposes specific enemy weak points (e.g., Warden shield-generator nodes, Fragment core nodes, Sentinel access locks).
   - Reveals **Glitch Stalker** phase footprints or dimensional transition vectors `[PROPOSED]`.
-- **Tactical Trade-off `[PROPOSED]`:**
-  - Instead of an artificial stamina/battery bar that interrupts puzzle solving (`[UNRESOLVED]` in GDD), Diagnostic Mode shifts visual contrast: long-range atmospheric depth cues flatten into wireframe telemetry, making it harder to judge distant Rendered-only cover/lighting details until switching back, while certain Rendered-only security barriers remain physically impassable or marked in warning red.
+- **Diagnostic Switching Cost `[CONFIRMED]`:** Switching realities via `Q` is **unlimited and free**—visual contrast and material/wireframe separation naturally distinguish tactical awareness without artificial energy meters.
+- **Hidden Platform Solidification `[CONFIRMED]`:** Hidden platforms revealed in Diagnostic Mode remain intangible until their associated **Geometry Anchor** is activated, at which point they become solid collision geometry.
 
-### 3.3 Reality Transition Edge Cases `[PROPOSED]`
-- **Anti-Embed Safety Rule:** If a player stands inside a space occupied by a `RENDERED_ONLY` solid block while in Diagnostic Mode and presses `Q`, the collision system either pushes the player cleanly to the nearest clear face (if penetration `< 0.5 m`) or holds that specific block ghosted with a pulsing amber warning until the player steps clear.
-- **Projectile Persistence:** Energy Pulse bolts fired in one mode retain their flight vector across a mid-flight `Q` toggle; weak-point evaluation occurs at the moment of impact against the current `RealityMode`.
+### 3.3 Reality Transition Edge Cases `[CONFIRMED / PROPOSED]`
+- **Strict Rejection Anti-Embed Rule `[CONFIRMED]`:** If toggling realities would embed the player's Rapier capsule collider inside newly enabled collision geometry, the transition is **rejected** immediately (preserving the current reality state and providing clear visual/audio feedback until the player steps clear).
+- **Projectile Persistence `[PROPOSED]`:** Energy Pulse bolts fired in one mode retain their flight vector across a mid-flight `Q` toggle; weak-point evaluation occurs at the moment of impact against the current `RealityMode`.
 
 ---
 
@@ -91,13 +89,13 @@ A **Geometry Anchor** is an embedded structural control node inside AETHERION's 
 ## 5. Combat System
 
 ### 5.1 Energy Pulse Weapon `[CONFIRMED / PROPOSED]`
-- **Primary Fire (`LMB`):** Fires a crisp cyan/white energy pulse bolt (`~4.5 shots/sec` semi-auto or steady hold `[PROPOSED]`, no tedious ammo scavenging—uses rapid heat/capacitor recovery only if overheated `[UNRESOLVED]`, or unlimited baseline fire for tight competition pacing `[PROPOSED]`).
-- **Dual Purpose:** Deals damage to enemies/bosses AND triggers ranged Geometry Anchors in Diagnostic Mode.
-- **Feedback:** Muzzle flash, crisp projectile trail, hit-marker reticle flash (white for normal hit, amber/crimson crit flash for Diagnostic weak-point hit), and metallic/harmonic audio confirmation.
+- **Primary Fire (`Left Click`):** Unlimited ammunition with a configurable firing cooldown (`~0.22 s` default `[PROPOSED]`), firing crisp energy pulse bolts.
+- **Dual Purpose:** Deals damage to enemies/bosses AND can trigger ranged Geometry Anchors in Diagnostic Mode `[PROPOSED]`.
+- **Feedback:** Muzzle flash, crisp projectile trail, hit-marker reticle flash, and harmonic audio confirmation.
 
 ### 5.2 Reality Switching in Combat `[CONFIRMED]`
 Combat is designed as a tactical dance rather than passive shooting:
-- **Expose & Strike:** Switch to `DIAGNOSTIC MODE` (`Q`) to spot a weak point or anchor link, fire a pulse to shatter a shield or score `2.5x` critical damage, then switch/dash (`Shift`) back to `RENDERED MODE` to use solid cover against incoming fire.
+- **Expose & Strike:** Switch to `DIAGNOSTIC MODE` (`Q`) to spot a weak point or anchor link, fire a pulse to shatter a shield or score `2.5x` critical damage, then switch/dash (`Space`) back to `RENDERED MODE` to use solid cover against incoming fire.
 - **Shielded Threats:** Frontal shots against a **Warden** in Rendered Mode ricochet (`0` or minimal chip damage), pushing the player to either flank/dash behind it or switch to Diagnostic Mode to shoot its exposed emitter node.
 - **Dimensional Tracking:** **Glitch Stalkers** shift between realities; matching or reading their Diagnostic telegraph lets NK-07 intercept them mid-transition.
 
@@ -117,8 +115,14 @@ Defeating each Chapter Guardian grants a **Guardian Core**, representing narrati
 
 ---
 
-## 7. Unresolved Mechanics Decisions
+## 7. Approved & Remaining Mechanics Decisions
 
-1. **`[UNRESOLVED]` Weapon Capacitor / Reload vs. Unlimited Fire:** Whether the Energy Pulse weapon has unlimited fire rate-limited only by cadence (`~0.22 s`), or a quick overheat/recharge mechanic to pace boss DPS.
-2. **`[UNRESOLVED]` Guardian Core Mechanical Upgrades vs. Pure Key Progression:** Whether Guardian Cores unlock new active/passive player abilities in Chapters 02–04 or function strictly as narrative/sector authorization keys.
-3. **`[UNRESOLVED]` Difficulty Tuning / Accessibility Assists:** Whether to offer an Assist toggle (e.g., slower enemy projectile speed or extended Diagnostic highlight contrast) in Settings.
+### Approved `[CONFIRMED]`
+- Unlimited, free `Q` Diagnostic Mode switching; transitions causing player collision embed are rejected.
+- Hidden platforms become solid only after their associated Geometry Anchor is activated (`E` / anchor trigger).
+- Energy Pulse has unlimited ammunition with a configurable firing cooldown (`Left Click`).
+- `Space` is mapped to Phase Dash (no jump/coyote-time mechanics in Phase 01).
+
+### Remaining Open Decisions
+1. **`[UNRESOLVED]` Guardian Core Mechanical Upgrades vs. Pure Key Progression:** Whether Guardian Cores unlock new active/passive player abilities in Chapters 02–04 or function strictly as narrative/sector authorization keys.
+2. **`[UNRESOLVED]` Difficulty Tuning / Accessibility Assists:** Whether to offer an Assist toggle (e.g., slower enemy projectile speed or extended Diagnostic highlight contrast) in Settings.
