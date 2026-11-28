@@ -18,15 +18,11 @@ export function buildFacilityDetails(
   diagnosticPalette: DiagnosticMaterialPalette,
   tracker: GeometryTracker,
   registry: RealityRenderRegistry,
-  extraSpinTargets: THREE.Object3D[] = [],
 ): AnimatedFacilityHandle {
   const detailsGroup = new THREE.Group();
   detailsGroup.name = 'aetherion-environmental-details';
 
   const rotatingRotors: Array<{ mesh: THREE.Object3D; speed: number; axis: 'z' | 'y' }> = [];
-  for (const target of extraSpinTargets) {
-    rotatingRotors.push({ mesh: target, speed: 1.1, axis: 'y' });
-  }
 
   const pulsingCyan = tracker.trackMaterial(palette.emissiveCyan.clone());
   const pulsingAmber = tracker.trackMaterial(palette.emissiveAmber.clone());
