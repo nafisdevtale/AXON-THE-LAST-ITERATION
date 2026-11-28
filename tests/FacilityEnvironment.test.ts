@@ -76,7 +76,31 @@ describe('AetherionFacilityBuilder visual & physics alignment', () => {
       expect(facility.root.getObjectByName('aetherion-doorway-bulkhead')).toBeDefined();
       expect(facility.root.getObjectByName('aetherion-east-corridor')).toBeDefined();
       expect(facility.root.getObjectByName('aetherion-environmental-details')).toBeDefined();
+      expect(facility.root.getObjectByName('aetherion-reality-demo-zone')).toBeDefined();
       expect(facility.stats.geometryCount).toBeGreaterThan(15);
+
+      // Verify reality switching toggles demo objects & restores Rendered defaults cleanly
+      const renderedBarrier = facility.root.getObjectByName('demo-rendered-barrier');
+      const hiddenStruct = facility.root.getObjectByName('demo-diagnostic-structure');
+      const inactivePlatform = facility.root.getObjectByName('demo-inactive-platform');
+      const anchorMarker = facility.root.getObjectByName('demo-anchor-marker');
+
+      expect(renderedBarrier?.visible).toBe(true);
+      expect(hiddenStruct?.visible).toBe(false);
+      expect(inactivePlatform?.visible).toBe(false);
+      expect(anchorMarker?.visible).toBe(false);
+
+      facility.applyRealityMode('DIAGNOSTIC');
+      expect(renderedBarrier?.visible).toBe(false);
+      expect(hiddenStruct?.visible).toBe(true);
+      expect(inactivePlatform?.visible).toBe(true);
+      expect(anchorMarker?.visible).toBe(true);
+
+      facility.applyRealityMode('RENDERED');
+      expect(renderedBarrier?.visible).toBe(true);
+      expect(hiddenStruct?.visible).toBe(false);
+      expect(inactivePlatform?.visible).toBe(false);
+      expect(anchorMarker?.visible).toBe(false);
     } finally {
       facility.dispose();
     }
