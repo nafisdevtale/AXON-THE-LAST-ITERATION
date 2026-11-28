@@ -1,29 +1,36 @@
 import * as THREE from 'three';
-import type { GreyboxLabLayout, LabMaterialTag } from '../world/GreyboxLabLayout';
+import type { GreyboxLabLayout } from '../world/GreyboxLabLayout';
+import {
+  buildAetherionFacility,
+  type BuiltFacility,
+  type FacilityBuildStats,
+} from './environment/AetherionFacilityBuilder';
 
 /**
- * Owns the Three.js Scene, PerspectiveCamera, lighting rig, atmospheric fog,
- * Greybox Laboratory meshes, and deterministic GPU resource disposal.
+ * Owns the Three.js Scene, PerspectiveCamera, calibrated sci-fi lighting rig,
+ * atmospheric fog, modular AETHERION facility, and deterministic GPU disposal.
  */
 export class SceneManager {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
 
-  private readonly geometries: THREE.BufferGeometry[] = [];
-  private readonly materials = new Map<LabMaterialTag, THREE.MeshStandardMaterial>();
-  private readonly extraMaterials: THREE.Material[] = [];
+  private facility: BuiltFacility | null = null;
+  private readonly lightTargets: THREE.Object3D[] = [];
   private disposed = false;
 
   constructor(aspect = 16 / 9) {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0b121c);
-    this.scene.fog = new THREE.FogExp2(0x0b121c, 0.022);
+    this.scene.background = new THREE.Color(0x080f18);
+    this.scene.fog = new THREE.FogExp2(0x080f18, 0.024);
 
     this.camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 160);
     this.camera.rotation.order = 'YXZ';
 
     this.setupLighting();
-    this.createMaterialPalette();
+  }
+
+  get facilityStats(): FacilityBuildStats | null {
+    return this.facility?.stats ?? null;
   }
 
   setAspect(width: number, height: number): void {
@@ -31,126 +38,114 @@ export class SceneManager {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Build visual meshes and edge outlines for the procedural Greybox Laboratory. */
+  /** Build the detailed AETHERION research facility aligned to the layout colliders. */
   buildGreyboxLab(layout: GreyboxLabLayout): void {
-    const edgeMaterial = new THREE.LineBasicMaterial({
-      color: 0x3b84a6,
-      transparent: true,
-      opacity: 0.45,
-    });
-    this.extraMaterials.push(edgeMaterial);
-
-    const grid = new THREE.GridHelper(40, 40, 0x2f6c88, 0x193142);
-    grid.position.y = 0.005;
-    this.scene.add(grid);
-    if (grid.geometry) this.geometries.push(grid.geometry);
-    if (Array.isArray(grid.material)) {
-      this.extraMaterials.push(...grid.material);
-    } else {
-      this.extraMaterials.push(grid.material);
+    if (this.disposed) return;
+    if (this.facility) {
+      this.scene.remove(this.facility.root);
+      this.facility.dispose();
+      this.facility = null;
     }
 
-    for (const box of layout.boxes) {
-      const geo = new THREE.BoxGeometry(box.size.x, box.size.y, box.size.z);
-      this.geometries.push(geo);
+    const built = buildAetherionFacility(layout);
+    this.facility = built;
+    this.scene.add(built.root);
+  }
 
-      const mat = this.materials.get(box.material);
-      if (!mat) {
-        throw new Error(`Missing material for tag: ${box.material}`);
-      }
-
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.name = box.id;
-      mesh.position.set(box.center.x, box.center.y, box.center.z);
-      if (box.rotation) {
-        mesh.quaternion.set(box.rotation.x, box.rotation.y, box.rotation.z, box.rotation.w);
-      }
-      mesh.castShadow = box.material !== 'floor';
-      mesh.receiveShadow = true;
-      this.scene.add(mesh);
-
-      // Distinct collision boundary edge highlight so ramps, steps, and doorway read crisply.
-      if (box.material !== 'floor') {
-        const edgesGeo = new THREE.EdgesGeometry(geo);
-        this.geometries.push(edgesGeo);
-        const wireframe = new THREE.LineSegments(edgesGeo, edgeMaterial);
-        mesh.add(wireframe);
-      }
-    }
+  /** Advance subtle animated facility details (fans, telemetry pulses). */
+  update(deltaSeconds: number): void {
+    if (this.disposed || !this.facility) return;
+    this.facility.update(deltaSeconds);
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
 
-    for (const geo of this.geometries) {
-      geo.dispose();
+    if (this.facility) {
+      this.scene.remove(this.facility.root);
+      this.facility.dispose();
+      this.facility = null;
     }
-    this.geometries.length = 0;
 
-    for (const mat of this.materials.values()) {
-      mat.dispose();
+    for (const target of this.lightTargets) {
+      this.scene.remove(target);
     }
-    this.materials.clear();
-
-    for (const mat of this.extraMaterials) {
-      mat.dispose();
-    }
-    this.extraMaterials.length = 0;
+    this.lightTargets.length = 0;
 
     this.scene.clear();
   }
 
   private setupLighting(): void {
-    const hemi = new THREE.HemisphereLight(0xaad8ff, 0x17212b, 0.85);
+    // Cool ambient sky / deep industrial floor bounce
+    const hemi = new THREE.HemisphereLight(0x88b5da, 0x101822, 0.58);
     this.scene.add(hemi);
 
-    const dir = new THREE.DirectionalLight(0xe6f4ff, 1.35);
-    dir.position.set(14, 24, 16);
+    // Primary overhead directional key light with crisp PCFSoft shadows
+    const dir = new THREE.DirectionalLight(0xe4f3ff, 1.15);
+    dir.position.set(12, 22, 14);
     dir.castShadow = true;
     dir.shadow.mapSize.set(2048, 2048);
     dir.shadow.camera.near = 2;
-    dir.shadow.camera.far = 75;
-    dir.shadow.camera.left = -24;
-    dir.shadow.camera.right = 24;
-    dir.shadow.camera.top = 24;
-    dir.shadow.camera.bottom = -24;
-    dir.shadow.bias = -0.0005;
+    dir.shadow.camera.far = 70;
+    dir.shadow.camera.left = -22;
+    dir.shadow.camera.right = 22;
+    dir.shadow.camera.top = 22;
+    dir.shadow.camera.bottom = -22;
+    dir.shadow.bias = -0.0004;
+    dir.shadow.normalBias = 0.02;
     this.scene.add(dir);
 
-    const fillPoint = new THREE.PointLight(0x52c8ff, 1.2, 22, 1.5);
-    fillPoint.position.set(8.1, 3.8, -4.0);
-    this.scene.add(fillPoint);
+    // SpotLight 1: Central Telemetry Console & Spawn Atrium highlight
+    this.addSpotLight(
+      0x88e2ff,
+      28,
+      26,
+      Math.PI / 4,
+      0.65,
+      1.5,
+      new THREE.Vector3(2.5, 5.7, 1.5),
+      new THREE.Vector3(2.5, 0.8, -2.5),
+    );
+
+    // SpotLight 2: Ramp & Elevated Kinematic Platform Bay
+    this.addSpotLight(
+      0x6cd6ff,
+      24,
+      24,
+      Math.PI / 4,
+      0.6,
+      1.5,
+      new THREE.Vector3(-8.0, 5.6, -7.0),
+      new THREE.Vector3(-8.0, 1.2, -10.5),
+    );
+
+    // Strategic PointLight 1: East Corridor cool cyan illumination
+    const corridorLight = new THREE.PointLight(0x45c8ff, 8.5, 18, 1.5);
+    corridorLight.position.set(8.1, 4.1, -4.0);
+    this.scene.add(corridorLight);
+
+    // Strategic PointLight 2: Doorway Bulkhead warm amber indicator wash
+    const doorwayAmber = new THREE.PointLight(0xffa630, 5.5, 11, 1.7);
+    doorwayAmber.position.set(8.0, 2.8, 4.0);
+    this.scene.add(doorwayAmber);
   }
 
-  private createMaterialPalette(): void {
-    this.materials.set(
-      'floor',
-      new THREE.MeshStandardMaterial({ color: 0x161f29, roughness: 0.86, metalness: 0.14 }),
-    );
-    this.materials.set(
-      'wall',
-      new THREE.MeshStandardMaterial({ color: 0x263240, roughness: 0.72, metalness: 0.2 }),
-    );
-    this.materials.set(
-      'trim',
-      new THREE.MeshStandardMaterial({ color: 0x314559, roughness: 0.55, metalness: 0.35 }),
-    );
-    this.materials.set(
-      'platform',
-      new THREE.MeshStandardMaterial({ color: 0x244054, roughness: 0.6, metalness: 0.28 }),
-    );
-    this.materials.set(
-      'ramp',
-      new THREE.MeshStandardMaterial({ color: 0x2c566e, roughness: 0.52, metalness: 0.3 }),
-    );
-    this.materials.set(
-      'step',
-      new THREE.MeshStandardMaterial({ color: 0x355c73, roughness: 0.58, metalness: 0.25 }),
-    );
-    this.materials.set(
-      'corridor',
-      new THREE.MeshStandardMaterial({ color: 0x1f2b38, roughness: 0.7, metalness: 0.22 }),
-    );
+  private addSpotLight(
+    color: number,
+    intensity: number,
+    distance: number,
+    angle: number,
+    penumbra: number,
+    decay: number,
+    position: THREE.Vector3,
+    targetPosition: THREE.Vector3,
+  ): void {
+    const spot = new THREE.SpotLight(color, intensity, distance, angle, penumbra, decay);
+    spot.position.copy(position);
+    spot.target.position.copy(targetPosition);
+    this.lightTargets.push(spot.target);
+    this.scene.add(spot);
+    this.scene.add(spot.target);
   }
 }
