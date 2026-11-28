@@ -66,6 +66,22 @@ export function buildAetherionFacility(layout: GreyboxLabLayout): BuiltFacility 
     realityRegistry,
   );
 
+  // Encounter sector floor perimeter demarcations (Encounter 01, 02, 03)
+  const encounterZones = [
+    { name: 'aetherion-encounter-01-zone', x: 0.5, z: -9.5, w: 9.2, d: 12.0, mat: diagnosticMaterials.outlineCyan },
+    { name: 'aetherion-encounter-02-zone', x: 15.2, z: -4.2, w: 8.2, d: 14.0, mat: diagnosticMaterials.amberMarkerLine },
+    { name: 'aetherion-encounter-03-zone', x: 15.4, z: 12.2, w: 7.8, d: 12.4, mat: diagnosticMaterials.outlineBlue },
+  ] as const;
+
+  for (const ez of encounterZones) {
+    const borderGeo = tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(ez.w, 0.012, ez.d)));
+    const borderMesh = new THREE.LineSegments(borderGeo, ez.mat);
+    borderMesh.name = ez.name;
+    borderMesh.position.set(ez.x, 0.01, ez.z);
+    root.add(borderMesh);
+    realityRegistry.register({ object: borderMesh, visibility: 'BOTH' });
+  }
+
   const animatedHandle: AnimatedFacilityHandle = buildFacilityDetails(
     root,
     materials,
