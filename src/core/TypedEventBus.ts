@@ -1,3 +1,4 @@
+import type { AbilityAudioCue } from '../abilities/AbilityTypes';
 import type {
   AnchorAudioCue,
   AnchorActionType,
@@ -6,6 +7,7 @@ import type {
 } from '../anchors/AnchorTypes';
 import type { PuzzleAudioCue, PuzzleProgress, PuzzleState } from '../puzzles/PuzzleTypes';
 import type { RealityAudioCue, RealityMode } from '../reality/RealityTypes';
+import type { Vec3Tuple } from '../world/GreyboxLabLayout';
 
 export type GameState = 'BOOT' | 'READY' | 'PLAYING' | 'PAUSED' | 'ERROR';
 
@@ -50,7 +52,12 @@ export interface EngineEventMap {
   };
   'puzzle:completed': { puzzleId: string; name: string };
   'puzzle:reset': { puzzleId: string };
-  'audio:cue': { cue: RealityAudioCue | AnchorAudioCue | PuzzleAudioCue };
+  'dash:started': { direction: Vec3Tuple; duration: number; distance: number };
+  'dash:ended': { distanceMoved: number; obstructed: boolean };
+  'dash:blocked': { reason: string };
+  'dash:cooldownStarted': { duration: number };
+  'dash:ready': Record<string, never>;
+  'audio:cue': { cue: RealityAudioCue | AnchorAudioCue | PuzzleAudioCue | AbilityAudioCue };
 }
 
 export type EventListener<T> = (payload: T) => void;
