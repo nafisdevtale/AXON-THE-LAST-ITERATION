@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import type { RealityRenderRegistry } from '../../reality/RealityRenderRegistry';
 import type { GreyboxLabLayout, LabBoxDefinition, LabMaterialTag } from '../../world/GreyboxLabLayout';
+import type { DiagnosticMaterialPalette } from './DiagnosticMaterials';
 import type { FacilityMaterialPalette } from './FacilityMaterials';
 
 export class GeometryTracker {
@@ -52,35 +54,61 @@ function mapBoxMaterial(tag: LabMaterialTag, palette: FacilityMaterialPalette): 
   }
 }
 
+function mapDiagnosticMaterial(
+  tag: LabMaterialTag,
+  diag: DiagnosticMaterialPalette,
+): THREE.MeshStandardMaterial {
+  switch (tag) {
+    case 'floor':
+      return diag.darkFloor;
+    case 'platform':
+    case 'ramp':
+    case 'step':
+      return diag.darkPlatform;
+    case 'wall':
+    case 'corridor':
+    case 'trim':
+      return diag.darkSurface;
+  }
+}
+
 /**
  * Reusable modular architectural builder for AETHERION walls, floors,
- * ceilings, structural beams, doorway bulkheads, and ramp/platform trims.
- * All floor-level solid geometry stays strictly aligned with GreyboxLabLayout colliders.
+ * ceilings, structural beams, doorway bulkheads, ramp/platform trims,
+ * and Dual-Reality registration.
  */
 export class ModularFacilityKit {
   private readonly root: THREE.Group;
   private readonly palette: FacilityMaterialPalette;
+  private readonly diagnosticPalette: DiagnosticMaterialPalette;
   private readonly tracker: GeometryTracker;
+  private readonly registry: RealityRenderRegistry;
 
   constructor(
     root: THREE.Group,
     palette: FacilityMaterialPalette,
+    diagnosticPalette: DiagnosticMaterialPalette,
     tracker: GeometryTracker,
+    registry: RealityRenderRegistry,
   ) {
     this.root = root;
     this.palette = palette;
+    this.diagnosticPalette = diagnosticPalette;
     this.tracker = tracker;
+    this.registry = registry;
   }
 
-  /** Build base collider-aligned structural meshes with calibrated PBR materials. */
+  /** Build base collider-aligned structural meshes with paired Rendered/Diagnostic materials & outlines. */
   buildColliderAlignedStructure(layout: GreyboxLabLayout): void {
     const group = new THREE.Group();
     group.name = 'aetherion-structural-shell';
 
     for (const box of layout.boxes) {
       const geo = this.createAlignedBoxGeometry(box);
-      const mat = mapBoxMaterial(box.material, this.palette);
-      const mesh = new THREE.Mesh(geo, mat);
+      const renderedMat = mapBoxMaterial(box.material, this.palette);
+      const diagnosticMat = mapDiagnosticMaterial(box.material, this.diagnosticPalette);
+
+      const mesh = new THREE.Mesh(geo, renderedMat);
       mesh.name = box.id;
       mesh.position.set(box.center.x, box.center.y, box.center.z);
       if (box.rotation) {
@@ -88,8 +116,43 @@ export class ModularFacilityKit {
       }
       mesh.castShadow = box.material !== 'floor';
       mesh.receiveShadow = true;
+
+      let outline: THREE.LineSegments | undefined;
+      if (box.material !== 'floor') {
+        const edgesGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(geo, 18));
+        const edgeMat =
+          box.material === 'platform' || box.material === 'ramp' || box.material === 'step'
+            ? this.diagnosticPalette.outlineCyan
+            : this.diagnosticPalette.outlineBlue;
+        outline = new THREE.LineSegments(edgesGeo, edgeMat);
+        outline.visible = false;
+        mesh.add(outline);
+      }
+
       group.add(mesh);
+      this.registry.register({
+        object: mesh,
+        visibility: 'BOTH',
+        diagnosticMaterial: diagnosticMat,
+        ...(outline ? { diagnosticOutline: outline } : {}),
+      });
     }
+
+    // Subtle spatial calibration wireframe grid overlay visible only in Diagnostic Mode
+    const diagGrid = new THREE.GridHelper(40, 40, 0x3de6ff, 0x103a5c);
+    diagGrid.position.y = 0.015;
+    diagGrid.name = 'diagnostic-floor-grid';
+    if (diagGrid.geometry) this.tracker.trackGeometry(diagGrid.geometry);
+    if (Array.isArray(diagGrid.material)) {
+      for (const m of diagGrid.material) this.tracker.trackMaterial(m);
+    } else {
+      this.tracker.trackMaterial(diagGrid.material);
+    }
+    group.add(diagGrid);
+    this.registry.register({
+      object: diagGrid,
+      visibility: 'DIAGNOSTIC_ONLY',
+    });
 
     this.root.add(group);
   }
@@ -99,14 +162,18 @@ export class ModularFacilityKit {
     const group = new THREE.Group();
     group.name = 'aetherion-ceiling';
 
-    // Upper ceiling shell spanning the 40m x 40m facility at y = 6.25m
     const ceilingGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(42, 0.5, 42));
     const ceiling = new THREE.Mesh(ceilingGeo, this.palette.darkStructuralBeam);
     ceiling.position.set(0, 6.25, 0);
     ceiling.receiveShadow = false;
     group.add(ceiling);
+    this.registry.register({
+      object: ceiling,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.darkSurface,
+    });
 
-    // Instanced transverse steel ceiling trusses across Z bays
+    // Instanced transverse steel ceiling trusses across Z bays (swap to wireframe in Diagnostic)
     const beamCount = 7;
     const beamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(40, 0.45, 0.55));
     const beams = new THREE.InstancedMesh(beamGeo, this.palette.darkStructuralBeam, beamCount);
@@ -121,6 +188,11 @@ export class ModularFacilityKit {
     }
     beams.instanceMatrix.needsUpdate = true;
     group.add(beams);
+    this.registry.register({
+      object: beams,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.wireframeBlue,
+    });
 
     // Longitudinal overhead girders along X
     const girderCount = 4;
@@ -134,6 +206,11 @@ export class ModularFacilityKit {
     });
     girders.instanceMatrix.needsUpdate = true;
     group.add(girders);
+    this.registry.register({
+      object: girders,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.wireframeCyan,
+    });
 
     // Overhead recessed cyan skylight strips between ceiling trusses
     const lightStripGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(10, 0.08, 0.28));
@@ -153,17 +230,20 @@ export class ModularFacilityKit {
     });
     lightStrips.instanceMatrix.needsUpdate = true;
     group.add(lightStrips);
+    this.registry.register({
+      object: lightStrips,
+      visibility: 'BOTH',
+    });
 
     this.root.add(group);
   }
 
-  /** Add modular wall pilasters (upper overhead relief + flush low channels) so walls feel constructed. */
+  /** Add modular wall pilasters and accent belts preserving InstancedMesh optimizations. */
   buildModularWallRibs(): void {
     const group = new THREE.Group();
     group.name = 'aetherion-wall-ribs';
 
     const dummy = new THREE.Object3D();
-    // Flush base plinths & overhead structural pilasters along North/South/West/East outer walls
     const ribGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.5, 3.6, 0.24));
     const positions: Array<{ x: number; y: number; z: number; ry: number }> = [];
 
@@ -183,13 +263,18 @@ export class ModularFacilityKit {
     });
     ribs.instanceMatrix.needsUpdate = true;
     group.add(ribs);
+    this.registry.register({
+      object: ribs,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.wireframeBlue,
+    });
 
-    // Continuous flush cyan/blue accent belt along outer walls at y = 2.65m (above eye height)
     const beltNSGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(39.6, 0.06, 0.04));
     for (const zPos of [-19.97, 19.97]) {
       const belt = new THREE.Mesh(beltNSGeo, this.palette.emissiveBlue);
       belt.position.set(0, 2.65, zPos);
       group.add(belt);
+      this.registry.register({ object: belt, visibility: 'BOTH' });
     }
 
     const beltEWGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.04, 0.06, 39.6));
@@ -197,68 +282,86 @@ export class ModularFacilityKit {
       const belt = new THREE.Mesh(beltEWGeo, this.palette.emissiveBlue);
       belt.position.set(xPos, 2.65, 0);
       group.add(belt);
+      this.registry.register({ object: belt, visibility: 'BOTH' });
     }
 
     this.root.add(group);
   }
 
-  /**
-   * Frame the East Corridor doorway (x in [6.7, 9.3], y in [0, 2.8], z = 4.0)
-   * without encroaching into the walkable 2.6m opening.
-   */
+  /** Frame the East Corridor doorway without encroaching into the walkable 2.6m opening. */
   buildDoorwayAssembly(): void {
     const group = new THREE.Group();
     group.name = 'aetherion-doorway-bulkhead';
 
-    // Left & right structural bulkhead pillars sitting cleanly outside x=6.7 and x=9.3
     const jambGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.36, 3.1, 1.04));
+    const jambEdgesGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(jambGeo, 18));
     for (const xPos of [6.5, 9.5]) {
       const jamb = new THREE.Mesh(jambGeo, this.palette.darkStructuralBeam);
       jamb.position.set(xPos, 1.55, 4.0);
       jamb.castShadow = true;
       jamb.receiveShadow = true;
+
+      const outline = new THREE.LineSegments(jambEdgesGeo, this.diagnosticPalette.outlineCyan);
+      outline.visible = false;
+      jamb.add(outline);
+
       group.add(jamb);
+      this.registry.register({
+        object: jamb,
+        visibility: 'BOTH',
+        diagnosticMaterial: this.diagnosticPalette.darkSurface,
+        diagnosticOutline: outline,
+      });
     }
 
-    // Overhead bulkhead lintel housing (sits at y >= 2.84m)
     const headerGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(3.4, 0.42, 1.08));
+    const headerEdgesGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(headerGeo, 18));
     const header = new THREE.Mesh(headerGeo, this.palette.darkStructuralBeam);
     header.position.set(8.0, 3.01, 4.0);
     header.castShadow = true;
+    const headerOutline = new THREE.LineSegments(headerEdgesGeo, this.diagnosticPalette.outlineCyan);
+    headerOutline.visible = false;
+    header.add(headerOutline);
     group.add(header);
+    this.registry.register({
+      object: header,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.darkSurface,
+      diagnosticOutline: headerOutline,
+    });
 
-    // Flush cyan guide strips along the doorway jamb edges
     const stripGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.04, 2.6, 0.06));
     for (const xPos of [6.68, 9.32]) {
       for (const zPos of [3.48, 4.52]) {
         const strip = new THREE.Mesh(stripGeo, this.palette.emissiveCyan);
         strip.position.set(xPos, 1.4, zPos);
         group.add(strip);
+        this.registry.register({ object: strip, visibility: 'BOTH' });
       }
     }
 
-    // Amber threshold indicator bar above the doorway (both sides)
     const beaconGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(1.1, 0.09, 0.06));
     for (const zPos of [3.46, 4.54]) {
       const beacon = new THREE.Mesh(beaconGeo, this.palette.emissiveAmber);
       beacon.position.set(8.0, 3.01, zPos);
       group.add(beacon);
+      this.registry.register({ object: beacon, visibility: 'BOTH' });
     }
 
-    // Flush threshold plate on the floor across the doorway (0.006m height)
     const thresholdGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(2.6, 0.008, 0.96));
     const threshold = new THREE.Mesh(thresholdGeo, this.palette.hazardTrim);
     threshold.position.set(8.0, 0.004, 4.0);
     threshold.receiveShadow = true;
     group.add(threshold);
+    this.registry.register({
+      object: threshold,
+      visibility: 'RENDERED_ONLY',
+    });
 
     this.root.add(group);
   }
 
-  /**
-   * Detail the East Corridor (x in [6.2, 10.0], z in [-11.6, 3.6], ceiling underside y = 4.5m)
-   * with overhead ribbed arches, cyan light coves, and flush wall trim.
-   */
+  /** Detail the East Corridor with overhead ribbed arches, cyan light coves, and flush wall trim. */
   buildCorridorArchitecture(): void {
     const group = new THREE.Group();
     group.name = 'aetherion-east-corridor';
@@ -267,12 +370,10 @@ export class ModularFacilityKit {
     const archCount = 5;
     const zPositions = [1.8, -1.2, -4.2, -7.2, -10.2];
 
-    // Overhead structural arches spanning x=6.2..10.0 at y=4.22m (above head clearance)
     const crossBeamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(3.8, 0.42, 0.34));
     const crossBeams = new THREE.InstancedMesh(crossBeamGeo, this.palette.darkStructuralBeam, archCount);
     crossBeams.castShadow = true;
 
-    // Upper side brackets (y=2.6..4.4, only 0.14m wide so 3.5m+ corridor remains clear)
     const bracketGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.14, 1.9, 0.34));
     const brackets = new THREE.InstancedMesh(bracketGeo, this.palette.darkStructuralBeam, archCount * 2);
 
@@ -294,74 +395,91 @@ export class ModularFacilityKit {
     brackets.instanceMatrix.needsUpdate = true;
     group.add(crossBeams, brackets);
 
-    // Continuous cyan ceiling light cove along the corridor center
+    this.registry.register({
+      object: crossBeams,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.wireframeCyan,
+    });
+    this.registry.register({
+      object: brackets,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.wireframeBlue,
+    });
+
     const ceilingStripGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.24, 0.06, 14.2));
     const ceilingStrip = new THREE.Mesh(ceilingStripGeo, this.palette.emissiveCyan);
     ceilingStrip.position.set(8.1, 4.47, -4.0);
     group.add(ceilingStrip);
+    this.registry.register({ object: ceilingStrip, visibility: 'BOTH' });
 
-    // Flush wall cable raceways & blue guide trims inside corridor at y = 1.25m (0.025m deep)
     const wallTrimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.03, 0.07, 14.4));
     for (const xPos of [6.21, 9.99]) {
       const trim = new THREE.Mesh(wallTrimGeo, this.palette.emissiveBlue);
       trim.position.set(xPos, 1.25, -4.0);
       group.add(trim);
+      this.registry.register({ object: trim, visibility: 'BOTH' });
     }
 
-    // Flush floor metal walkway strip down the corridor spine
     const runnerGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(1.5, 0.006, 14.6));
     const runner = new THREE.Mesh(runnerGeo, this.palette.paintedMetal);
     runner.position.set(8.1, 0.003, -4.0);
     runner.receiveShadow = true;
     group.add(runner);
+    this.registry.register({
+      object: runner,
+      visibility: 'RENDERED_ONLY',
+    });
 
     this.root.add(group);
   }
 
-  /**
-   * Detail the elevated platform (x=-8, z=-11, 8x1.6x6), main ramp, and step dais
-   * with hazard rims, structural under-framing, and an overhead platform gantry.
-   */
+  /** Detail the elevated platform, main ramp, and step dais. */
   buildPlatformAndRampDetails(): void {
     const group = new THREE.Group();
     group.name = 'aetherion-platform-and-ramp';
 
-    // Hazard stripe rim around elevated platform upper lip (flush on sides)
     const frontRimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(8.02, 0.14, 0.04));
     const frontRim = new THREE.Mesh(frontRimGeo, this.palette.hazardTrim);
     frontRim.position.set(-8.0, 1.52, -7.99);
     group.add(frontRim);
+    this.registry.register({ object: frontRim, visibility: 'RENDERED_ONLY' });
 
     const sideRimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.04, 0.14, 6.02));
     for (const xPos of [-12.01, -3.99]) {
       const sideRim = new THREE.Mesh(sideRimGeo, this.palette.hazardTrim);
       sideRim.position.set(xPos, 1.52, -11.0);
       group.add(sideRim);
+      this.registry.register({ object: sideRim, visibility: 'RENDERED_ONLY' });
     }
 
-    // Glowing amber edge markers at ramp entrance (z = -3.4) and top edge (z = -8.0)
     const rampEdgeGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(3.2, 0.014, 0.1));
     const rampEntryMarker = new THREE.Mesh(rampEdgeGeo, this.palette.emissiveAmber);
     rampEntryMarker.position.set(-8.0, 0.007, -3.35);
     group.add(rampEntryMarker);
+    this.registry.register({ object: rampEntryMarker, visibility: 'BOTH' });
 
     const rampTopMarker = new THREE.Mesh(rampEdgeGeo, this.palette.emissiveCyan);
     rampTopMarker.position.set(-8.0, 1.606, -8.02);
     group.add(rampTopMarker);
+    this.registry.register({ object: rampTopMarker, visibility: 'BOTH' });
 
-    // Overhead gantry frame above the elevated platform (y = 3.8..5.6m, zero floor obstruction)
     const gantryBeamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(8.4, 0.32, 0.36));
     const gantryBeam = new THREE.Mesh(gantryBeamGeo, this.palette.darkStructuralBeam);
     gantryBeam.position.set(-8.0, 4.6, -11.0);
     gantryBeam.castShadow = true;
     group.add(gantryBeam);
+    this.registry.register({
+      object: gantryBeam,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.wireframeBlue,
+    });
 
     const gantryLightGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(4.6, 0.08, 0.18));
     const gantryLight = new THREE.Mesh(gantryLightGeo, this.palette.emissiveCyan);
     gantryLight.position.set(-8.0, 4.42, -11.0);
     group.add(gantryLight);
+    this.registry.register({ object: gantryLight, visibility: 'BOTH' });
 
-    // Step-nosing cyan strips on step-01, step-02, step-03
     const nosingGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(2.76, 0.03, 0.05));
     const stepNosings: Array<[number, number]> = [
       [0.205, -6.01],
@@ -372,6 +490,7 @@ export class ModularFacilityKit {
       const nosing = new THREE.Mesh(nosingGeo, this.palette.emissiveCyan);
       nosing.position.set(-1.5, sy, sz);
       group.add(nosing);
+      this.registry.register({ object: nosing, visibility: 'BOTH' });
     }
 
     this.root.add(group);
@@ -382,24 +501,22 @@ export class ModularFacilityKit {
     const group = new THREE.Group();
     group.name = 'aetherion-floor-markings';
 
-    // Facility identification stencil pad in front of spawn (x=0, z=7.5)
     const decalGeo = this.tracker.trackGeometry(new THREE.PlaneGeometry(4.6, 2.3));
     const decal = new THREE.Mesh(decalGeo, this.palette.floorDecal);
     decal.rotation.x = -Math.PI / 2;
     decal.position.set(0, 0.012, 7.6);
     group.add(decal);
+    this.registry.register({ object: decal, visibility: 'RENDERED_ONLY' });
 
-    // Flush glowing guide lines routing player sightlines across the main lab
     const laneSpec: Array<{ x: number; z: number; w: number; d: number; mat: THREE.Material }> = [
-      // Spawn -> Central Telemetry Console
       { x: 0, z: 3.0, w: 0.08, d: 6.2, mat: this.palette.emissiveBlue },
       { x: 1.25, z: -0.1, w: 2.5, d: 0.08, mat: this.palette.emissiveBlue },
-      // Central Area -> Ramp Entrance
       { x: -3.2, z: -1.8, w: 9.6, d: 0.08, mat: this.palette.emissiveCyan },
       { x: -8.0, z: -2.55, w: 0.08, d: 1.5, mat: this.palette.emissiveCyan },
-      // Spawn Hub -> East Corridor Doorway
       { x: 4.0, z: 5.8, w: 8.0, d: 0.08, mat: this.palette.emissiveAmber },
       { x: 8.0, z: 5.0, w: 0.08, d: 1.6, mat: this.palette.emissiveAmber },
+      // Guide trace from Spawn Hub west toward Reality Calibration Demo Bay
+      { x: -5.5, z: 8.0, w: 7.0, d: 0.08, mat: this.palette.emissiveCyan },
     ];
 
     for (const lane of laneSpec) {
@@ -407,25 +524,173 @@ export class ModularFacilityKit {
       const strip = new THREE.Mesh(geo, lane.mat);
       strip.position.set(lane.x, 0.004, lane.z);
       group.add(strip);
+      this.registry.register({ object: strip, visibility: 'BOTH' });
     }
 
-    // Flush floor power cable tracks running from Central Console (2.5, -2.5) to walls
     const cableTrackGeoA = this.tracker.trackGeometry(new THREE.BoxGeometry(0.26, 0.012, 16.5));
     const cableTrackA = new THREE.Mesh(cableTrackGeoA, this.palette.cableSheath);
     cableTrackA.position.set(2.5, 0.006, -11.6);
     group.add(cableTrackA);
+    this.registry.register({
+      object: cableTrackA,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.outlineBlue ? this.diagnosticPalette.darkPlatform : this.palette.cableSheath,
+    });
 
     const cableTrackGeoB = this.tracker.trackGeometry(new THREE.BoxGeometry(11.5, 0.012, 0.26));
     const cableTrackB = new THREE.Mesh(cableTrackGeoB, this.palette.cableSheath);
     cableTrackB.position.set(-14.2, 0.006, -11.0);
     group.add(cableTrackB);
+    this.registry.register({
+      object: cableTrackB,
+      visibility: 'BOTH',
+      diagnosticMaterial: this.diagnosticPalette.darkPlatform,
+    });
 
     this.root.add(group);
   }
 
+  /**
+   * Build the West Bay Reality Demonstration Area showcasing:
+   * - Rendered-only containment barrier (tests collision-safe Q rejection)
+   * - Diagnostic-only hidden structural column
+   * - Inactive hidden platform (clearly distinguishable, non-solid until Anchor activated)
+   * - Amber Geometry Anchor visual marker + conduit trace
+   */
+  buildRealityDemonstrationArea(layout: GreyboxLabLayout): THREE.Object3D[] {
+    const group = new THREE.Group();
+    group.name = 'aetherion-reality-demo-zone';
+    const animatedMarkers: THREE.Object3D[] = [];
+
+    // Subtle calibration floor zone frame at West Bay (visible in both realities)
+    const padBorderGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(9.0, 0.01, 5.2)));
+    const padBorder = new THREE.LineSegments(padBorderGeo, this.diagnosticPalette.outlineCyan);
+    padBorder.position.set(-13.2, 0.014, 8.0);
+    group.add(padBorder);
+    this.registry.register({ object: padBorder, visibility: 'BOTH' });
+
+    for (const box of layout.realityBoxes) {
+      const geo = this.tracker.trackGeometry(new THREE.BoxGeometry(box.size.x, box.size.y, box.size.z));
+      const edgesGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(geo, 15));
+
+      if (box.role === 'rendered_demo_barrier') {
+        const mesh = new THREE.Mesh(geo, this.diagnosticPalette.renderedBarrierMat);
+        mesh.name = box.id;
+        mesh.position.set(box.center.x, box.center.y, box.center.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        // Amber/cyan containment trim bars on the Rendered-only barrier
+        const trimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(box.size.x + 0.04, 0.08, box.size.z + 0.04));
+        const trim = new THREE.Mesh(trimGeo, this.palette.emissiveAmber);
+        trim.position.set(0, 0.9, 0);
+        mesh.add(trim);
+
+        group.add(mesh);
+        this.registry.register({
+          object: mesh,
+          visibility: 'RENDERED_ONLY',
+        });
+
+        // Subtle floor footprint trace shown in Diagnostic Mode indicating where Rendered barrier stands
+        const footprintGeo = this.tracker.trackGeometry(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(box.size.x, 0.02, box.size.z)),
+        );
+        const footprint = new THREE.LineSegments(footprintGeo, this.diagnosticPalette.amberMarkerLine);
+        footprint.position.set(box.center.x, 0.02, box.center.z);
+        footprint.name = `${box.id}-footprint`;
+        group.add(footprint);
+        this.registry.register({
+          object: footprint,
+          visibility: 'DIAGNOSTIC_ONLY',
+        });
+      } else if (box.role === 'diagnostic_hidden_struct') {
+        const mesh = new THREE.Mesh(geo, this.diagnosticPalette.hiddenStructureFill);
+        mesh.name = box.id;
+        mesh.position.set(box.center.x, box.center.y, box.center.z);
+
+        const outline = new THREE.LineSegments(edgesGeo, this.diagnosticPalette.outlineCyan);
+        mesh.add(outline);
+
+        group.add(mesh);
+        this.registry.register({
+          object: mesh,
+          visibility: 'DIAGNOSTIC_ONLY',
+          diagnosticOutline: outline,
+        });
+      } else if (box.role === 'inactive_hidden_platform') {
+        // Inactive hidden platform: translucent wireframe + cross-bracing, non-solid until Anchor activated
+        const mesh = new THREE.Mesh(geo, this.diagnosticPalette.inactivePlatformFill);
+        mesh.name = box.id;
+        mesh.position.set(box.center.x, box.center.y, box.center.z);
+
+        const outline = new THREE.LineSegments(edgesGeo, this.diagnosticPalette.inactivePlatformOutline);
+        mesh.add(outline);
+
+        // Diagonal X-brace lines on top surface to distinguish inactive/non-solid state visually
+        const hx = box.size.x * 0.48;
+        const hy = box.size.y * 0.52;
+        const hz = box.size.z * 0.48;
+        const bracePts = [
+          new THREE.Vector3(-hx, hy, -hz),
+          new THREE.Vector3(hx, hy, hz),
+          new THREE.Vector3(-hx, hy, hz),
+          new THREE.Vector3(hx, hy, -hz),
+        ];
+        const braceGeo = this.tracker.trackGeometry(new THREE.BufferGeometry().setFromPoints(bracePts));
+        const brace = new THREE.LineSegments(braceGeo, this.diagnosticPalette.inactivePlatformOutline);
+        mesh.add(brace);
+
+        group.add(mesh);
+        this.registry.register({
+          object: mesh,
+          visibility: 'DIAGNOSTIC_ONLY',
+          diagnosticOutline: outline,
+        });
+      }
+    }
+
+    // Amber Geometry Anchor visual placeholder markers + conduit link traces
+    const coreGeo = this.tracker.trackGeometry(new THREE.OctahedronGeometry(0.32, 0));
+    const ringGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.TorusGeometry(0.48, 0.03, 6, 18)));
+
+    for (const marker of layout.anchorMarkers) {
+      const anchorGroup = new THREE.Group();
+      anchorGroup.name = marker.id;
+      anchorGroup.position.set(marker.position.x, marker.position.y, marker.position.z);
+
+      const core = new THREE.Mesh(coreGeo, this.diagnosticPalette.amberMarkerCore);
+      const ring = new THREE.LineSegments(ringGeo, this.diagnosticPalette.amberMarkerLine);
+      anchorGroup.add(core, ring);
+
+      group.add(anchorGroup);
+      animatedMarkers.push(core);
+      this.registry.register({
+        object: anchorGroup,
+        visibility: marker.visibility,
+      });
+
+      // Conduit line linking Amber Anchor marker to its inactive hidden platform target
+      const linkPts = [
+        new THREE.Vector3(marker.position.x, marker.position.y, marker.position.z),
+        new THREE.Vector3(marker.targetPosition.x, marker.targetPosition.y + 0.12, marker.targetPosition.z),
+      ];
+      const linkGeo = this.tracker.trackGeometry(new THREE.BufferGeometry().setFromPoints(linkPts));
+      const linkLine = new THREE.Line(linkGeo, this.diagnosticPalette.amberMarkerLine);
+      linkLine.name = `${marker.id}-conduit`;
+      group.add(linkLine);
+      this.registry.register({
+        object: linkLine,
+        visibility: marker.visibility,
+      });
+    }
+
+    this.root.add(group);
+    return animatedMarkers;
+  }
+
   private createAlignedBoxGeometry(box: LabBoxDefinition): THREE.BoxGeometry {
     const geo = new THREE.BoxGeometry(box.size.x, box.size.y, box.size.z);
-    // Scale UVs cleanly by box world dimensions so modular textures stay crisp without stretching
     if (box.material === 'wall' || box.material === 'corridor') {
       const uv = geo.attributes.uv;
       if (uv) {
