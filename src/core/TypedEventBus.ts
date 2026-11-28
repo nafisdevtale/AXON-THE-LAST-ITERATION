@@ -11,6 +11,7 @@ import type {
   EntityCategory,
 } from '../combat/CombatTypes';
 import type { HealthChangedPayload } from '../combat/HealthComponent';
+import type { EnemyAudioCue, EnemyClassId, EnemyStateId } from '../enemies/EnemyTypes';
 import type { PuzzleAudioCue, PuzzleProgress, PuzzleState } from '../puzzles/PuzzleTypes';
 import type { RealityAudioCue, RealityMode } from '../reality/RealityTypes';
 import type { Vec3Tuple } from '../world/GreyboxLabLayout';
@@ -98,8 +99,51 @@ export interface EngineEventMap {
   'combat:calibrationProgress': { destroyed: number; total: number; completed: boolean };
   'combat:calibrationCompleted': { totalTargets: number };
   'health:changed': HealthChangedPayload;
+  'enemy:spawned': {
+    enemyId: string;
+    classId: EnemyClassId;
+    encounterId: string;
+    position: Vec3Tuple;
+  };
+  'enemy:detected': {
+    enemyId: string;
+    classId: EnemyClassId;
+    playerPosition: Vec3Tuple;
+  };
+  'enemy:stateChanged': {
+    enemyId: string;
+    from: EnemyStateId;
+    to: EnemyStateId;
+  };
+  'enemy:attackStarted': { enemyId: string; classId: EnemyClassId };
+  'enemy:attackCompleted': { enemyId: string; classId: EnemyClassId };
+  'enemy:damaged': { enemyId: string; damageResult: DamageResult };
+  'enemy:shieldDisabled': { enemyId: string; anchorId: string };
+  'enemy:realityChanged': { enemyId: string; from: RealityMode; to: RealityMode };
+  'enemy:defeated': {
+    enemyId: string;
+    classId: EnemyClassId;
+    encounterId: string;
+    position: Vec3Tuple;
+  };
+  'enemy:removed': { enemyId: string; encounterId: string };
+  'encounter:started': { encounterId: string; name: string; totalEnemies: number };
+  'encounter:progressChanged': {
+    encounterId: string;
+    name: string;
+    remainingEnemies: number;
+    totalEnemies: number;
+  };
+  'encounter:completed': { encounterId: string; name: string };
+  'encounter:reset': { encounterId: string };
   'audio:cue': {
-    cue: RealityAudioCue | AnchorAudioCue | PuzzleAudioCue | AbilityAudioCue | CombatAudioCue;
+    cue:
+      | RealityAudioCue
+      | AnchorAudioCue
+      | PuzzleAudioCue
+      | AbilityAudioCue
+      | CombatAudioCue
+      | EnemyAudioCue;
   };
 }
 
