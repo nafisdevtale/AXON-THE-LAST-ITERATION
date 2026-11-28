@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { CombatEffectsManager } from '../src/render/CombatEffectsManager';
 import { buildAetherionFacility } from '../src/render/environment/AetherionFacilityBuilder';
 import { createGreyboxLabLayout } from '../src/world/GreyboxLabLayout';
 
@@ -77,6 +78,11 @@ describe('AetherionFacilityBuilder visual & physics alignment', () => {
       expect(facility.root.getObjectByName('aetherion-east-corridor')).toBeDefined();
       expect(facility.root.getObjectByName('aetherion-environmental-details')).toBeDefined();
       expect(facility.root.getObjectByName('aetherion-reality-demo-zone')).toBeDefined();
+      expect(facility.root.getObjectByName('aetherion-combat-calibration-sector')).toBeDefined();
+      expect(facility.root.getObjectByName('anchor-combat-shield')).toBeDefined();
+      expect(facility.combatTargetVisuals.has('target-standard-01')).toBe(true);
+      expect(facility.combatTargetVisuals.has('target-diagnostic-02')).toBe(true);
+      expect(facility.combatTargetVisuals.has('target-shielded-03')).toBe(true);
       expect(facility.stats.geometryCount).toBeGreaterThan(15);
 
       // Verify reality switching toggles demo objects & restores Rendered defaults cleanly
@@ -128,5 +134,31 @@ describe('AetherionFacilityBuilder visual & physics alignment', () => {
     // Calling update or dispose again after disposal must be safe no-ops
     expect(() => facility.update(1 / 60)).not.toThrow();
     expect(() => facility.dispose()).not.toThrow();
+  });
+
+  it('pools CombatEffectsManager beams/bursts/shards cleanly without unbounded allocations', () => {
+    const vfx = new CombatEffectsManager();
+    const initialChildCount = vfx.group.children.length;
+    expect(initialChildCount).toBe(32); // 4 beams + 10 bursts + 18 shards
+
+    for (let i = 0; i < 12; i++) {
+      vfx.spawnPulseTrace(
+        { x: 0, y: 1.7, z: 0 },
+        0,
+        0,
+        { x: 0, y: 1.7, z: -10 - i },
+      );
+      vfx.spawnImpact({ x: 0, y: 1.7, z: -10 }, 'WEAK_POINT_HIT');
+    }
+    vfx.spawnTargetFragmentation({ x: 8.6, y: 1.0, z: -17.6 });
+    expect(vfx.group.children.length).toBe(initialChildCount);
+
+    expect(() => vfx.update(0.1)).not.toThrow();
+    vfx.reset();
+    expect(vfx.group.children.every((child) => child.visible === false)).toBe(true);
+
+    vfx.dispose();
+    expect(vfx.group.children.length).toBe(0);
+    expect(() => vfx.dispose()).not.toThrow();
   });
 });
