@@ -59,11 +59,19 @@ describe('PhysicsWorld (Rapier 3D) integration', () => {
 
     // Place player aligned with the East Doorway (x = 8.0, z = 7.0) and walk North (-Z) through doorway (z = 4.0) into corridor
     player.resetTo({ x: 8.0, y: 0.9, z: 7.0 }, 0);
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 160; i++) {
       player.step(dt, { forward: 1, right: 0 });
     }
-    expect(player.bodyPosition.z).toBeLessThan(0.0);
+    // Traverses full East Corridor (z = 4.0 -> -11.6) cleanly into North-East bay
+    expect(player.bodyPosition.z).toBeLessThan(-11.0);
     expect(player.bodyPosition.x).toBeCloseTo(8.0, 1);
+
+    // Central Telemetry Console (cover-block-center at x=2.5, z=-2.5, 1.8x1.8) blocks walking straight through it
+    player.resetTo({ x: 2.5, y: 0.9, z: 1.0 }, 0);
+    for (let i = 0; i < 60; i++) {
+      player.step(dt, { forward: 1, right: 0 });
+    }
+    expect(player.bodyPosition.z).toBeGreaterThan(-1.6);
   });
 
   it('climbs the main ramp smoothly onto the elevated platform and autostepts the dais', async () => {
