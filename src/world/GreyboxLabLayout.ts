@@ -223,6 +223,19 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
       size: { x: 0.6, y: 6.0, z: 7.4 },
       material: 'wall',
     },
+    // 8. Scoped tactical cover blocks for Encounter 02 (East Bay) & Encounter 03 (SE Anomaly Bay)
+    {
+      id: 'encounter-02-cover',
+      center: { x: 15.2, y: 0.65, z: -4.5 },
+      size: { x: 1.6, y: 1.3, z: 1.2 },
+      material: 'trim',
+    },
+    {
+      id: 'encounter-03-cover',
+      center: { x: 15.2, y: 0.75, z: 12.2 },
+      size: { x: 1.8, y: 1.5, z: 1.6 },
+      material: 'trim',
+    },
   ];
 
   const realityBoxes: RealityLabBoxDefinition[] = [
@@ -287,6 +300,12 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
       id: 'anchor-combat-shield',
       position: { x: 15.8, y: 1.55, z: -13.2 },
       targetPosition: { x: 17.4, y: 1.2, z: -16.0 },
+      visibility: 'DIAGNOSTIC_ONLY',
+    },
+    {
+      id: 'anchor-warden-02-shield',
+      position: { x: 18.4, y: 1.55, z: -8.8 },
+      targetPosition: { x: 15.2, y: 1.15, z: -1.0 },
       visibility: 'DIAGNOSTIC_ONLY',
     },
   ];
