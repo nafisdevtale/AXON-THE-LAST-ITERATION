@@ -68,7 +68,7 @@ State-driven multi-layer music engine synced to `GameState` & `CombatState`:
 
 ## 3. Subtitles & Accessibility `[CONFIRMED / PROPOSED]`
 
-- **Always-Synchronized Subtitles `[CONFIRMED]`:** Every spoken line (`EVE`, `AXON`, `SENTINEL`, `MASON`, `PARADOX`, `DR. MIRA SEN`) is emitted through `DialogueDirector`, guaranteeing subtitles display even if audio is muted or browser autoplay policies delay `AudioContext`.
+- **Always-Synchronized, Non-Blocking Subtitles `[CONFIRMED]`:** Every original voice clip (`EVE`, `AXON`, `SENTINEL`, `MASON`, `PARADOX`, `DR. MIRA SEN`) is emitted through `DialogueDirector` asynchronously—voice playback must never block gameplay—and pairs with synchronized subtitles.
 - **Formatting Standard `[PROPOSED]`:**
   - Speaker prefix color-coded (`[EVE]`, `[DR. MIRA SEN]`, `[AXON]`, `[SENTINEL]`).
   - Maximum 2 lines per subtitle cue (`~42–55 chars/line`), auto-chunked for longer archival logs.
@@ -82,7 +82,10 @@ For the 12-hour sprint, the `AudioEngine` implements the full 3-bus mixer (`Musi
 
 ---
 
-## 5. Unresolved Audio Decisions
+## 5. Approved & Open Audio Decisions
 
-1. **`[UNRESOLVED]` Voice Acting Pipeline for Competition Build vs. Full Campaign:** Decide before Phase 02 whether Competition Build uses stylized Web Audio vocal synth/chirps + subtitles, pre-generated TTS/filtered clips, or recorded voice talent. *(Architecture supports swapping audio file URLs without code changes.)*
-2. **`[UNRESOLVED]` Pre-rendered Music Stems vs. Procedural Web Audio Sequencer:** Stems offer richer timbre (at ~3–6 MB asset cost), whereas procedural synthesis gives instant load times and zero licensing risk.
+### Approved `[CONFIRMED]`
+- **Original Voice Clips + Non-Blocking Subtitles:** Voice lines use original voice clips paired with subtitles and never block player control or simulation ticks.
+
+### Remaining Open Decisions
+1. **`[UNRESOLVED]` Pre-rendered Music Stems vs. Procedural Web Audio Sequencer:** Stems offer richer timbre (at ~3–6 MB asset cost), whereas procedural synthesis gives instant load times and zero licensing risk.
