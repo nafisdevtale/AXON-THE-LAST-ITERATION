@@ -1,3 +1,5 @@
+import { AbilityController } from '../abilities/AbilityController';
+import { PhaseDashAbility } from '../abilities/PhaseDashAbility';
 import { AnchorActionExecutor } from '../anchors/AnchorActionExecutor';
 import { AnchorInteractionSystem } from '../anchors/AnchorInteractionSystem';
 import { GeometryAnchorManager } from '../anchors/GeometryAnchorManager';
@@ -29,6 +31,9 @@ export interface EngineUIDom {
   readonly hudPrompt: HTMLElement;
   readonly hudReticle: HTMLElement;
   readonly realityFx: HTMLElement;
+  readonly dashFx: HTMLElement;
+  readonly hudDashState: HTMLElement;
+  readonly hudDashBar: HTMLElement;
   readonly overlay: HTMLElement;
   readonly overlayTitle: HTMLElement;
   readonly overlaySubtitle: HTMLElement;
@@ -40,8 +45,8 @@ export interface EngineUIDom {
 
 /**
  * Top-level orchestrator binding Core Loop, State Machine, Input,
- * Dual Reality Manager, Geometry Anchors, Puzzle Manager, Rapier PhysicsWorld,
- * NK-07 PlayerController, Three.js Scene/Renderer, and HUD overlay.
+ * Dual Reality Manager, Geometry Anchors, Puzzle Manager, Abilities (Phase Dash),
+ * Rapier PhysicsWorld, NK-07 PlayerController, Three.js Scene/Renderer, and HUD overlay.
  */
 export class GameEngine {
   readonly eventBus = new TypedEventBus<EngineEventMap>();
@@ -50,6 +55,8 @@ export class GameEngine {
   readonly loop: GameLoop;
   readonly physics = new PhysicsWorld();
   readonly realityManager: RealityManager;
+  readonly abilityController = new AbilityController();
+  readonly phaseDash: PhaseDashAbility;
 
   private readonly dom: EngineUIDom;
   private readonly renderSystem: RenderSystem;
@@ -69,6 +76,7 @@ export class GameEngine {
   constructor(dom: EngineUIDom) {
     this.dom = dom;
     this.stateMachine = new GameStateMachine('BOOT', this.eventBus);
+    this.phaseDash = this.abilityController.register(new PhaseDashAbility({}, this.eventBus));
 
     this.sceneManager = new SceneManager(window.innerWidth / Math.max(1, window.innerHeight));
     this.renderSystem = new RenderSystem(dom.canvas, (width, height) => {
@@ -138,12 +146,14 @@ export class GameEngine {
       this.physics.setActiveReality(this.realityManager.mode);
       this.sceneManager.applyRealityMode(this.realityManager.mode, false);
       this.updateRealityHud(this.realityManager.mode);
+      this.updateDashHud();
 
       this.playerController = new PlayerController(
         this.physics,
         layout.spawnYawRad,
         {},
         this.eventBus,
+        this.phaseDash,
       );
       this.syncCameraPose();
 
@@ -153,6 +163,12 @@ export class GameEngine {
       this.input.setInteractHandler(() => {
         this.anchorInteraction?.tryInteract(
           this.realityManager.mode,
+          this.stateMachine.isPlaying(),
+        );
+      });
+      this.input.setPhaseDashHandler(() => {
+        this.playerController?.triggerPhaseDash(
+          this.input.getMovementAxes(),
           this.stateMachine.isPlaying(),
         );
       });
@@ -168,11 +184,14 @@ export class GameEngine {
     }
   }
 
-  /** Full game-session reset API restoring initial player, reality, anchors, and puzzles. */
+  /** Full game-session reset API restoring initial player, abilities, reality, anchors, and puzzles. */
   resetSession(): void {
     if (!this.layout || !this.playerController) return;
     this.clearStatusTimer();
+    this.dom.dashFx.classList.remove('is-active');
+    this.sceneManager.setDashFovActive(false);
     this.anchorInteraction?.clearTarget();
+    this.abilityController.resetAll();
     this.anchorManager?.resetAll();
     this.puzzleManager?.resetAll();
     this.realityManager.resetToDefault();
@@ -181,6 +200,7 @@ export class GameEngine {
     this.playerController.resetTo(this.layout.spawnPoint, this.layout.spawnYawRad);
     this.syncCameraPose();
     this.updateRealityHud('RENDERED');
+    this.updateDashHud();
   }
 
   /** Clean up loops, listeners, timers, GPU resources, and Rapier WASM memory. */
@@ -192,6 +212,7 @@ export class GameEngine {
     this.loop.stop();
     this.input.setRealityToggleHandler(undefined);
     this.input.setInteractHandler(undefined);
+    this.input.setPhaseDashHandler(undefined);
     this.input.detach();
 
     for (const unsub of this.unsubscribers) {
@@ -240,6 +261,19 @@ export class GameEngine {
         this.showStatusBanner(reason);
         this.triggerRealityFx('is-rejected');
       }),
+      this.eventBus.on('dash:started', () => {
+        this.dom.dashFx.classList.add('is-active');
+        this.sceneManager.setDashFovActive(true);
+        this.updateDashHud();
+      }),
+      this.eventBus.on('dash:ended', () => {
+        this.dom.dashFx.classList.remove('is-active');
+        this.sceneManager.setDashFovActive(false);
+        this.updateDashHud();
+      }),
+      this.eventBus.on('dash:ready', () => {
+        this.updateDashHud();
+      }),
       this.eventBus.on('anchor:targeted', (target) => {
         if (!target || !this.stateMachine.isPlaying()) {
           this.dom.hudPrompt.classList.add('hidden');
@@ -287,7 +321,8 @@ export class GameEngine {
   private handleFixedUpdate(fixedDt: number): void {
     if (!this.playerController || !this.stateMachine.isPlaying()) return;
     const axes = this.input.getMovementAxes();
-    this.playerController.step(fixedDt, axes);
+    const sprinting = this.input.isSprinting();
+    this.playerController.step(fixedDt, axes, sprinting);
     this.anchorManager?.update(fixedDt);
     this.puzzleManager?.checkPlayerPosition(this.playerController.bodyPosition);
     this.anchorInteraction?.update(
@@ -295,6 +330,7 @@ export class GameEngine {
       this.realityManager.mode,
       true,
     );
+    this.updateDashHud();
   }
 
   private handleRender(frameDelta: number): void {
@@ -323,6 +359,30 @@ export class GameEngine {
     this.dom.hudReality.classList.toggle('is-diagnostic', isDiagnostic);
     this.dom.hudReality.classList.toggle('is-rendered', !isDiagnostic);
     this.dom.hudReticle.classList.toggle('is-diagnostic', isDiagnostic);
+  }
+
+  private updateDashHud(): void {
+    const snap = this.phaseDash.getSnapshot();
+    const stateEl = this.dom.hudDashState;
+    const barEl = this.dom.hudDashBar;
+
+    stateEl.classList.remove('is-ready', 'is-active', 'is-cooldown');
+    barEl.classList.remove('is-cooldown');
+
+    if (snap.state === 'READY') {
+      stateEl.textContent = 'READY';
+      stateEl.classList.add('is-ready');
+      barEl.style.width = '100%';
+    } else if (snap.state === 'ACTIVE') {
+      stateEl.textContent = 'ACTIVE';
+      stateEl.classList.add('is-active');
+      barEl.style.width = '100%';
+    } else {
+      stateEl.textContent = `COOLDOWN ${snap.remainingCooldown.toFixed(1)}s`;
+      stateEl.classList.add('is-cooldown');
+      barEl.classList.add('is-cooldown');
+      barEl.style.width = `${(snap.cooldownProgress * 100).toFixed(1)}%`;
+    }
   }
 
   private triggerRealityFx(cssClass: 'is-sweeping' | 'is-rejected'): void {
@@ -362,9 +422,12 @@ export class GameEngine {
         this.dom.overlay.classList.add('hidden');
         this.dom.hud.classList.remove('hidden');
         this.dom.hudStatus.textContent = this.playerController?.isGrounded ? 'GROUNDED' : 'AIRBORNE';
+        this.updateDashHud();
         break;
       case 'PAUSED':
         this.clearStatusTimer();
+        this.dom.dashFx.classList.remove('is-active');
+        this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
         this.dom.hudPrompt.classList.add('hidden');
         this.dom.hudWarning.classList.add('hidden');
@@ -384,6 +447,7 @@ export class GameEngine {
 
   private readonly handleStartClick = (): void => {
     if (this.stateMachine.state !== 'READY' && this.stateMachine.state !== 'PAUSED') return;
+    this.dom.startButton.blur();
     this.input.requestPointerLock();
   };
 
