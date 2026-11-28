@@ -35,14 +35,14 @@ All regular enemies share one unified TypeScript architecture (`EnemyBase`) to a
 - **Dual-Reality Interaction:**
   - **Rendered Mode:** Frontal Structural Shield absorbs/deflects Energy Pulse hits (`0.0x` frontal damage, clear deflection spark + metallic clank).
   - **Diagnostic Mode:** Reveals either a glowing rear/shoulder **Shield Emitter Weak Point** (`2.5x` damage) OR a live **Tether Anchor** linking the Warden's shield to an arena node—shooting the exposed node shatters the shield and triggers a `2.5 s` `STAGGERED` state `[PROPOSED]`.
-- **Role:** Forces active flanking (`Shift` Phase Dash) or tactical `Q` reality switching rather than brute-force frontal fire.
+- **Role:** Forces active flanking (`Space` Phase Dash) or tactical `Q` reality switching rather than brute-force frontal fire.
 
 ### 2.3 GLITCH STALKERS (Dimensional Hunters)
 - **Debut:** Chapter 03 (`PARADOX`).
 - **Behavior:** Agile, predatory constructs capable of **shifting their own reality phase** (`RENDERED` ↔ `DIAGNOSTIC`) and executing **spatial transitions** (short-range directional blinks toward NK-07's blind spot).
 - **Dual-Reality Interaction:**
   - When a Glitch Stalker shifts into `DIAGNOSTIC` phase, it becomes faint/translucent and untargetable (`0.0x` / incorporeal) in Rendered Mode—NK-07 must press `Q` to enter Diagnostic Mode to see its true form, read its blink-destination anchor wireframe, and interrupt/damage it `[PROPOSED]`.
-- **Role:** High-intensity dual-reality combat test requiring rhythmic `Q` switching and reactive `Shift` dodging.
+- **Role:** High-intensity dual-reality combat test requiring rhythmic `Q` switching and reactive `Space` dodging.
 
 ---
 
@@ -79,7 +79,7 @@ BossDefinition
 - **Phases (3 Phases `[PROPOSED]`):**
   - **Phase 1:** Slams tectonic shockwaves across floor tiles; vulnerable at shoulder joints exposed in Diagnostic Mode.
   - **Phase 2:** Constructs fortified monolith armor around itself. Player must trigger Diagnostic **Form Anchors** on arena pillars to pull away MASON's load-bearing plates, exposing its core.
-  - **Phase 3:** Reconfigures arena floor into narrow elevated islands while firing debris arcs—combining platforming traversal (`Space` + `Shift`) with weak-point precision.
+  - **Phase 3:** Reconfigures arena floor into narrow elevated islands while firing debris arcs—combining Phase Dash traversal (`Space`) with weak-point precision.
 - **Reward:** `Form Core`.
 
 ### BOSS 03: PARADOX — Guardian of Continuity (Chapter 03)
@@ -87,7 +87,7 @@ BossDefinition
 - **Phases (3 Phases `[PROPOSED]`):**
   - **Phase 1:** Teleports between continuity nodes, firing split-reality projectiles (some solid in Rendered, others visible/dodgeable via Diagnostic warning rails).
   - **Phase 2:** Splits into phase-shifted decoys; only Diagnostic Mode reveals which node carries the live continuity tether.
-  - **Phase 3:** Desynchronizes arena floor halves—player must continuously weave `Q` toggles and `Shift` dashes to stay grounded while breaking PARADOX's continuity anchors.
+  - **Phase 3:** Desynchronizes arena floor halves—player must continuously weave `Q` toggles and `Space` dashes to stay grounded while breaking PARADOX's continuity anchors.
 - **Reward:** `Continuity Core`.
 
 ### FINAL BOSS: AXON — The Core (Chapter 04) `[CONFIRMED: 4 Phases]`
@@ -100,7 +100,10 @@ BossDefinition
 
 ---
 
-## 5. Unresolved AI & Balance Decisions
+## 5. Approved & Remaining AI Decisions
 
-1. **`[UNRESOLVED]` Boss Phase Checkpoint Granularity:** Whether dying in Phase 3 of a Guardian boss restarts the boss from Phase 1 (recommended for short, intense 2–3 minute fights `[PROPOSED]`) or saves mid-boss phase checkpoints (especially for AXON's 4-phase fight).
-2. **`[UNRESOLVED]` Friendly Fire / Anchor Hazard Damage to Enemies:** Whether triggering a moving barrier or anchor shockwave can directly crush/damage regular enemies (encouraged as emergent puzzle-combat `[PROPOSED]`, pending collision complexity).
+### Approved `[CONFIRMED]`
+- **Boss Death Rule:** Dying during any boss encounter restarts that boss from **Phase 1**.
+
+### Remaining Open Decisions
+1. **`[UNRESOLVED]` Friendly Fire / Anchor Hazard Damage to Enemies:** Whether triggering a moving barrier or anchor shockwave can directly crush/damage regular enemies (encouraged as emergent puzzle-combat `[PROPOSED]`, pending collision complexity).
