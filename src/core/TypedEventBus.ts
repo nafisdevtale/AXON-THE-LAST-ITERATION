@@ -1,3 +1,12 @@
+import type {
+  AnchorAudioCue,
+  AnchorActionType,
+  AnchorLifecycleState,
+  AnchorTargetInfo,
+} from '../anchors/AnchorTypes';
+import type { PuzzleAudioCue, PuzzleProgress, PuzzleState } from '../puzzles/PuzzleTypes';
+import type { RealityAudioCue, RealityMode } from '../reality/RealityTypes';
+
 export type GameState = 'BOOT' | 'READY' | 'PLAYING' | 'PAUSED' | 'ERROR';
 
 export interface EngineEventMap {
@@ -6,6 +15,42 @@ export interface EngineEventMap {
   'player:grounded': { grounded: boolean };
   'input:pointerlock': { locked: boolean };
   'input:sensitivity': { sensitivity: number };
+  'reality:changed': { from: RealityMode; to: RealityMode };
+  'reality:transitionRejected': {
+    current: RealityMode;
+    attempted: RealityMode;
+    reason: string;
+  };
+  'anchor:targeted': AnchorTargetInfo | null;
+  'anchor:stateChanged': {
+    anchorId: string;
+    from: AnchorLifecycleState;
+    to: AnchorLifecycleState;
+  };
+  'anchor:activated': {
+    anchorId: string;
+    displayName: string;
+    actionType: AnchorActionType;
+    targetIds: readonly string[];
+  };
+  'anchor:activationRejected': {
+    anchorId: string;
+    reason: string;
+  };
+  'anchor:actionCompleted': {
+    anchorId: string;
+    actionType: AnchorActionType;
+    targetIds: readonly string[];
+  };
+  'puzzle:started': { puzzleId: string; name: string };
+  'puzzle:progressChanged': {
+    puzzleId: string;
+    state: PuzzleState;
+    progress: PuzzleProgress;
+  };
+  'puzzle:completed': { puzzleId: string; name: string };
+  'puzzle:reset': { puzzleId: string };
+  'audio:cue': { cue: RealityAudioCue | AnchorAudioCue | PuzzleAudioCue };
 }
 
 export type EventListener<T> = (payload: T) => void;
