@@ -7,6 +7,7 @@ const GROUP_ALWAYS = 0x0002;
 const GROUP_RENDERED_ONLY = 0x0004;
 const GROUP_DIAGNOSTIC_ONLY = 0x0008;
 const GROUP_INACTIVE_ANCHOR = 0x0010;
+const GROUP_COMBAT_TARGET = 0x0020;
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -16,8 +17,8 @@ function packCollisionGroups(membership: number, filter: number): number {
 
 function getRealityFilterMask(mode: RealityMode): number {
   return mode === 'RENDERED'
-    ? GROUP_ALWAYS | GROUP_RENDERED_ONLY
-    : GROUP_ALWAYS | GROUP_DIAGNOSTIC_ONLY;
+    ? GROUP_ALWAYS | GROUP_RENDERED_ONLY | GROUP_COMBAT_TARGET
+    : GROUP_ALWAYS | GROUP_DIAGNOSTIC_ONLY | GROUP_COMBAT_TARGET;
 }
 
 function getColliderMembership(mode: RealityCollisionMode, activated: boolean): number {
@@ -73,6 +74,7 @@ export interface CharacterPhysicsDriver {
 export interface RaycastHit {
   readonly distance: number;
   readonly colliderHandle: number;
+  readonly hitPoint: Vec3Tuple;
 }
 
 export interface KinematicMoveResult {
@@ -486,10 +488,44 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     );
 
     if (!hit) return null;
+    const distance = hit.timeOfImpact;
     return {
-      distance: hit.timeOfImpact,
+      distance,
       colliderHandle: hit.collider.handle,
+      hitPoint: {
+        x: origin.x + direction.x * distance,
+        y: origin.y + direction.y * distance,
+        z: origin.z + direction.z * distance,
+      },
     };
+  }
+
+  /**
+   * Add a static cuboid collider belonging to GROUP_COMBAT_TARGET (blocks player movement
+   * and participates in Energy Pulse camera raycasts without interfering with Reality embeds).
+   */
+  addCombatCollider(center: Vec3Tuple, size: Vec3Tuple): number {
+    const world = this.requireWorld();
+    const colliderDesc = RAPIER.ColliderDesc.cuboid(
+      size.x * 0.5,
+      size.y * 0.5,
+      size.z * 0.5,
+    )
+      .setTranslation(center.x, center.y, center.z)
+      .setCollisionGroups(packCollisionGroups(GROUP_COMBAT_TARGET, GROUP_PLAYER));
+
+    const collider = world.createCollider(colliderDesc);
+    world.step();
+    return collider.handle;
+  }
+
+  /** Enable or disable a registered combat collider by Rapier handle (e.g. on destruction/reset). */
+  setColliderEnabledByHandle(colliderHandle: number, enabled: boolean): void {
+    const world = this.requireWorld();
+    const collider = world.getCollider(colliderHandle);
+    if (!collider) return;
+    collider.setEnabled(enabled);
+    world.step();
   }
 
   /**
