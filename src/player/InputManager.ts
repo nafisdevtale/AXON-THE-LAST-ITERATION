@@ -20,6 +20,7 @@ export class InputManager {
 
   private readonly keysDown = new Set<string>();
   private realityToggleHandler: (() => void) | undefined;
+  private interactHandler: (() => void) | undefined;
   private lookDeltaX = 0;
   private lookDeltaY = 0;
   private sensitivity: number;
@@ -53,6 +54,11 @@ export class InputManager {
   /** Register a discrete callback invoked on non-repeating Q key presses. */
   setRealityToggleHandler(handler: (() => void) | undefined): void {
     this.realityToggleHandler = handler;
+  }
+
+  /** Register a discrete callback invoked on non-repeating E key presses. */
+  setInteractHandler(handler: (() => void) | undefined): void {
+    this.interactHandler = handler;
   }
 
   /** Attach DOM listeners for keyboard, mouse, pointer lock, and window blur. */
@@ -135,6 +141,8 @@ export class InputManager {
     this.keysDown.add(event.code);
     if (event.code === 'KeyQ' && !event.repeat) {
       this.realityToggleHandler?.();
+    } else if (event.code === 'KeyE' && !event.repeat) {
+      this.interactHandler?.();
     }
   };
 
