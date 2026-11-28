@@ -5,11 +5,17 @@ import type {
   AnchorLifecycleState,
   AnchorTargetInfo,
 } from '../anchors/AnchorTypes';
+import type {
+  CombatAudioCue,
+  DamageResult,
+  EntityCategory,
+} from '../combat/CombatTypes';
+import type { HealthChangedPayload } from '../combat/HealthComponent';
 import type { PuzzleAudioCue, PuzzleProgress, PuzzleState } from '../puzzles/PuzzleTypes';
 import type { RealityAudioCue, RealityMode } from '../reality/RealityTypes';
 import type { Vec3Tuple } from '../world/GreyboxLabLayout';
 
-export type GameState = 'BOOT' | 'READY' | 'PLAYING' | 'PAUSED' | 'ERROR';
+export type GameState = 'BOOT' | 'READY' | 'PLAYING' | 'PAUSED' | 'DEFEATED' | 'ERROR';
 
 export interface EngineEventMap {
   'state:changed': { from: GameState; to: GameState };
@@ -57,7 +63,44 @@ export interface EngineEventMap {
   'dash:blocked': { reason: string };
   'dash:cooldownStarted': { duration: number };
   'dash:ready': Record<string, never>;
-  'audio:cue': { cue: RealityAudioCue | AnchorAudioCue | PuzzleAudioCue | AbilityAudioCue };
+  'combat:pulseFired': {
+    origin: Vec3Tuple;
+    direction: Vec3Tuple;
+    impactPoint: Vec3Tuple;
+    hitTargetId: string | null;
+    reality: RealityMode;
+  };
+  'combat:hit': DamageResult;
+  'combat:miss': { impactPoint: Vec3Tuple; hitGeometry: boolean };
+  'combat:damageApplied': DamageResult;
+  'combat:damageBlocked': DamageResult;
+  'combat:weakPointHit': {
+    targetId: string;
+    appliedDamage: number;
+    multiplier: number;
+    impactPoint: Vec3Tuple;
+  };
+  'combat:shieldDisabled': { targetId: string; anchorId: string };
+  'combat:targetDestroyed': {
+    targetId: string;
+    displayName: string;
+    category: EntityCategory;
+    position: Vec3Tuple;
+  };
+  'combat:playerDamaged': {
+    sourceId: string;
+    amount: number;
+    remainingHealth: number;
+    maxHealth: number;
+    blockedByImmunity: boolean;
+  };
+  'combat:playerDefeated': { sourceId: string };
+  'combat:calibrationProgress': { destroyed: number; total: number; completed: boolean };
+  'combat:calibrationCompleted': { totalTargets: number };
+  'health:changed': HealthChangedPayload;
+  'audio:cue': {
+    cue: RealityAudioCue | AnchorAudioCue | PuzzleAudioCue | AbilityAudioCue | CombatAudioCue;
+  };
 }
 
 export type EventListener<T> = (payload: T) => void;
