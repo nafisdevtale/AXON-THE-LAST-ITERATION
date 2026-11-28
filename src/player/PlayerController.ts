@@ -18,7 +18,8 @@ export const DEFAULT_PLAYER_MOVEMENT_CONFIG: PlayerMovementConfig = {
   acceleration: 48.0,
   damping: 12.0,
   gravity: -20.0,
-  groundedDownBias: -2.0,
+  // Rely on Rapier's enableSnapToGround() when grounded; downward bias causes TOI=0 floor stutters.
+  groundedDownBias: 0,
   maxFallSpeed: -30.0,
   maxPitchRad: (85 * Math.PI) / 180,
 };
