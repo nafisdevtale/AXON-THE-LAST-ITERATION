@@ -21,6 +21,7 @@ export class InputManager {
   private readonly keysDown = new Set<string>();
   private realityToggleHandler: (() => void) | undefined;
   private interactHandler: (() => void) | undefined;
+  private phaseDashHandler: (() => void) | undefined;
   private lookDeltaX = 0;
   private lookDeltaY = 0;
   private sensitivity: number;
@@ -59,6 +60,16 @@ export class InputManager {
   /** Register a discrete callback invoked on non-repeating E key presses. */
   setInteractHandler(handler: (() => void) | undefined): void {
     this.interactHandler = handler;
+  }
+
+  /** Register a discrete callback invoked on non-repeating Space key presses. */
+  setPhaseDashHandler(handler: (() => void) | undefined): void {
+    this.phaseDashHandler = handler;
+  }
+
+  /** Return true while either Shift key is held for sprinting. */
+  isSprinting(): boolean {
+    return this.keysDown.has('ShiftLeft') || this.keysDown.has('ShiftRight');
   }
 
   /** Attach DOM listeners for keyboard, mouse, pointer lock, and window blur. */
@@ -139,10 +150,15 @@ export class InputManager {
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     this.keysDown.add(event.code);
+    if (event.code === 'Space' && this.pointerLocked && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
     if (event.code === 'KeyQ' && !event.repeat) {
       this.realityToggleHandler?.();
     } else if (event.code === 'KeyE' && !event.repeat) {
       this.interactHandler?.();
+    } else if (event.code === 'Space' && !event.repeat) {
+      this.phaseDashHandler?.();
     }
   };
 
