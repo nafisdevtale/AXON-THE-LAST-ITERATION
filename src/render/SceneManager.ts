@@ -10,6 +10,7 @@ import {
 
 const BASE_FOV = 75;
 const TRANSITION_FOV_PULSE_DURATION = 0.18;
+const DASH_FOV_EXPANSION = 7.0;
 
 /**
  * Owns the Three.js Scene, PerspectiveCamera, calibrated sci-fi lighting rig,
@@ -31,6 +32,8 @@ export class SceneManager {
   private readonly renderedBg = new THREE.Color(0x080f18);
   private readonly diagnosticBg = new THREE.Color(0x030811);
   private transitionPulseRemaining = 0;
+  private dashFovOffset = 0;
+  private dashFovActive = false;
   private disposed = false;
 
   constructor(aspect = 16 / 9) {
@@ -114,19 +117,33 @@ export class SceneManager {
     }
   }
 
-  /** Advance subtle animated facility details and reality FOV transition pulse. */
+  /** Toggle smooth temporary FOV expansion for Phase Dash without altering camera rotation. */
+  setDashFovActive(active: boolean): void {
+    this.dashFovActive = active;
+  }
+
+  /** Advance subtle animated facility details and reality/dash FOV effects. */
   update(deltaSeconds: number): void {
     if (this.disposed) return;
     this.facility?.update(deltaSeconds);
 
+    let realityFovOffset = 0;
     if (this.transitionPulseRemaining > 0) {
       this.transitionPulseRemaining = Math.max(0, this.transitionPulseRemaining - deltaSeconds);
       const t = this.transitionPulseRemaining / TRANSITION_FOV_PULSE_DURATION;
-      const fovOffset = Math.sin(t * Math.PI) * 1.6;
-      this.camera.fov = BASE_FOV + fovOffset;
-      this.camera.updateProjectionMatrix();
-    } else if (this.camera.fov !== BASE_FOV) {
-      this.camera.fov = BASE_FOV;
+      realityFovOffset = Math.sin(t * Math.PI) * 1.6;
+    }
+
+    const targetDashFov = this.dashFovActive ? DASH_FOV_EXPANSION : 0;
+    const rate = this.dashFovActive ? 28 : 14;
+    this.dashFovOffset += (targetDashFov - this.dashFovOffset) * (1 - Math.exp(-rate * deltaSeconds));
+    if (!this.dashFovActive && Math.abs(this.dashFovOffset) < 0.01) {
+      this.dashFovOffset = 0;
+    }
+
+    const targetFov = BASE_FOV + realityFovOffset + this.dashFovOffset;
+    if (Math.abs(this.camera.fov - targetFov) > 0.005) {
+      this.camera.fov = targetFov;
       this.camera.updateProjectionMatrix();
     }
   }
