@@ -7,6 +7,7 @@ import {
   type BuiltFacility,
   type FacilityBuildStats,
 } from './environment/AetherionFacilityBuilder';
+import type { TrainingTargetVisualHandle } from './environment/CombatTargetsVisualBuilder';
 
 const BASE_FOV = 75;
 const TRANSITION_FOV_PULSE_DURATION = 0.18;
@@ -28,6 +29,7 @@ export class SceneManager {
   private spotRamp!: THREE.SpotLight;
   private corridorLight!: THREE.PointLight;
   private doorwayAmber!: THREE.PointLight;
+  private combatSectorLight!: THREE.PointLight;
 
   private readonly renderedBg = new THREE.Color(0x080f18);
   private readonly diagnosticBg = new THREE.Color(0x030811);
@@ -56,6 +58,13 @@ export class SceneManager {
       throw new Error('Facility must be built before accessing AnchorVisualDriver');
     }
     return this.facility.anchorVisualDriver;
+  }
+
+  getCombatTargetVisualHandles(): Map<string, TrainingTargetVisualHandle> {
+    if (!this.facility) {
+      throw new Error('Facility must be built before accessing combat target visual handles');
+    }
+    return this.facility.combatTargetVisuals;
   }
 
   setAspect(width: number, height: number): void {
@@ -101,6 +110,7 @@ export class SceneManager {
       this.spotRamp.intensity = 10;
       this.corridorLight.intensity = 5.0;
       this.doorwayAmber.intensity = 3.0;
+      this.combatSectorLight.intensity = 6.5;
     } else {
       this.hemiLight.color.setHex(0x88b5da);
       this.hemiLight.groundColor.setHex(0x101822);
@@ -110,6 +120,7 @@ export class SceneManager {
       this.spotRamp.intensity = 24;
       this.corridorLight.intensity = 8.5;
       this.doorwayAmber.intensity = 5.5;
+      this.combatSectorLight.intensity = 14.0;
     }
 
     if (triggerPulse) {
@@ -213,6 +224,10 @@ export class SceneManager {
     this.doorwayAmber = new THREE.PointLight(0xffa630, 5.5, 11, 1.7);
     this.doorwayAmber.position.set(8.0, 2.8, 4.0);
     this.scene.add(this.doorwayAmber);
+
+    this.combatSectorLight = new THREE.PointLight(0x70dbff, 14.0, 24, 1.4);
+    this.combatSectorLight.position.set(13.2, 4.6, -15.6);
+    this.scene.add(this.combatSectorLight);
   }
 
   private addSpotLight(
