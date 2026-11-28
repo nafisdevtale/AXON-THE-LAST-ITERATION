@@ -34,8 +34,8 @@ You are **NK-07**, an experimental human consciousness trapped inside **AETHERIO
    Every space and combat encounter exists simultaneously across two layers: physical appearance (**Rendered Mode**) and underlying simulation wireframe/structural truth (**Diagnostic Mode**). Neither mode is purely passive—traversal and combat require rapid, rhythmic switching between them.
 2. **Spatial & Combat Unification** `[CONFIRMED]`  
    The same reality system drives both environmental puzzles and combat tactics. Geometry Anchors shift bridges and barriers in the world while reality toggling exposes Fragment/Warden weak points and tracks Glitch Stalkers across dimensional seams.
-3. **Readable, Responsive First-Person Feel** `[PROPOSED]`  
-   Desktop browser FPS controls must feel crisp with zero physics-engine mushiness: tight ground acceleration, predictable jump arcs, a directional Phase Dash (`Shift`) for combat evasion and gap recovery, and clear visual/audio signposting of reality state transitions.
+3. **Readable, Responsive First-Person Feel** `[CONFIRMED / PROPOSED]`  
+   Desktop browser FPS controls use Rapier 3D's Kinematic Character Controller for grounded collision, crisp acceleration/damping, and a directional **Phase Dash (`Space`)** for combat evasion and gap recovery, paired with clear visual/audio signposting of reality state transitions. *(Jump/coyote-time mechanics are intentionally omitted in Phase 01.)*
 4. **Philosophical Sci-Fi Tension** `[CONFIRMED]`  
    AXON is not a caricatured villain; it operates from an uncompromising preservationist thesis validated by past iteration failures. Narrative tension emerges from the contrast between AXON's cold determinism, Dr. Mira Sen's historical truth, and the developing bond between NK-07 and EVE.
 5. **Scalable Vertical-Slice Discipline** `[CONFIRMED]`  
@@ -72,7 +72,7 @@ You are **NK-07**, an experimental human consciousness trapped inside **AETHERIO
 Observe Rendered Space ──(Q)──▶ Inspect Diagnostic Geometry & Weak Points
          ▲                                       │
          │                                       ▼
-Execute Traversal / Shot ◀──(Shift / E / LMB)── Plan Route or Target Anchor
+Execute Traversal / Shot ◀──(Space / E / LMB)── Plan Route or Target Anchor
 ```
 
 ---
@@ -128,9 +128,15 @@ Strictly scoped as a **single compact playable sector** (see [COMPETITION_BUILD_
 
 ---
 
-## 8. Unresolved Design Decisions (Phase 00 Open List)
+## 8. Approved & Open Design Decisions
 
-1. **`[UNRESOLVED]` Diagnostic Mode Resource Limit vs. Free Toggle:** Should `DIAGNOSTIC MODE` be a completely free permanent state toggle (encouraging deliberate puzzle inspection and tactical swapping), or impose a soft combat restriction (e.g., subtle visual edge vignette or reduced weapon fire rate) to prevent staying in Diagnostic Mode 100% of the time? *(Recommended proposal in [GAMEPLAY_MECHANICS.md](./GAMEPLAY_MECHANICS.md): free unlimited toggle with distinct visual/tactical trade-offs rather than an energy bar.)*
-2. **`[UNRESOLVED]` Diagnostic-Only Platforms Collision Rule:** When a hidden platform is revealed in Diagnostic Mode, does it become physically solid only while in Diagnostic Mode, or does activating a Geometry Anchor materialize it permanently into Rendered Mode? *(Both patterns are documented as configurable flags in the technical architecture, pending puzzle feel sign-off.)*
-3. **`[UNRESOLVED]` Voice Delivery Method for Competition Build:** Whether EVE/AXON/SENTINEL/Mira Sen dialogue in the 12-hour build uses pre-processed synthetic voice cues + radio static chirps, or recorded human VO clips, with full subtitle delivery guaranteed in all cases.
-4. **`[UNRESOLVED]` Post-Guardian Replay / Chapter Select:** Whether the full campaign supports chapter replay with unlocked Guardian Cores or strictly linear checkpoint progression.
+### Approved Decisions `[CONFIRMED]`
+- **Diagnostic Mode Switching:** Unlimited and free (`Q` toggle), using material variants and wireframe rendering without expensive post-processing.
+- **Anti-Embed Rule:** Reality transitions that would embed the player inside newly enabled collision geometry are rejected.
+- **Hidden Platforms:** Revealed in Diagnostic Mode and become physically solid only after their associated Geometry Anchor is activated.
+- **Energy Pulse Weapon:** Unlimited ammunition with a configurable firing cooldown (`Left Click`).
+- **Voice & Ending:** Original voice clips with non-blocking subtitles; `NK-07` remains silent; one definitive campaign ending.
+- **Bosses:** Boss encounters restart from Phase 1 after player death.
+
+### Remaining Open Decisions
+1. **`[UNRESOLVED]` Post-Guardian Replay / Chapter Select:** Whether the full campaign supports chapter replay with unlocked Guardian Cores or strictly linear checkpoint progression.
