@@ -71,7 +71,7 @@ Through Dr. Mira Sen's buried archival logs and NK-07's survival across the Guar
 ### CHAPTER 04: The Core — AXON
 - **Setting:** The Core — convergence chamber combining Access locks, shifting Form blocks, and Continuity fractures.
 - **Plot Beat:** All mechanics converge. Final recordings from Dr. Mira Sen clarify the last iteration choice. AXON confronts NK-07 across **four philosophical and mechanical phases**, systematically testing whether NK-07's coherence can survive raw un-rendered reality without collapsing.
-- **Resolution:** `[PROPOSED]` Upon defeating AXON's fourth phase, NK-07 stabilizes the Core not by destroying AETHERION's inhabitants, but by breaking the forced reset loop—allowing consciousnesses (and EVE) to persist without AXON's deterministic cage. *(Exact final cutscene / post-core fate flagged as `[UNRESOLVED]` between a single definitive ending vs. a thematic binary final choice.)*
+- **Resolution:** `[CONFIRMED]` Upon defeating AXON's fourth phase, NK-07 stabilizes the Core in one definitive ending—breaking the forced reset loop and allowing consciousnesses (and EVE) to persist without AXON's deterministic cage.
 
 ---
 
@@ -88,7 +88,7 @@ Through Dr. Mira Sen's buried archival logs and NK-07's survival across the Guar
 
 ---
 
-## 6. Unresolved Narrative Decisions
+## 6. Approved Narrative Decisions `[CONFIRMED]`
 
-1. **`[UNRESOLVED]` Chapter 04 Final Ending Structure:** Whether defeating AXON yields one canonical ending (loop broken, EVE survives as co-navigator) or a final philosophical binary choice at the Core console.
-2. **`[UNRESOLVED]` NK-07 Voice Presence:** Confirm whether NK-07 remains a silent protagonist (classic Half-Life/Portal style, allowing EVE's radio monologues and reactive responses to carry the dialogue) or speaks brief lines in key Chapter 03/04 moments. *(Silent protagonist strongly recommended `[PROPOSED]` for immersion and Competition Build scope discipline.)*
+1. **One Definitive Ending:** Defeating AXON resolves Chapter 04 with one canonical ending (loop broken; EVE and stabilized subjects persist).
+2. **Silent Protagonist:** `NK-07` remains silent throughout the campaign; EVE's radio communications, Dr. Mira Sen's logs, and AXON/Guardian transmissions carry the spoken narrative, with non-blocking subtitles.
