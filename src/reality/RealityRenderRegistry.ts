@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { RealityMode, RealityVisibility } from './RealityTypes';
 
 export interface RealityRenderDescriptor {
+  readonly id?: string;
   readonly object: THREE.Object3D;
   readonly visibility: RealityVisibility;
   /** Pre-allocated material used in DIAGNOSTIC mode if this object swaps appearance. */
@@ -10,12 +11,20 @@ export interface RealityRenderDescriptor {
   readonly diagnosticOutline?: THREE.Object3D;
 }
 
+export interface RealityRenderPatch {
+  readonly visibility?: RealityVisibility;
+  readonly renderedMaterial?: THREE.Material | THREE.Material[] | null;
+  readonly diagnosticMaterial?: THREE.Material | THREE.Material[] | null;
+  readonly diagnosticOutline?: THREE.Object3D | null;
+}
+
 interface InternalRenderEntry {
+  readonly id: string | undefined;
   readonly object: THREE.Object3D;
-  readonly visibility: RealityVisibility;
-  readonly renderedMaterial: THREE.Material | THREE.Material[] | null;
-  readonly diagnosticMaterial: THREE.Material | THREE.Material[] | null;
-  readonly diagnosticOutline: THREE.Object3D | null;
+  visibility: RealityVisibility;
+  renderedMaterial: THREE.Material | THREE.Material[] | null;
+  diagnosticMaterial: THREE.Material | THREE.Material[] | null;
+  diagnosticOutline: THREE.Object3D | null;
 }
 
 function hasMaterialProperty(obj: THREE.Object3D): obj is THREE.Mesh {
@@ -29,6 +38,7 @@ function hasMaterialProperty(obj: THREE.Object3D): obj is THREE.Mesh {
  */
 export class RealityRenderRegistry {
   private readonly entries: InternalRenderEntry[] = [];
+  private readonly entriesById = new Map<string, InternalRenderEntry>();
   private activeMode: RealityMode = 'RENDERED';
 
   get count(): number {
@@ -45,7 +55,9 @@ export class RealityRenderRegistry {
       ? descriptor.object.material
       : null;
 
+    const entryId = descriptor.id ?? (descriptor.object.name || undefined);
     const entry: InternalRenderEntry = {
+      id: entryId,
       object: descriptor.object,
       visibility: descriptor.visibility,
       renderedMaterial,
@@ -54,6 +66,30 @@ export class RealityRenderRegistry {
     };
 
     this.entries.push(entry);
+    if (entryId) {
+      this.entriesById.set(entryId, entry);
+    }
+    this.applyEntryState(entry, this.activeMode);
+  }
+
+  /** Dynamically update visibility or material variants for an anchor-controlled object. */
+  updateEntry(id: string, patch: RealityRenderPatch): void {
+    const entry = this.entriesById.get(id);
+    if (!entry) return;
+
+    if (patch.visibility !== undefined) {
+      entry.visibility = patch.visibility;
+    }
+    if (patch.renderedMaterial !== undefined) {
+      entry.renderedMaterial = patch.renderedMaterial;
+    }
+    if (patch.diagnosticMaterial !== undefined) {
+      entry.diagnosticMaterial = patch.diagnosticMaterial;
+    }
+    if (patch.diagnosticOutline !== undefined) {
+      entry.diagnosticOutline = patch.diagnosticOutline;
+    }
+
     this.applyEntryState(entry, this.activeMode);
   }
 
@@ -68,6 +104,7 @@ export class RealityRenderRegistry {
   /** Clear registered references (disposal of GPU assets remains owned by builders). */
   clear(): void {
     this.entries.length = 0;
+    this.entriesById.clear();
     this.activeMode = 'RENDERED';
   }
 
