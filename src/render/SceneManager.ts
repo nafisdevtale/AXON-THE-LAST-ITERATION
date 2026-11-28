@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { RealityMode } from '../reality/RealityTypes';
 import type { GreyboxLabLayout } from '../world/GreyboxLabLayout';
 import {
   buildAetherionFacility,
@@ -6,9 +7,12 @@ import {
   type FacilityBuildStats,
 } from './environment/AetherionFacilityBuilder';
 
+const BASE_FOV = 75;
+const TRANSITION_FOV_PULSE_DURATION = 0.18;
+
 /**
  * Owns the Three.js Scene, PerspectiveCamera, calibrated sci-fi lighting rig,
- * atmospheric fog, modular AETHERION facility, and deterministic GPU disposal.
+ * atmospheric fog, Dual-Reality material/lighting switching, and GPU disposal.
  */
 export class SceneManager {
   readonly scene: THREE.Scene;
@@ -16,14 +20,24 @@ export class SceneManager {
 
   private facility: BuiltFacility | null = null;
   private readonly lightTargets: THREE.Object3D[] = [];
+  private hemiLight!: THREE.HemisphereLight;
+  private dirLight!: THREE.DirectionalLight;
+  private spotMain!: THREE.SpotLight;
+  private spotRamp!: THREE.SpotLight;
+  private corridorLight!: THREE.PointLight;
+  private doorwayAmber!: THREE.PointLight;
+
+  private readonly renderedBg = new THREE.Color(0x080f18);
+  private readonly diagnosticBg = new THREE.Color(0x030811);
+  private transitionPulseRemaining = 0;
   private disposed = false;
 
   constructor(aspect = 16 / 9) {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x080f18);
+    this.scene.background = this.renderedBg.clone();
     this.scene.fog = new THREE.FogExp2(0x080f18, 0.024);
 
-    this.camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 160);
+    this.camera = new THREE.PerspectiveCamera(BASE_FOV, aspect, 0.1, 160);
     this.camera.rotation.order = 'YXZ';
 
     this.setupLighting();
@@ -52,10 +66,61 @@ export class SceneManager {
     this.scene.add(built.root);
   }
 
-  /** Advance subtle animated facility details (fans, telemetry pulses). */
+  /** Switch facility materials, visibility, fog, and lighting for the target RealityMode. */
+  applyRealityMode(mode: RealityMode, triggerPulse = true): void {
+    if (this.disposed) return;
+
+    this.facility?.applyRealityMode(mode);
+
+    const isDiagnostic = mode === 'DIAGNOSTIC';
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.copy(isDiagnostic ? this.diagnosticBg : this.renderedBg);
+    }
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.copy(isDiagnostic ? this.diagnosticBg : this.renderedBg);
+      this.scene.fog.density = isDiagnostic ? 0.017 : 0.024;
+    }
+
+    if (isDiagnostic) {
+      this.hemiLight.color.setHex(0x49c6ff);
+      this.hemiLight.groundColor.setHex(0x06101c);
+      this.hemiLight.intensity = 0.42;
+      this.dirLight.intensity = 0.48;
+      this.spotMain.intensity = 10;
+      this.spotRamp.intensity = 10;
+      this.corridorLight.intensity = 5.0;
+      this.doorwayAmber.intensity = 3.0;
+    } else {
+      this.hemiLight.color.setHex(0x88b5da);
+      this.hemiLight.groundColor.setHex(0x101822);
+      this.hemiLight.intensity = 0.58;
+      this.dirLight.intensity = 1.15;
+      this.spotMain.intensity = 28;
+      this.spotRamp.intensity = 24;
+      this.corridorLight.intensity = 8.5;
+      this.doorwayAmber.intensity = 5.5;
+    }
+
+    if (triggerPulse) {
+      this.transitionPulseRemaining = TRANSITION_FOV_PULSE_DURATION;
+    }
+  }
+
+  /** Advance subtle animated facility details and reality FOV transition pulse. */
   update(deltaSeconds: number): void {
-    if (this.disposed || !this.facility) return;
-    this.facility.update(deltaSeconds);
+    if (this.disposed) return;
+    this.facility?.update(deltaSeconds);
+
+    if (this.transitionPulseRemaining > 0) {
+      this.transitionPulseRemaining = Math.max(0, this.transitionPulseRemaining - deltaSeconds);
+      const t = this.transitionPulseRemaining / TRANSITION_FOV_PULSE_DURATION;
+      const fovOffset = Math.sin(t * Math.PI) * 1.6;
+      this.camera.fov = BASE_FOV + fovOffset;
+      this.camera.updateProjectionMatrix();
+    } else if (this.camera.fov !== BASE_FOV) {
+      this.camera.fov = BASE_FOV;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   dispose(): void {
@@ -77,27 +142,24 @@ export class SceneManager {
   }
 
   private setupLighting(): void {
-    // Cool ambient sky / deep industrial floor bounce
-    const hemi = new THREE.HemisphereLight(0x88b5da, 0x101822, 0.58);
-    this.scene.add(hemi);
+    this.hemiLight = new THREE.HemisphereLight(0x88b5da, 0x101822, 0.58);
+    this.scene.add(this.hemiLight);
 
-    // Primary overhead directional key light with crisp PCFSoft shadows
-    const dir = new THREE.DirectionalLight(0xe4f3ff, 1.15);
-    dir.position.set(12, 22, 14);
-    dir.castShadow = true;
-    dir.shadow.mapSize.set(2048, 2048);
-    dir.shadow.camera.near = 2;
-    dir.shadow.camera.far = 70;
-    dir.shadow.camera.left = -22;
-    dir.shadow.camera.right = 22;
-    dir.shadow.camera.top = 22;
-    dir.shadow.camera.bottom = -22;
-    dir.shadow.bias = -0.0004;
-    dir.shadow.normalBias = 0.02;
-    this.scene.add(dir);
+    this.dirLight = new THREE.DirectionalLight(0xe4f3ff, 1.15);
+    this.dirLight.position.set(12, 22, 14);
+    this.dirLight.castShadow = true;
+    this.dirLight.shadow.mapSize.set(2048, 2048);
+    this.dirLight.shadow.camera.near = 2;
+    this.dirLight.shadow.camera.far = 70;
+    this.dirLight.shadow.camera.left = -22;
+    this.dirLight.shadow.camera.right = 22;
+    this.dirLight.shadow.camera.top = 22;
+    this.dirLight.shadow.camera.bottom = -22;
+    this.dirLight.shadow.bias = -0.0004;
+    this.dirLight.shadow.normalBias = 0.02;
+    this.scene.add(this.dirLight);
 
-    // SpotLight 1: Central Telemetry Console & Spawn Atrium highlight
-    this.addSpotLight(
+    this.spotMain = this.addSpotLight(
       0x88e2ff,
       28,
       26,
@@ -108,8 +170,7 @@ export class SceneManager {
       new THREE.Vector3(2.5, 0.8, -2.5),
     );
 
-    // SpotLight 2: Ramp & Elevated Kinematic Platform Bay
-    this.addSpotLight(
+    this.spotRamp = this.addSpotLight(
       0x6cd6ff,
       24,
       24,
@@ -120,15 +181,13 @@ export class SceneManager {
       new THREE.Vector3(-8.0, 1.2, -10.5),
     );
 
-    // Strategic PointLight 1: East Corridor cool cyan illumination
-    const corridorLight = new THREE.PointLight(0x45c8ff, 8.5, 18, 1.5);
-    corridorLight.position.set(8.1, 4.1, -4.0);
-    this.scene.add(corridorLight);
+    this.corridorLight = new THREE.PointLight(0x45c8ff, 8.5, 18, 1.5);
+    this.corridorLight.position.set(8.1, 4.1, -4.0);
+    this.scene.add(this.corridorLight);
 
-    // Strategic PointLight 2: Doorway Bulkhead warm amber indicator wash
-    const doorwayAmber = new THREE.PointLight(0xffa630, 5.5, 11, 1.7);
-    doorwayAmber.position.set(8.0, 2.8, 4.0);
-    this.scene.add(doorwayAmber);
+    this.doorwayAmber = new THREE.PointLight(0xffa630, 5.5, 11, 1.7);
+    this.doorwayAmber.position.set(8.0, 2.8, 4.0);
+    this.scene.add(this.doorwayAmber);
   }
 
   private addSpotLight(
@@ -140,12 +199,13 @@ export class SceneManager {
     decay: number,
     position: THREE.Vector3,
     targetPosition: THREE.Vector3,
-  ): void {
+  ): THREE.SpotLight {
     const spot = new THREE.SpotLight(color, intensity, distance, angle, penumbra, decay);
     spot.position.copy(position);
     spot.target.position.copy(targetPosition);
     this.lightTargets.push(spot.target);
     this.scene.add(spot);
     this.scene.add(spot.target);
+    return spot;
   }
 }
