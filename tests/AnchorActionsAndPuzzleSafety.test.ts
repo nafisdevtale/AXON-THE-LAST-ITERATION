@@ -73,17 +73,17 @@ describe('Anchor Actions, Collision Safety & Calibration Sequence 01 (Rapier Int
     expect(rejected.reason).toContain('OBSTRUCTION');
     expect(anchors.getState('anchor-materialize-bridge')).toBe('AVAILABLE');
 
-    // Step player clear onto platform-elevated (-11.0, 2.52, -10.5) -> materializes cleanly
-    physics.setPlayerPosition({ x: -11.0, y: 2.52, z: -10.5 });
+    // Step player clear onto platform-elevated (-9.5, 2.52, -10.5) -> materializes cleanly
+    physics.setPlayerPosition({ x: -9.5, y: 2.52, z: -10.5 });
     const accepted = anchors.activate('anchor-materialize-bridge', reality.mode);
     expect(accepted.activated).toBe(true);
     expect(anchors.getState('anchor-materialize-bridge')).toBe('ACTIVATED');
   });
 
   it('completes CALIBRATION SEQUENCE 01 end-to-end, preserves state across Q/pause, and resets cleanly', async () => {
-    // Start on platform-elevated near bridge anchor (-11.0, 2.52, -10.5)
+    // Start on platform-elevated near bridge anchor (-9.5, 2.52, -10.5)
     const { physics, player, reality, anchors, puzzles, bus } = await createFullLabSetup({
-      x: -11.0,
+      x: -9.5,
       y: 2.52,
       z: -10.5,
     });
@@ -104,9 +104,9 @@ describe('Anchor Actions, Collision Safety & Calibration Sequence 01 (Rapier Int
     expect(anchors.getState('anchor-materialize-bridge')).toBe('ACTIVATED');
     expect(anchors.getState('anchor-unlock-annex')).toBe('AVAILABLE');
 
-    // 2. Walk West across materialized bridge from x=-11.0 to x=-18.0 (staying grounded at y=2.52!)
+    // 2. Walk West across materialized bridge from x=-9.5 to x=-18.0 (staying grounded at y=2.52!)
     player.applyLookDelta({ x: -Math.PI / 2, y: 0 }); // Turn left (-X West)
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 80; i++) {
       player.step(dt, { forward: 1, right: 0 });
     }
     expect(player.isGrounded).toBe(true);
