@@ -1,3 +1,5 @@
+import type { RealityCollisionMode, RealityVisibility } from '../reality/RealityTypes';
+
 export interface Vec3Tuple {
   readonly x: number;
   readonly y: number;
@@ -21,10 +23,31 @@ export interface LabBoxDefinition {
   readonly material: LabMaterialTag;
 }
 
+export type DemoElementRole =
+  | 'rendered_demo_barrier'
+  | 'diagnostic_hidden_struct'
+  | 'inactive_hidden_platform';
+
+export interface RealityLabBoxDefinition extends LabBoxDefinition {
+  readonly visibility: RealityVisibility;
+  readonly collisionMode: RealityCollisionMode;
+  readonly activated?: boolean;
+  readonly role: DemoElementRole;
+}
+
+export interface AnchorMarkerDefinition {
+  readonly id: string;
+  readonly position: Vec3Tuple;
+  readonly targetPosition: Vec3Tuple;
+  readonly visibility: RealityVisibility;
+}
+
 export interface GreyboxLabLayout {
   readonly spawnPoint: Vec3Tuple;
   readonly spawnYawRad: number;
   readonly boxes: readonly LabBoxDefinition[];
+  readonly realityBoxes: readonly RealityLabBoxDefinition[];
+  readonly anchorMarkers: readonly AnchorMarkerDefinition[];
 }
 
 /** Create a quaternion for rotation around the X axis. */
@@ -188,9 +211,54 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
     },
   ];
 
+  const realityBoxes: RealityLabBoxDefinition[] = [
+    // Rendered-only containment partition in West Calibration Bay (allows safe Q-rejection testing)
+    {
+      id: 'demo-rendered-barrier',
+      center: { x: -11.0, y: 1.5, z: 8.0 },
+      size: { x: 2.8, y: 3.0, z: 1.2 },
+      material: 'trim',
+      visibility: 'RENDERED_ONLY',
+      collisionMode: 'RENDERED_ONLY',
+      role: 'rendered_demo_barrier',
+    },
+    // Diagnostic-only hidden structural column behind the containment partition
+    {
+      id: 'demo-diagnostic-structure',
+      center: { x: -15.4, y: 1.8, z: 8.0 },
+      size: { x: 1.2, y: 3.6, z: 3.2 },
+      material: 'platform',
+      visibility: 'DIAGNOSTIC_ONLY',
+      collisionMode: 'DIAGNOSTIC_ONLY',
+      role: 'diagnostic_hidden_struct',
+    },
+    // Inactive hidden platform extending off Elevated Platform (non-solid until Anchor activated)
+    {
+      id: 'demo-inactive-platform',
+      center: { x: -14.6, y: 1.5, z: -11.0 },
+      size: { x: 4.8, y: 0.2, z: 3.2 },
+      material: 'platform',
+      visibility: 'DIAGNOSTIC_ONLY',
+      collisionMode: 'ANCHOR_ACTIVATED',
+      activated: false,
+      role: 'inactive_hidden_platform',
+    },
+  ];
+
+  const anchorMarkers: AnchorMarkerDefinition[] = [
+    {
+      id: 'demo-anchor-marker',
+      position: { x: -11.6, y: 2.35, z: -8.6 },
+      targetPosition: { x: -14.6, y: 1.5, z: -11.0 },
+      visibility: 'DIAGNOSTIC_ONLY',
+    },
+  ];
+
   return {
     spawnPoint: { x: 0, y: 0.9, z: 11.0 },
     spawnYawRad: 0,
     boxes,
+    realityBoxes,
+    anchorMarkers,
   };
 }
