@@ -37,7 +37,7 @@
 ### CHAPTER 02: Reconstruction — MASON (Form Domain)
 - **Theme:** Vertical brutalist monolith shafts suspended over deep simulation space; shifting architectural columns.
 - **Enemies:** `FRAGMENTS` + `WARDENS` defending choke points with directional Structural Shields.
-- **Puzzles:** Multi-anchor structural reconfigurations—rotating/elevating monolithic blocks in sequence and using Phase Dash (`Shift`) across moving platforms.
+- **Puzzles:** Multi-anchor structural reconfigurations—rotating/elevating monolithic blocks in sequence and using Phase Dash (`Space`) across moving platforms.
 - **Storytelling:** Mira Sen's logs detailing why AXON built Rendered Form to prevent neural collapse; EVE shows growing concern for NK-07.
 - **Boss & Core:** **MASON** (Guardian of Form) → **Form Core**.
 
@@ -73,7 +73,7 @@ Designed specifically to fit the **12-hour Competition Build** while showcasing 
    - Shooting (`LMB`) or activating (`E`) the anchor extends the physical bridge cleanly across the chasm.
 3. **Zone 3 — Perimeter Gallery (1 Regular Enemy Family: `FRAGMENTS`):**
    - Auto-checkpoint saves on entry.
-   - `2–3` **Fragments** patrol behind low Rendered cover. Player uses Energy Pulse (`LMB`), `Shift` Phase Dash, and optional `Q` Diagnostic weak-point targeting to clear the gallery and unlock the Boss Airlock.
+   - `2–3` **Fragments** patrol behind low Rendered cover. Player uses Energy Pulse (`Left Click`), `Space` Phase Dash, and optional `Q` Diagnostic weak-point targeting to clear the gallery and unlock the Boss Airlock.
    - *(Optional bonus beat if time permits: 1 short Dr. Mira Sen archival log alcove—marked as stretch-only inside `COMPETITION_BUILD_SCOPE.md`.)*
 4. **Zone 4 — Access Rotunda (`SENTINEL` Boss Encounter):**
    - Auto-checkpoint before boss lock-in.
@@ -88,8 +88,8 @@ Designed specifically to fit the **12-hour Competition Build** while showcasing 
 
 | Metric | Standard Value | Purpose |
 | :--- | :--- | :--- |
-| **Player Capsule** | `0.8 m` diameter (`r = 0.4 m`), `1.8 m` height | Fits comfortably through `2.4 m+` corridors |
+| **Player Capsule** | `0.7 m` diameter (`r = 0.35 m`), `1.8 m` height | Fits comfortably through `2.4 m+` corridors in Rapier 3D |
 | **Minimum Corridor Width** | `3.5 m` (combat rooms `12–28 m` wide) | Room for lateral strafing and Phase Dash |
-| **Standard Jump Gap** | `3.5 m – 5.0 m` (with `Shift` Dash up to `7.0 m`) | Clear visual distinction between walk, jump, and dash gaps |
+| **Phase Dash Gap** | `3.5 m – 5.0 m` (`Space` Phase Dash) | Clear visual distinction between grounded ramps and dash gaps |
 | **Cover Height** | `1.1 m` waist cover / `2.6 m` full pillar | Clean sightlines over crouch-free low cover |
-| **Step-Up Threshold** | `<= 0.35 m` | Smooth traversal over floor trims without getting snagged |
+| **Step-Up Threshold** | `<= 0.35 m` | Rapier KinematicCharacterController autostep over floor trims |
