@@ -70,16 +70,36 @@ export interface CharacterPhysicsDriver {
   readonly config: PhysicsPlayerConfig;
 }
 
+export interface RaycastHit {
+  readonly distance: number;
+  readonly colliderHandle: number;
+}
+
+export interface KinematicMoveResult {
+  readonly moved: boolean;
+  readonly position: Vec3Tuple;
+  readonly blockedReason?: string;
+}
+
 interface TrackedRealityCollider {
   readonly collider: RAPIER.Collider;
   readonly mode: RealityCollisionMode;
   activated: boolean;
+  unlocked: boolean;
+}
+
+interface TrackedKinematicBox {
+  readonly id: string;
+  readonly body: RAPIER.RigidBody;
+  readonly collider: RAPIER.Collider;
+  readonly halfExtents: Vec3Tuple;
+  readonly rotation: { x: number; y: number; z: number; w: number };
 }
 
 /**
  * Isolated Rapier 3D physics subsystem owning world initialization,
- * static environment colliders, reality-masked collision queries, and the player's
- * KinematicCharacterController. Intentionally decoupled from Three.js rendering.
+ * static & kinematic environment colliders, reality-masked raycasts/overlap queries,
+ * and the player's KinematicCharacterController. Intentionally decoupled from Three.js.
  */
 export class PhysicsWorld implements CharacterPhysicsDriver {
   readonly config: PhysicsPlayerConfig;
@@ -90,6 +110,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
   private playerCollider: RAPIER.Collider | null = null;
   private playerQueryShape: RAPIER.Capsule | null = null;
   private readonly realityColliders = new Map<string, TrackedRealityCollider>();
+  private readonly kinematicBoxes = new Map<string, TrackedKinematicBox>();
 
   private activeReality: RealityMode = 'RENDERED';
   private initialized = false;
@@ -157,7 +178,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     this.initialized = true;
   }
 
-  /** Build static colliders for structural geometry and reality-aware demo elements. */
+  /** Build static colliders for structural geometry and reality-aware demo/puzzle elements. */
   addStaticLayout(layout: GreyboxLabLayout): void {
     for (const box of layout.boxes) {
       this.addStaticBox(box, 'ALWAYS', true);
@@ -169,7 +190,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
         realityBox.activated ?? false,
       );
     }
-    // Commit new static colliders into Rapier's BVH immediately for intersection queries.
+    // Commit new static colliders into Rapier's BVH immediately for intersection/ray queries.
     this.requireWorld().step();
   }
 
@@ -198,8 +219,152 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
       collider,
       mode: collisionMode,
       activated,
+      unlocked: false,
     });
     return collider;
+  }
+
+  /**
+   * Add a kinematic position-based cuboid collider for smooth TRANSLATE anchor actions.
+   */
+  addKinematicBox(
+    box: LabBoxDefinition,
+    collisionMode: RealityCollisionMode = 'ALWAYS',
+    activated = true,
+  ): RAPIER.Collider {
+    const world = this.requireWorld();
+    const membership = getColliderMembership(collisionMode, activated);
+    const bodyDesc = RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
+      box.center.x,
+      box.center.y,
+      box.center.z,
+    );
+    const rotation = box.rotation ?? IDENTITY_ROTATION;
+    bodyDesc.setRotation(rotation);
+
+    const body = world.createRigidBody(bodyDesc);
+    const halfExtents: Vec3Tuple = {
+      x: box.size.x * 0.5,
+      y: box.size.y * 0.5,
+      z: box.size.z * 0.5,
+    };
+    const colliderDesc = RAPIER.ColliderDesc.cuboid(
+      halfExtents.x,
+      halfExtents.y,
+      halfExtents.z,
+    ).setCollisionGroups(packCollisionGroups(membership, GROUP_PLAYER));
+
+    const collider = world.createCollider(colliderDesc, body);
+    this.realityColliders.set(box.id, {
+      collider,
+      mode: collisionMode,
+      activated,
+      unlocked: false,
+    });
+    this.kinematicBoxes.set(box.id, {
+      id: box.id,
+      body,
+      collider,
+      halfExtents,
+      rotation,
+    });
+    world.step();
+    return collider;
+  }
+
+  /**
+   * Safely move a kinematic box collider along an incremental translation step.
+   * Rejects or pauses movement if moving to `targetPosition` would crush or embed the player
+   * against surrounding geometry.
+   */
+  moveKinematicBoxSafely(boxId: string, targetPosition: Vec3Tuple): KinematicMoveResult {
+    const world = this.requireWorld();
+    const controller = this.requireController();
+    const playerBody = this.requirePlayerBody();
+    const playerCollider = this.requirePlayerCollider();
+    const tracked = this.kinematicBoxes.get(boxId);
+    if (!tracked) {
+      throw new Error(`Unknown kinematic box collider: ${boxId}`);
+    }
+
+    const current = tracked.body.translation();
+    const stepDelta: Vec3Tuple = {
+      x: targetPosition.x - current.x,
+      y: targetPosition.y - current.y,
+      z: targetPosition.z - current.z,
+    };
+    const stepMag = Math.hypot(stepDelta.x, stepDelta.y, stepDelta.z);
+    if (stepMag < 1e-6) {
+      return { moved: true, position: { x: current.x, y: current.y, z: current.z } };
+    }
+
+    // Check if the kinematic box at `targetPosition` would overlap the player's capsule.
+    const boxShape = new RAPIER.Cuboid(
+      tracked.halfExtents.x,
+      tracked.halfExtents.y,
+      tracked.halfExtents.z,
+    );
+    let overlapsPlayer = false;
+    world.intersectionsWithShape(
+      targetPosition,
+      tracked.rotation,
+      boxShape,
+      (hitCollider) => {
+        if (hitCollider.handle === playerCollider.handle) {
+          overlapsPlayer = true;
+          return false;
+        }
+        return true;
+      },
+      undefined,
+      packCollisionGroups(GROUP_ALWAYS, GROUP_PLAYER),
+      tracked.collider,
+    );
+
+    if (overlapsPlayer) {
+      // Attempt to push the player cleanly along `stepDelta`; if blocked by surrounding walls, abort step.
+      const activeGroups = packCollisionGroups(
+        GROUP_PLAYER,
+        getRealityFilterMask(this.activeReality),
+      );
+      controller.computeColliderMovement(playerCollider, stepDelta, undefined, activeGroups);
+      const corrected = controller.computedMovement();
+      const correctedMag = Math.hypot(corrected.x, corrected.y, corrected.z);
+
+      if (correctedMag < stepMag * 0.85) {
+        return {
+          moved: false,
+          position: { x: current.x, y: current.y, z: current.z },
+          blockedReason: 'MOVEMENT BLOCKED — PLAYER OBSTRUCTION',
+        };
+      }
+
+      const playerPos = playerBody.translation();
+      playerBody.setNextKinematicTranslation({
+        x: playerPos.x + corrected.x,
+        y: playerPos.y + corrected.y,
+        z: playerPos.z + corrected.z,
+      });
+    }
+
+    tracked.body.setNextKinematicTranslation(targetPosition);
+    world.step();
+
+    const committed = tracked.body.translation();
+    return {
+      moved: true,
+      position: { x: committed.x, y: committed.y, z: committed.z },
+    };
+  }
+
+  /** Instantly snap a kinematic box collider back to a reset position. */
+  setKinematicBoxPosition(boxId: string, position: Vec3Tuple): void {
+    const world = this.requireWorld();
+    const tracked = this.kinematicBoxes.get(boxId);
+    if (!tracked) return;
+    tracked.body.setTranslation(position, true);
+    tracked.body.setNextKinematicTranslation(position);
+    world.step();
   }
 
   /**
@@ -232,6 +397,39 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     return hit !== null;
   }
 
+  /**
+   * Check via Rapier's native intersection query whether materializing/enabling a specific
+   * collider (`ANCHOR_ACTIVATED`) would overlap and embed the player character.
+   */
+  wouldColliderEmbedPlayer(colliderId: string): boolean {
+    const world = this.requireWorld();
+    const playerBody = this.requirePlayerBody();
+    const playerCollider = this.requirePlayerCollider();
+    const shape = this.playerQueryShape;
+    const tracked = this.realityColliders.get(colliderId);
+    if (!shape || !tracked) return false;
+
+    const pos = playerBody.translation();
+    let overlaps = false;
+    world.intersectionsWithShape(
+      { x: pos.x, y: pos.y, z: pos.z },
+      IDENTITY_ROTATION,
+      shape,
+      (hitCollider) => {
+        if (hitCollider.handle === tracked.collider.handle) {
+          overlaps = true;
+          return false;
+        }
+        return true;
+      },
+      undefined,
+      packCollisionGroups(GROUP_PLAYER, 0xffff),
+      playerCollider,
+    );
+
+    return overlaps;
+  }
+
   /** Update active reality collision filter mask on the player collider. */
   setActiveReality(mode: RealityMode): void {
     this.activeReality = mode;
@@ -242,7 +440,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
   }
 
   /**
-   * Future Geometry Anchor hook: toggle solidification of an `ANCHOR_ACTIVATED` collider.
+   * Toggle solidification of an `ANCHOR_ACTIVATED` collider.
    * Hidden platforms remain non-solid until `activated` is set to `true`.
    */
   setAnchorColliderActivated(colliderId: string, activated: boolean): void {
@@ -251,6 +449,47 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     tracked.activated = activated;
     const membership = getColliderMembership(tracked.mode, activated);
     tracked.collider.setCollisionGroups(packCollisionGroups(membership, GROUP_PLAYER));
+    this.requireWorld().step();
+  }
+
+  /** Enable or disable a barrier collider cleanly (used by UNLOCK anchor actions). */
+  setColliderUnlocked(colliderId: string, unlocked: boolean): void {
+    const tracked = this.realityColliders.get(colliderId);
+    if (!tracked) return;
+    tracked.unlocked = unlocked;
+    tracked.collider.setEnabled(!unlocked);
+    this.requireWorld().step();
+  }
+
+  /**
+   * Cast a ray through Rapier's BVH filtered against the active reality's solid geometry.
+   * Used for anchor line-of-sight verification so walls block interaction cleanly.
+   */
+  castRay(
+    origin: Vec3Tuple,
+    direction: Vec3Tuple,
+    maxDistance: number,
+    realityMode: RealityMode = this.activeReality,
+  ): RaycastHit | null {
+    const world = this.requireWorld();
+    const playerCollider = this.requirePlayerCollider();
+    const ray = new RAPIER.Ray(origin, direction);
+    const filterGroups = packCollisionGroups(GROUP_PLAYER, getRealityFilterMask(realityMode));
+
+    const hit = world.castRay(
+      ray,
+      maxDistance,
+      true,
+      undefined,
+      filterGroups,
+      playerCollider,
+    );
+
+    if (!hit) return null;
+    return {
+      distance: hit.timeOfImpact,
+      colliderHandle: hit.collider.handle,
+    };
   }
 
   /**
@@ -314,6 +553,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     this.disposed = true;
 
     this.realityColliders.clear();
+    this.kinematicBoxes.clear();
     this.playerQueryShape = null;
 
     if (this.world && this.characterController) {
