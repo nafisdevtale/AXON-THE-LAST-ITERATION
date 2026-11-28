@@ -275,12 +275,88 @@ body,
   position: fixed;
   bottom: 18px;
   right: 20px;
-  min-width: 230px;
+  min-width: 248px;
+  display: grid;
+  gap: 8px;
+}
+
+.hud-ability-card {
   background: rgba(8, 14, 22, 0.78);
   border: 1px solid rgba(90, 210, 255, 0.3);
   border-radius: 6px;
   padding: 9px 12px;
   backdrop-filter: blur(4px);
+}
+
+.hud-health-row {
+  margin-top: 8px;
+  min-width: 210px;
+}
+
+.hud-health-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #b7d6ea;
+}
+
+.hud-health-track {
+  margin-top: 4px;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.hud-health-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #27b8ff, #6bf0ff);
+  transition: width 0.12s ease-out, background 0.15s ease;
+}
+
+.hud-health-bar.is-low {
+  background: linear-gradient(90deg, #d32f2f, #ff5252);
+}
+
+.hud-health-row.is-low .hud-health-header {
+  color: #ff7b7b;
+}
+
+.damage-fx {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 55%,
+    rgba(255, 48, 48, 0.38) 100%
+  );
+}
+
+.damage-fx.is-hit {
+  animation: damage-flash 0.28s ease-out forwards;
+}
+
+@keyframes damage-flash {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.defeat-card {
+  border-color: rgba(255, 82, 82, 0.55);
+}
+
+.defeat-eyebrow {
+  color: #ff6b6b;
 }
 
 .hud-dash-header {
