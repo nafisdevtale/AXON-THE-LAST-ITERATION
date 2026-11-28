@@ -3,8 +3,9 @@ import type { EngineEventMap, GameState, TypedEventBus } from './TypedEventBus';
 const VALID_TRANSITIONS: Record<GameState, ReadonlySet<GameState>> = {
   BOOT: new Set<GameState>(['READY', 'ERROR']),
   READY: new Set<GameState>(['PLAYING', 'ERROR']),
-  PLAYING: new Set<GameState>(['PAUSED', 'READY', 'ERROR']),
+  PLAYING: new Set<GameState>(['PAUSED', 'DEFEATED', 'READY', 'ERROR']),
   PAUSED: new Set<GameState>(['PLAYING', 'READY', 'ERROR']),
+  DEFEATED: new Set<GameState>(['PLAYING', 'READY', 'ERROR']),
   ERROR: new Set<GameState>(['BOOT']),
 };
 
