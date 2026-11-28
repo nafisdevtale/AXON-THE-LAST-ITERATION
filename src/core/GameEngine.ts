@@ -1,22 +1,32 @@
-import { GameLoop } from './GameLoop';
-import { GameStateMachine } from './GameStateMachine';
-import { TimeManager } from './TimeManager';
-import { TypedEventBus, type EngineEventMap, type GameState } from './TypedEventBus';
+import { AnchorActionExecutor } from '../anchors/AnchorActionExecutor';
+import { AnchorInteractionSystem } from '../anchors/AnchorInteractionSystem';
+import { GeometryAnchorManager } from '../anchors/GeometryAnchorManager';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { InputManager } from '../player/InputManager';
 import { PlayerController } from '../player/PlayerController';
+import {
+  CALIBRATION_SEQUENCE_01_ANCHORS,
+  CALIBRATION_SEQUENCE_01_PUZZLE,
+} from '../puzzles/CalibrationSequence01';
+import { PuzzleManager } from '../puzzles/PuzzleManager';
 import { RealityManager } from '../reality/RealityManager';
 import type { RealityMode } from '../reality/RealityTypes';
 import { RenderSystem } from '../render/RenderSystem';
 import { SceneManager } from '../render/SceneManager';
-import { createGreyboxLabLayout } from '../world/GreyboxLabLayout';
+import { createGreyboxLabLayout, type GreyboxLabLayout } from '../world/GreyboxLabLayout';
+import { GameLoop } from './GameLoop';
+import { GameStateMachine } from './GameStateMachine';
+import { TimeManager } from './TimeManager';
+import { TypedEventBus, type EngineEventMap, type GameState } from './TypedEventBus';
 
 export interface EngineUIDom {
   readonly canvas: HTMLCanvasElement;
   readonly hud: HTMLElement;
   readonly hudStatus: HTMLElement;
   readonly hudReality: HTMLElement;
+  readonly hudPuzzle: HTMLElement;
   readonly hudWarning: HTMLElement;
+  readonly hudPrompt: HTMLElement;
   readonly hudReticle: HTMLElement;
   readonly realityFx: HTMLElement;
   readonly overlay: HTMLElement;
@@ -30,8 +40,8 @@ export interface EngineUIDom {
 
 /**
  * Top-level orchestrator binding Core Loop, State Machine, Input,
- * Dual Reality Manager, Rapier PhysicsWorld, NK-07 PlayerController,
- * Three.js Scene/Renderer, and minimal HUD overlay.
+ * Dual Reality Manager, Geometry Anchors, Puzzle Manager, Rapier PhysicsWorld,
+ * NK-07 PlayerController, Three.js Scene/Renderer, and HUD overlay.
  */
 export class GameEngine {
   readonly eventBus = new TypedEventBus<EngineEventMap>();
@@ -45,9 +55,15 @@ export class GameEngine {
   private readonly renderSystem: RenderSystem;
   private readonly sceneManager: SceneManager;
   private readonly input: InputManager;
+
+  private layout: GreyboxLabLayout | null = null;
   private playerController: PlayerController | null = null;
+  private anchorManager: GeometryAnchorManager | null = null;
+  private anchorInteraction: AnchorInteractionSystem | null = null;
+  private puzzleManager: PuzzleManager | null = null;
+
   private readonly unsubscribers: Array<() => void> = [];
-  private warningTimerId: number | null = null;
+  private statusTimerId: number | null = null;
   private disposed = false;
 
   constructor(dom: EngineUIDom) {
@@ -89,14 +105,35 @@ export class GameEngine {
     this.bindEvents();
   }
 
-  /** Asynchronously initialize Rapier physics, AETHERION facility, and transition to READY. */
+  /** Asynchronously initialize Rapier physics, facility, anchors, puzzles, and enter READY. */
   async init(): Promise<void> {
     try {
       const layout = createGreyboxLabLayout();
+      this.layout = layout;
       this.sceneManager.buildGreyboxLab(layout);
 
       await this.physics.init(layout.spawnPoint);
       this.physics.addStaticLayout(layout);
+
+      const executor = new AnchorActionExecutor(
+        this.physics,
+        this.sceneManager.getAnchorVisualDriver(),
+      );
+      this.anchorManager = new GeometryAnchorManager(
+        executor,
+        this.sceneManager.getAnchorVisualDriver(),
+        this.eventBus,
+      );
+      this.anchorManager.registerAll(CALIBRATION_SEQUENCE_01_ANCHORS);
+
+      this.anchorInteraction = new AnchorInteractionSystem(
+        this.anchorManager,
+        this.physics,
+        this.eventBus,
+      );
+
+      this.puzzleManager = new PuzzleManager(this.anchorManager, this.eventBus);
+      this.puzzleManager.register(CALIBRATION_SEQUENCE_01_PUZZLE);
 
       this.physics.setActiveReality(this.realityManager.mode);
       this.sceneManager.applyRealityMode(this.realityManager.mode, false);
@@ -113,6 +150,12 @@ export class GameEngine {
       this.input.setRealityToggleHandler(() => {
         this.realityManager.toggle();
       });
+      this.input.setInteractHandler(() => {
+        this.anchorInteraction?.tryInteract(
+          this.realityManager.mode,
+          this.stateMachine.isPlaying(),
+        );
+      });
       this.input.attach();
       this.stateMachine.transition('READY');
       this.loop.start();
@@ -125,14 +168,30 @@ export class GameEngine {
     }
   }
 
+  /** Full game-session reset API restoring initial player, reality, anchors, and puzzles. */
+  resetSession(): void {
+    if (!this.layout || !this.playerController) return;
+    this.clearStatusTimer();
+    this.anchorInteraction?.clearTarget();
+    this.anchorManager?.resetAll();
+    this.puzzleManager?.resetAll();
+    this.realityManager.resetToDefault();
+    this.physics.setActiveReality('RENDERED');
+    this.sceneManager.applyRealityMode('RENDERED', false);
+    this.playerController.resetTo(this.layout.spawnPoint, this.layout.spawnYawRad);
+    this.syncCameraPose();
+    this.updateRealityHud('RENDERED');
+  }
+
   /** Clean up loops, listeners, timers, GPU resources, and Rapier WASM memory. */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
 
-    this.clearWarningTimer();
+    this.clearStatusTimer();
     this.loop.stop();
     this.input.setRealityToggleHandler(undefined);
+    this.input.setInteractHandler(undefined);
     this.input.detach();
 
     for (const unsub of this.unsubscribers) {
@@ -143,6 +202,7 @@ export class GameEngine {
     this.dom.startButton.removeEventListener('click', this.handleStartClick);
     this.dom.sensitivitySlider.removeEventListener('input', this.handleSensitivityInput);
 
+    this.puzzleManager?.dispose();
     this.physics.dispose();
     this.sceneManager.dispose();
     this.renderSystem.dispose();
@@ -177,8 +237,49 @@ export class GameEngine {
         this.triggerRealityFx('is-sweeping');
       }),
       this.eventBus.on('reality:transitionRejected', ({ reason }) => {
-        this.showRejectionWarning(reason);
+        this.showStatusBanner(reason);
         this.triggerRealityFx('is-rejected');
+      }),
+      this.eventBus.on('anchor:targeted', (target) => {
+        if (!target || !this.stateMachine.isPlaying()) {
+          this.dom.hudPrompt.classList.add('hidden');
+          this.dom.hudPrompt.classList.remove('is-locked');
+          this.dom.hudReticle.classList.remove('is-anchor-targeted');
+          return;
+        }
+        this.dom.hudPrompt.textContent = target.prompt;
+        this.dom.hudPrompt.classList.remove('hidden');
+        this.dom.hudPrompt.classList.toggle('is-locked', !target.canActivate);
+        this.dom.hudReticle.classList.toggle('is-anchor-targeted', target.canActivate);
+      }),
+      this.eventBus.on('anchor:actionCompleted', ({ actionType }) => {
+        if (actionType === 'MATERIALIZE') {
+          this.showStatusBanner('ANCHOR ACTIVATED // STRUCTURE MATERIALIZED');
+        } else if (actionType === 'UNLOCK') {
+          this.showStatusBanner('ANCHOR ACTIVATED // PATHWAY UNLOCKED');
+        } else {
+          this.showStatusBanner('ANCHOR ACTIVATED // STRUCTURE REPOSITIONED');
+        }
+      }),
+      this.eventBus.on('anchor:activationRejected', ({ reason }) => {
+        this.showStatusBanner(reason);
+        this.triggerRealityFx('is-rejected');
+      }),
+      this.eventBus.on('puzzle:progressChanged', ({ state, progress }) => {
+        if (state === 'COMPLETED') {
+          this.dom.hudPuzzle.textContent = 'CALIBRATION SEQUENCE 01 // COMPLETED';
+          this.dom.hudPuzzle.classList.add('is-completed');
+        } else {
+          this.dom.hudPuzzle.textContent = `CALIBRATION SEQUENCE 01 // ${progress.completedSteps}/${progress.totalSteps}`;
+          this.dom.hudPuzzle.classList.remove('is-completed');
+        }
+      }),
+      this.eventBus.on('puzzle:completed', ({ name }) => {
+        this.showStatusBanner(`${name} // COMPLETED`);
+      }),
+      this.eventBus.on('puzzle:reset', () => {
+        this.dom.hudPuzzle.textContent = 'CALIBRATION SEQUENCE 01 // 0/3';
+        this.dom.hudPuzzle.classList.remove('is-completed');
       }),
     );
   }
@@ -187,6 +288,13 @@ export class GameEngine {
     if (!this.playerController || !this.stateMachine.isPlaying()) return;
     const axes = this.input.getMovementAxes();
     this.playerController.step(fixedDt, axes);
+    this.anchorManager?.update(fixedDt);
+    this.puzzleManager?.checkPlayerPosition(this.playerController.bodyPosition);
+    this.anchorInteraction?.update(
+      this.playerController.getCameraPose(),
+      this.realityManager.mode,
+      true,
+    );
   }
 
   private handleRender(frameDelta: number): void {
@@ -220,25 +328,24 @@ export class GameEngine {
   private triggerRealityFx(cssClass: 'is-sweeping' | 'is-rejected'): void {
     const fx = this.dom.realityFx;
     fx.classList.remove('is-sweeping', 'is-rejected');
-    // Force layout reflow so rapid valid switches re-trigger the CSS scan animation cleanly.
     void fx.offsetWidth;
     fx.classList.add(cssClass);
   }
 
-  private showRejectionWarning(message: string): void {
-    this.clearWarningTimer();
+  private showStatusBanner(message: string): void {
+    this.clearStatusTimer();
     this.dom.hudWarning.textContent = message;
     this.dom.hudWarning.classList.remove('hidden');
-    this.warningTimerId = window.setTimeout(() => {
+    this.statusTimerId = window.setTimeout(() => {
       this.dom.hudWarning.classList.add('hidden');
-      this.warningTimerId = null;
-    }, 1800);
+      this.statusTimerId = null;
+    }, 2200);
   }
 
-  private clearWarningTimer(): void {
-    if (this.warningTimerId !== null) {
-      window.clearTimeout(this.warningTimerId);
-      this.warningTimerId = null;
+  private clearStatusTimer(): void {
+    if (this.statusTimerId !== null) {
+      window.clearTimeout(this.statusTimerId);
+      this.statusTimerId = null;
     }
   }
 
@@ -257,7 +364,9 @@ export class GameEngine {
         this.dom.hudStatus.textContent = this.playerController?.isGrounded ? 'GROUNDED' : 'AIRBORNE';
         break;
       case 'PAUSED':
-        this.clearWarningTimer();
+        this.clearStatusTimer();
+        this.anchorInteraction?.clearTarget();
+        this.dom.hudPrompt.classList.add('hidden');
         this.dom.hudWarning.classList.add('hidden');
         this.dom.hud.classList.add('hidden');
         this.dom.overlay.classList.remove('hidden');
