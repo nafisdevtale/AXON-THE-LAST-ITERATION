@@ -5,7 +5,7 @@ export const CALIBRATION_SEQUENCE_01_ANCHORS: readonly GeometryAnchorDefinition[
   {
     id: 'anchor-materialize-bridge',
     displayName: 'Geometry Anchor // Bridge Materializer',
-    position: { x: -11.6, y: 2.55, z: -9.8 },
+    position: { x: -10.2, y: 2.55, z: -9.8 },
     interactionRange: 3.2,
     interactionRadius: 0.65,
     targetIds: ['demo-inactive-platform'],
