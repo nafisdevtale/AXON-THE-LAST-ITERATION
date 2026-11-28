@@ -20,14 +20,16 @@ This roadmap cleanly separates:
 
 | Phase | Name | Primary Objective | Exit Gate |
 | :--- | :--- | :--- | :--- |
-| **Phase 00** | **Production Foundation** *(Complete)* | Complete 14-document production blueprint & scope alignment | User sign-off on Phase 00 docs `[DONE]` |
-| **Phase 01** | **Core Engine & Player Foundation** *(Active)* | Vite/TS/Three.js/Rapier 3D boot, fixed 60 Hz loop, Pointer Lock FPS controller, greybox lab, Vitest | Playable greybox lab with Rapier collision & passing tests |
-| **Phase 02** | **Dual-Reality, Anchors & Combat Core** | `Q` Reality toggle (material/wireframe + embed rejection), Geometry Anchors, Energy Pulse, `Space` Phase Dash | Working traversal puzzle + shooting targets |
-| **Phase 03** | **AI, SENTINEL Boss & Audio/Narrative Loop** | `EnemyBase` + Fragments, `BossController` + SENTINEL (Phase 1 restart), Web Audio bus, original VO + subtitles | Full Sector 01 playable start-to-finish |
-| **Phase 04** | **Competition Polish, QA & Vercel Release** | HUD/menus, audio sliders, checkpoint safety, Playwright/Vitest checks, Vercel deploy | **12-Hour Competition Build Complete** |
-| **Phase 05** | **Full Campaign Systems Expansion** | Wardens, Glitch Stalkers, Multi-Anchor/Continuity puzzle primitives, Save/Chapter state | All 3 enemy archetypes + puzzle primitives tested |
-| **Phase 06** | **Prologue & Chapters 01–04 Production** | Full Prologue, Ch.01 (`SENTINEL`), Ch.02 (`MASON`), Ch.03 (`PARADOX`), Ch.04 (`AXON` 4-phase) | Complete 5-part campaign playable end-to-end |
-| **Phase 07** | **Final Audio, Narrative & Performance Pass** | Full VO/Dr. Mira Sen archive polish, adaptive music stems, browser matrix QA, final release | Gold Campaign Build deployed on Vercel |
+| **Phase 00** | **Production Foundation** `[DONE]` | Complete 14-document production blueprint & scope alignment | User sign-off on Phase 00 docs `[DONE]` |
+| **Phase 01** | **Core Engine & Player Foundation** `[DONE]` | Vite/TS/Three.js/Rapier 3D boot, fixed 60 Hz loop, Pointer Lock FPS controller, greybox lab, Vitest | Playable greybox lab with Rapier collision & passing tests `[DONE]` |
+| **Phase 02** | **AETHERION Environment & Visual Foundation** `[DONE]` | Modular PBR sci-fi architecture, lighting/fog, consoles, vents, floor markings, GPU disposal | Visual research facility aligned 1:1 with colliders `[DONE]` |
+| **Phase 02B** | **Dual Reality System** *(Current)* `[DONE]` | `Q` toggle (`RENDERED`/`DIAGNOSTIC`), material/wireframe variants, Rapier embed-rejection, Demo Zone | Collision-safe Dual Reality switching & HUD feedback `[DONE]` |
+| **Phase 03** | **Geometry Anchors, Phase Dash & Pulse Combat** | `E` Geometry Anchors, hidden platform activation, `Space` Phase Dash, `Left Click` Energy Pulse | Working traversal puzzle + shooting targets |
+| **Phase 04** | **AI, SENTINEL Boss & Audio/Narrative Loop** | `EnemyBase` + Fragments, `BossController` + SENTINEL (Phase 1 restart), Web Audio bus, original VO + subtitles | Full Sector 01 playable start-to-finish |
+| **Phase 05** | **Competition Polish, QA & Vercel Release** | HUD/menus, audio sliders, checkpoint safety, Playwright/Vitest checks, Vercel deploy | **12-Hour Competition Build Complete** |
+| **Phase 06** | **Full Campaign Systems Expansion** | Wardens, Glitch Stalkers, Multi-Anchor/Continuity puzzle primitives, Save/Chapter state | All 3 enemy archetypes + puzzle primitives tested |
+| **Phase 07** | **Prologue & Chapters 01–04 Production** | Full Prologue, Ch.01 (`SENTINEL`), Ch.02 (`MASON`), Ch.03 (`PARADOX`), Ch.04 (`AXON` 4-phase) | Complete 5-part campaign playable end-to-end |
+| **Phase 08** | **Final Audio, Narrative & Performance Pass** | Full VO/Dr. Mira Sen archive polish, adaptive music stems, browser matrix QA, final release | Gold Campaign Build deployed on Vercel |
 
 ---
 
