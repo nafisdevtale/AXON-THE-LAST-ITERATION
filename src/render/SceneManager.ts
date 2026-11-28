@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { AnchorVisualDriver } from '../anchors/AnchorActionExecutor';
 import type { RealityMode } from '../reality/RealityTypes';
 import type { GreyboxLabLayout } from '../world/GreyboxLabLayout';
 import {
@@ -45,6 +46,13 @@ export class SceneManager {
 
   get facilityStats(): FacilityBuildStats | null {
     return this.facility?.stats ?? null;
+  }
+
+  getAnchorVisualDriver(): AnchorVisualDriver {
+    if (!this.facility) {
+      throw new Error('Facility must be built before accessing AnchorVisualDriver');
+    }
+    return this.facility.anchorVisualDriver;
   }
 
   setAspect(width: number, height: number): void {
