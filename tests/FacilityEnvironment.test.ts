@@ -83,24 +83,32 @@ describe('AetherionFacilityBuilder visual & physics alignment', () => {
       const renderedBarrier = facility.root.getObjectByName('demo-rendered-barrier');
       const hiddenStruct = facility.root.getObjectByName('demo-diagnostic-structure');
       const inactivePlatform = facility.root.getObjectByName('demo-inactive-platform');
-      const anchorMarker = facility.root.getObjectByName('demo-anchor-marker');
+      const anchorBridge = facility.root.getObjectByName('anchor-materialize-bridge');
+      const anchorUnlock = facility.root.getObjectByName('anchor-unlock-annex');
+      const gateBarrier = facility.root.getObjectByName('calibration-gate-barrier');
 
       expect(renderedBarrier?.visible).toBe(true);
       expect(hiddenStruct?.visible).toBe(false);
       expect(inactivePlatform?.visible).toBe(false);
-      expect(anchorMarker?.visible).toBe(false);
+      expect(anchorBridge?.visible).toBe(false);
+      expect(anchorUnlock?.visible).toBe(false);
+      expect(gateBarrier?.visible).toBe(true);
 
       facility.applyRealityMode('DIAGNOSTIC');
       expect(renderedBarrier?.visible).toBe(false);
       expect(hiddenStruct?.visible).toBe(true);
       expect(inactivePlatform?.visible).toBe(true);
-      expect(anchorMarker?.visible).toBe(true);
+      expect(anchorBridge?.visible).toBe(true);
+      expect(anchorUnlock?.visible).toBe(true);
+      expect(gateBarrier?.visible).toBe(true);
 
+      // Materialized platform becomes visible in BOTH realities
+      facility.anchorVisualDriver.setObjectMaterialized('demo-inactive-platform', true);
       facility.applyRealityMode('RENDERED');
+      expect(inactivePlatform?.visible).toBe(true);
       expect(renderedBarrier?.visible).toBe(true);
       expect(hiddenStruct?.visible).toBe(false);
-      expect(inactivePlatform?.visible).toBe(false);
-      expect(anchorMarker?.visible).toBe(false);
+      expect(anchorBridge?.visible).toBe(false);
     } finally {
       facility.dispose();
     }
