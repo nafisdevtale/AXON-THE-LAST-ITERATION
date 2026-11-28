@@ -1,7 +1,7 @@
 import { AbilityController } from '../abilities/AbilityController';
 import { PhaseDashAbility } from '../abilities/PhaseDashAbility';
 import { AnchorActionExecutor } from '../anchors/AnchorActionExecutor';
-import { AnchorInteractionSystem } from '../anchors/AnchorInteractionSystem';
+import { computeViewForward, AnchorInteractionSystem } from '../anchors/AnchorInteractionSystem';
 import { GeometryAnchorManager } from '../anchors/GeometryAnchorManager';
 import {
   COMBAT_CALIBRATION_ANCHORS,
@@ -10,6 +10,15 @@ import {
 import { CombatSystem } from '../combat/CombatSystem';
 import { EnergyPulseAbility } from '../combat/EnergyPulseAbility';
 import { TrainingTarget } from '../combat/TrainingTarget';
+import {
+  ENCOUNTER_ANCHOR_DEFINITIONS,
+  PHASE_08_ENCOUNTERS,
+} from '../encounters/EncounterDefinitions';
+import { EncounterManager } from '../encounters/EncounterManager';
+import { EnemyEntity } from '../enemies/EnemyEntity';
+import { EnemyManager } from '../enemies/EnemyManager';
+import { EnemyProjectileManager } from '../enemies/EnemyProjectileManager';
+import { EnemyVisualFactory } from '../enemies/EnemyVisualFactory';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { InputManager } from '../player/InputManager';
 import { PlayerController } from '../player/PlayerController';
@@ -39,7 +48,13 @@ export interface EngineUIDom {
   readonly hudHealthBar: HTMLElement;
   readonly hudPuzzle: HTMLElement;
   readonly hudCombat: HTMLElement;
+  readonly hudEncounter: HTMLElement;
   readonly hudWarning: HTMLElement;
+  readonly hudTarget: HTMLElement;
+  readonly hudTargetName: HTMLElement;
+  readonly hudTargetHealth: HTMLElement;
+  readonly hudTargetBar: HTMLElement;
+  readonly hudTargetTag: HTMLElement;
   readonly hudPrompt: HTMLElement;
   readonly hudReticle: HTMLElement;
   readonly realityFx: HTMLElement;
@@ -81,6 +96,8 @@ export class GameEngine {
   private readonly sceneManager: SceneManager;
   private readonly viewmodel: RendererDeviceViewmodel;
   private readonly combatEffects: CombatEffectsManager;
+  private readonly enemyVisualFactory = new EnemyVisualFactory();
+  private readonly enemyProjectiles = new EnemyProjectileManager();
   private readonly input: InputManager;
 
   private layout: GreyboxLabLayout | null = null;
@@ -89,8 +106,11 @@ export class GameEngine {
   private anchorInteraction: AnchorInteractionSystem | null = null;
   private puzzleManager: PuzzleManager | null = null;
   private combatSystem: CombatSystem | null = null;
+  private enemyManager: EnemyManager | null = null;
+  private encounterManager: EncounterManager | null = null;
 
   private readonly unsubscribers: Array<() => void> = [];
+  private reticleScanAccum = 0;
   private statusTimerId: number | null = null;
   private disposed = false;
 
@@ -105,6 +125,8 @@ export class GameEngine {
     this.viewmodel = new RendererDeviceViewmodel(aspect);
     this.combatEffects = new CombatEffectsManager();
     this.sceneManager.scene.add(this.combatEffects.group);
+    this.sceneManager.scene.add(this.enemyVisualFactory.group);
+    this.sceneManager.scene.add(this.enemyProjectiles.group);
 
     this.renderSystem = new RenderSystem(dom.canvas, (width, height) => {
       this.sceneManager.setAspect(width, height);
@@ -163,6 +185,7 @@ export class GameEngine {
       this.anchorManager.registerAll([
         ...CALIBRATION_SEQUENCE_01_ANCHORS,
         ...COMBAT_CALIBRATION_ANCHORS,
+        ...ENCOUNTER_ANCHOR_DEFINITIONS,
       ]);
 
       this.anchorInteraction = new AnchorInteractionSystem(
@@ -180,6 +203,21 @@ export class GameEngine {
         isAnchorActivated: (anchorId) => this.anchorManager?.getState(anchorId) === 'ACTIVATED',
       });
       this.registerCombatCalibrationTargets();
+
+      this.enemyManager = new EnemyManager({
+        physics: this.physics,
+        combatSystem: this.combatSystem,
+        projectiles: this.enemyProjectiles,
+        visualFactory: this.enemyVisualFactory,
+        eventBus: this.eventBus,
+      });
+
+      this.encounterManager = new EncounterManager(
+        this.enemyManager,
+        this.enemyProjectiles,
+        this.eventBus,
+      );
+      this.encounterManager.registerAll(PHASE_08_ENCOUNTERS);
 
       this.physics.setActiveReality(this.realityManager.mode);
       this.sceneManager.applyRealityMode(this.realityManager.mode, false);
@@ -244,17 +282,21 @@ export class GameEngine {
     this.combatSystem?.damagePlayer(amount, sourceId);
   }
 
-  /** Full game-session reset API restoring initial player, health, combat, abilities, reality, anchors, and puzzles. */
+  /** Full game-session reset API restoring initial player, health, combat, enemies, encounters, abilities, reality, anchors, and puzzles. */
   resetSession(): void {
     if (!this.layout || !this.playerController) return;
     this.clearStatusTimer();
     this.dom.dashFx.classList.remove('is-active');
     this.dom.damageFx.classList.remove('is-hit');
+    this.dom.hudEncounter.classList.add('hidden');
+    this.dom.hudTarget.classList.add('hidden');
     this.sceneManager.setDashFovActive(false);
     this.combatEffects.reset();
     this.viewmodel.reset();
     this.anchorInteraction?.clearTarget();
     this.abilityController.resetAll();
+    this.encounterManager?.resetAll();
+    this.enemyProjectiles.clearAll();
     this.combatSystem?.reset();
     this.anchorManager?.resetAll();
     this.puzzleManager?.resetAll();
@@ -291,6 +333,10 @@ export class GameEngine {
     this.dom.restartButton.removeEventListener('click', this.handleRestartClick);
     this.dom.sensitivitySlider.removeEventListener('input', this.handleSensitivityInput);
 
+    this.encounterManager?.dispose();
+    this.enemyManager?.dispose();
+    this.enemyProjectiles.dispose();
+    this.enemyVisualFactory.dispose();
     this.combatSystem?.dispose();
     this.puzzleManager?.dispose();
     this.physics.dispose();
@@ -458,10 +504,45 @@ export class GameEngine {
         fx.classList.add('is-hit');
       }),
       this.eventBus.on('combat:playerDefeated', () => {
+        this.enemyProjectiles.clearAll();
+        this.dom.hudTarget.classList.add('hidden');
         if (this.stateMachine.canTransition('DEFEATED')) {
           this.stateMachine.transition('DEFEATED');
         }
         this.input.exitPointerLock();
+      }),
+      this.eventBus.on('enemy:detected', () => {
+        this.showStatusBanner('SECURITY ENTITY DETECTED');
+      }),
+      this.eventBus.on('enemy:shieldDisabled', () => {
+        this.showStatusBanner('STRUCTURAL SHIELD DEACTIVATED');
+      }),
+      this.eventBus.on('enemy:realityChanged', () => {
+        this.showStatusBanner('DIMENSIONAL TRANSITION');
+      }),
+      this.eventBus.on('encounter:started', ({ name }) => {
+        this.showStatusBanner(name);
+      }),
+      this.eventBus.on('encounter:progressChanged', ({ name, remainingEnemies, totalEnemies }) => {
+        if (remainingEnemies === 0) {
+          this.dom.hudEncounter.textContent = `${name} // CLEARED`;
+          this.dom.hudEncounter.classList.add('is-completed');
+          this.dom.hudEncounter.classList.remove('hidden');
+        } else {
+          this.dom.hudEncounter.textContent = `${name} // ${remainingEnemies}/${totalEnemies} ACTIVE`;
+          this.dom.hudEncounter.classList.remove('is-completed');
+          this.dom.hudEncounter.classList.remove('hidden');
+        }
+      }),
+      this.eventBus.on('encounter:completed', ({ encounterId }) => {
+        const msg =
+          PHASE_08_ENCOUNTERS.find((e) => e.id === encounterId)?.completionMessage ??
+          'ENCOUNTER COMPLETE';
+        this.showStatusBanner(msg);
+      }),
+      this.eventBus.on('encounter:reset', () => {
+        this.dom.hudEncounter.classList.add('hidden');
+        this.dom.hudEncounter.classList.remove('is-completed');
       }),
       this.eventBus.on('anchor:targeted', (target) => {
         if (!target || !this.stateMachine.isPlaying()) {
@@ -508,18 +589,24 @@ export class GameEngine {
   }
 
   private handleFixedUpdate(fixedDt: number): void {
-    if (!this.playerController || !this.stateMachine.isPlaying()) return;
+    if (!this.playerController || !this.combatSystem || !this.stateMachine.isPlaying()) return;
     const axes = this.input.getMovementAxes();
     const sprinting = this.input.isSprinting();
     this.playerController.step(fixedDt, axes, sprinting);
     this.energyPulse.update(fixedDt);
     this.anchorManager?.update(fixedDt);
-    this.puzzleManager?.checkPlayerPosition(this.playerController.bodyPosition);
-    this.anchorInteraction?.update(
-      this.playerController.getCameraPose(),
-      this.realityManager.mode,
-      true,
-    );
+
+    const bodyPos = this.playerController.bodyPosition;
+    const camPose = this.playerController.getCameraPose();
+    const realityMode = this.realityManager.mode;
+
+    this.puzzleManager?.checkPlayerPosition(bodyPos);
+    this.encounterManager?.checkPlayerPosition(bodyPos);
+    this.enemyManager?.updateFixed(fixedDt, camPose.position, bodyPos, realityMode, true);
+    this.enemyProjectiles.update(fixedDt, this.physics, this.combatSystem, realityMode);
+
+    this.anchorInteraction?.update(camPose, realityMode, true);
+    this.updateReticleTargetHud(fixedDt, camPose.position, camPose.yaw, camPose.pitch, realityMode);
     this.updateDashHud();
     this.updateWeaponHud();
   }
@@ -534,6 +621,7 @@ export class GameEngine {
       this.syncCameraPose();
       this.sceneManager.update(frameDelta);
       this.combatEffects.update(frameDelta);
+      this.enemyManager?.updateVisuals(frameDelta, this.realityManager.mode);
 
       const vel = this.playerController.currentVelocity;
       const moving = Math.hypot(vel.x, vel.z) > 0.35;
@@ -545,6 +633,7 @@ export class GameEngine {
         visible: true,
       });
     } else {
+      this.enemyManager?.updateVisuals(0, this.realityManager.mode);
       this.viewmodel.update(0, {
         isMoving: false,
         isSprinting: false,
@@ -634,6 +723,66 @@ export class GameEngine {
     }
   }
 
+  private updateReticleTargetHud(
+    fixedDt: number,
+    origin: { x: number; y: number; z: number },
+    yaw: number,
+    pitch: number,
+    realityMode: RealityMode,
+  ): void {
+    if (!this.combatSystem || !this.physics.isInitialized) return;
+    this.reticleScanAccum += fixedDt;
+    if (this.reticleScanAccum < 0.06) return;
+    this.reticleScanAccum = 0;
+
+    const dir = computeViewForward(yaw, pitch);
+    const hit = this.physics.castCombatRay(origin, dir, 40, realityMode);
+    const binding = hit ? this.combatSystem.registry.getBindingByColliderHandle(hit.colliderHandle) : undefined;
+    const target = binding ? this.combatSystem.registry.getById(binding.targetId) : undefined;
+
+    if (!target || target.health.isDefeated) {
+      this.dom.hudTarget.classList.add('hidden');
+      return;
+    }
+
+    const hp = Math.ceil(target.health.currentHealth);
+    const maxHp = target.health.maxHealth;
+    const pct = Math.max(0, Math.min(100, target.health.normalizedHealth * 100));
+    const shielded = target.shield?.isActive ?? false;
+
+    this.dom.hudTargetName.textContent = target.displayName;
+    this.dom.hudTargetHealth.textContent = `${hp} / ${maxHp} HP`;
+    this.dom.hudTargetBar.style.width = `${pct.toFixed(1)}%`;
+    this.dom.hudTargetBar.classList.toggle('is-shielded', shielded);
+
+    let tag = '';
+    let isDiagTag = false;
+    if (shielded) {
+      tag = 'STRUCTURAL SHIELD ACTIVE';
+    } else if (
+      (target.vulnerabilityPolicy === 'DIAGNOSTIC_ONLY' && realityMode === 'RENDERED') ||
+      (target.vulnerabilityPolicy === 'RENDERED_ONLY' && realityMode === 'DIAGNOSTIC')
+    ) {
+      tag = 'REALITY MISMATCH';
+    } else if (
+      (target instanceof EnemyEntity && target.classId === 'GLITCH_STALKER') ||
+      (target.weakPointConfig?.eligibleInDiagnostic && realityMode === 'DIAGNOSTIC')
+    ) {
+      tag = realityMode === 'DIAGNOSTIC' ? 'DIAGNOSTIC VULNERABILITY' : '';
+      isDiagTag = true;
+    }
+
+    if (tag) {
+      this.dom.hudTargetTag.textContent = tag;
+      this.dom.hudTargetTag.classList.toggle('is-diagnostic', isDiagTag);
+      this.dom.hudTargetTag.classList.remove('hidden');
+    } else {
+      this.dom.hudTargetTag.classList.add('hidden');
+    }
+
+    this.dom.hudTarget.classList.remove('hidden');
+  }
+
   private triggerRealityFx(cssClass: 'is-sweeping' | 'is-rejected'): void {
     const fx = this.dom.realityFx;
     fx.classList.remove('is-sweeping', 'is-rejected');
@@ -682,6 +831,7 @@ export class GameEngine {
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
+        this.dom.hudTarget.classList.add('hidden');
         this.dom.hudPrompt.classList.add('hidden');
         this.dom.hudWarning.classList.add('hidden');
         this.dom.hud.classList.add('hidden');
@@ -697,6 +847,7 @@ export class GameEngine {
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
         this.input.clearState();
+        this.dom.hudTarget.classList.add('hidden');
         this.dom.hudPrompt.classList.add('hidden');
         this.dom.hudWarning.classList.add('hidden');
         this.dom.hud.classList.add('hidden');
