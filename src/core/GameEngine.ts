@@ -5,6 +5,8 @@ import { TypedEventBus, type EngineEventMap, type GameState } from './TypedEvent
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { InputManager } from '../player/InputManager';
 import { PlayerController } from '../player/PlayerController';
+import { RealityManager } from '../reality/RealityManager';
+import type { RealityMode } from '../reality/RealityTypes';
 import { RenderSystem } from '../render/RenderSystem';
 import { SceneManager } from '../render/SceneManager';
 import { createGreyboxLabLayout } from '../world/GreyboxLabLayout';
@@ -13,6 +15,10 @@ export interface EngineUIDom {
   readonly canvas: HTMLCanvasElement;
   readonly hud: HTMLElement;
   readonly hudStatus: HTMLElement;
+  readonly hudReality: HTMLElement;
+  readonly hudWarning: HTMLElement;
+  readonly hudReticle: HTMLElement;
+  readonly realityFx: HTMLElement;
   readonly overlay: HTMLElement;
   readonly overlayTitle: HTMLElement;
   readonly overlaySubtitle: HTMLElement;
@@ -24,7 +30,8 @@ export interface EngineUIDom {
 
 /**
  * Top-level orchestrator binding Core Loop, State Machine, Input,
- * Rapier PhysicsWorld, NK-07 PlayerController, Three.js Scene/Renderer, and UI overlay.
+ * Dual Reality Manager, Rapier PhysicsWorld, NK-07 PlayerController,
+ * Three.js Scene/Renderer, and minimal HUD overlay.
  */
 export class GameEngine {
   readonly eventBus = new TypedEventBus<EngineEventMap>();
@@ -32,6 +39,7 @@ export class GameEngine {
   readonly timeManager = new TimeManager({ fixedDt: 1 / 60, maxFrameDelta: 0.05, maxSubStepsPerFrame: 4 });
   readonly loop: GameLoop;
   readonly physics = new PhysicsWorld();
+  readonly realityManager: RealityManager;
 
   private readonly dom: EngineUIDom;
   private readonly renderSystem: RenderSystem;
@@ -39,6 +47,7 @@ export class GameEngine {
   private readonly input: InputManager;
   private playerController: PlayerController | null = null;
   private readonly unsubscribers: Array<() => void> = [];
+  private warningTimerId: number | null = null;
   private disposed = false;
 
   constructor(dom: EngineUIDom) {
@@ -50,6 +59,23 @@ export class GameEngine {
       this.sceneManager.setAspect(width, height);
     });
     this.input = new InputManager(dom.canvas, this.eventBus, Number(dom.sensitivitySlider.value) || 1.0);
+
+    this.realityManager = new RealityManager({
+      eventBus: this.eventBus,
+      canSwitch: () => this.stateMachine.isPlaying(),
+      validateTransition: (targetMode) => {
+        if (!this.physics.isInitialized) {
+          return { allowed: false, reason: 'Physics world not ready' };
+        }
+        if (this.physics.wouldEmbedInReality(targetMode)) {
+          return {
+            allowed: false,
+            reason: 'TRANSITION BLOCKED // OBSTRUCTION DETECTED',
+          };
+        }
+        return { allowed: true };
+      },
+    });
 
     this.loop = new GameLoop(
       {
@@ -63,7 +89,7 @@ export class GameEngine {
     this.bindEvents();
   }
 
-  /** Asynchronously initialize Rapier physics, greybox environment, and transition to READY. */
+  /** Asynchronously initialize Rapier physics, AETHERION facility, and transition to READY. */
   async init(): Promise<void> {
     try {
       const layout = createGreyboxLabLayout();
@@ -71,6 +97,10 @@ export class GameEngine {
 
       await this.physics.init(layout.spawnPoint);
       this.physics.addStaticLayout(layout);
+
+      this.physics.setActiveReality(this.realityManager.mode);
+      this.sceneManager.applyRealityMode(this.realityManager.mode, false);
+      this.updateRealityHud(this.realityManager.mode);
 
       this.playerController = new PlayerController(
         this.physics,
@@ -80,6 +110,9 @@ export class GameEngine {
       );
       this.syncCameraPose();
 
+      this.input.setRealityToggleHandler(() => {
+        this.realityManager.toggle();
+      });
       this.input.attach();
       this.stateMachine.transition('READY');
       this.loop.start();
@@ -92,12 +125,14 @@ export class GameEngine {
     }
   }
 
-  /** Clean up loops, listeners, GPU resources, and Rapier WASM memory. */
+  /** Clean up loops, listeners, timers, GPU resources, and Rapier WASM memory. */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
 
+    this.clearWarningTimer();
     this.loop.stop();
+    this.input.setRealityToggleHandler(undefined);
     this.input.detach();
 
     for (const unsub of this.unsubscribers) {
@@ -135,6 +170,16 @@ export class GameEngine {
       this.eventBus.on('player:grounded', ({ grounded }) => {
         this.dom.hudStatus.textContent = grounded ? 'GROUNDED' : 'AIRBORNE';
       }),
+      this.eventBus.on('reality:changed', ({ to }) => {
+        this.physics.setActiveReality(to);
+        this.sceneManager.applyRealityMode(to, true);
+        this.updateRealityHud(to);
+        this.triggerRealityFx('is-sweeping');
+      }),
+      this.eventBus.on('reality:transitionRejected', ({ reason }) => {
+        this.showRejectionWarning(reason);
+        this.triggerRealityFx('is-rejected');
+      }),
     );
   }
 
@@ -164,6 +209,39 @@ export class GameEngine {
     this.sceneManager.camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
   }
 
+  private updateRealityHud(mode: RealityMode): void {
+    const isDiagnostic = mode === 'DIAGNOSTIC';
+    this.dom.hudReality.textContent = isDiagnostic ? 'DIAGNOSTIC MODE' : 'RENDERED MODE';
+    this.dom.hudReality.classList.toggle('is-diagnostic', isDiagnostic);
+    this.dom.hudReality.classList.toggle('is-rendered', !isDiagnostic);
+    this.dom.hudReticle.classList.toggle('is-diagnostic', isDiagnostic);
+  }
+
+  private triggerRealityFx(cssClass: 'is-sweeping' | 'is-rejected'): void {
+    const fx = this.dom.realityFx;
+    fx.classList.remove('is-sweeping', 'is-rejected');
+    // Force layout reflow so rapid valid switches re-trigger the CSS scan animation cleanly.
+    void fx.offsetWidth;
+    fx.classList.add(cssClass);
+  }
+
+  private showRejectionWarning(message: string): void {
+    this.clearWarningTimer();
+    this.dom.hudWarning.textContent = message;
+    this.dom.hudWarning.classList.remove('hidden');
+    this.warningTimerId = window.setTimeout(() => {
+      this.dom.hudWarning.classList.add('hidden');
+      this.warningTimerId = null;
+    }, 1800);
+  }
+
+  private clearWarningTimer(): void {
+    if (this.warningTimerId !== null) {
+      window.clearTimeout(this.warningTimerId);
+      this.warningTimerId = null;
+    }
+  }
+
   private updateUIForState(state: GameState): void {
     switch (state) {
       case 'READY':
@@ -179,6 +257,8 @@ export class GameEngine {
         this.dom.hudStatus.textContent = this.playerController?.isGrounded ? 'GROUNDED' : 'AIRBORNE';
         break;
       case 'PAUSED':
+        this.clearWarningTimer();
+        this.dom.hudWarning.classList.add('hidden');
         this.dom.hud.classList.add('hidden');
         this.dom.overlay.classList.remove('hidden');
         this.dom.overlayTitle.textContent = 'SIMULATION PAUSED';
