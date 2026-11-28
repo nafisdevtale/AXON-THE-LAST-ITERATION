@@ -23,8 +23,9 @@ This roadmap cleanly separates:
 | **Phase 00** | **Production Foundation** `[DONE]` | Complete 14-document production blueprint & scope alignment | User sign-off on Phase 00 docs `[DONE]` |
 | **Phase 01** | **Core Engine & Player Foundation** `[DONE]` | Vite/TS/Three.js/Rapier 3D boot, fixed 60 Hz loop, Pointer Lock FPS controller, greybox lab, Vitest | Playable greybox lab with Rapier collision & passing tests `[DONE]` |
 | **Phase 02** | **AETHERION Environment & Visual Foundation** `[DONE]` | Modular PBR sci-fi architecture, lighting/fog, consoles, vents, floor markings, GPU disposal | Visual research facility aligned 1:1 with colliders `[DONE]` |
-| **Phase 02B** | **Dual Reality System** *(Current)* `[DONE]` | `Q` toggle (`RENDERED`/`DIAGNOSTIC`), material/wireframe variants, Rapier embed-rejection, Demo Zone | Collision-safe Dual Reality switching & HUD feedback `[DONE]` |
-| **Phase 03** | **Geometry Anchors, Phase Dash & Pulse Combat** | `E` Geometry Anchors, hidden platform activation, `Space` Phase Dash, `Left Click` Energy Pulse | Working traversal puzzle + shooting targets |
+| **Phase 02B** | **Dual Reality System** `[DONE]` | `Q` toggle (`RENDERED`/`DIAGNOSTIC`), material/wireframe variants, Rapier embed-rejection, Demo Zone | Collision-safe Dual Reality switching & HUD feedback `[DONE]` |
+| **Phase 06** | **Geometry Anchors & Puzzle System** *(Current)* `[DONE]` | `E` raycast interaction, `MATERIALIZE`/`TRANSLATE`/`UNLOCK`, collision safety, `PuzzleManager`, Calibration Sequence 01 | Reusable anchor/puzzle system & playable Calibration Sequence 01 `[DONE]` |
+| **Phase 03** | **Phase Dash & Energy Pulse Combat** | `Space` Phase Dash, `Left Click` Energy Pulse weapon & hit detection | Responsive dash evasion & pulse firing |
 | **Phase 04** | **AI, SENTINEL Boss & Audio/Narrative Loop** | `EnemyBase` + Fragments, `BossController` + SENTINEL (Phase 1 restart), Web Audio bus, original VO + subtitles | Full Sector 01 playable start-to-finish |
 | **Phase 05** | **Competition Polish, QA & Vercel Release** | HUD/menus, audio sliders, checkpoint safety, Playwright/Vitest checks, Vercel deploy | **12-Hour Competition Build Complete** |
 | **Phase 06** | **Full Campaign Systems Expansion** | Wardens, Glitch Stalkers, Multi-Anchor/Continuity puzzle primitives, Save/Chapter state | All 3 enemy archetypes + puzzle primitives tested |
