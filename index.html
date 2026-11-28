@@ -11,6 +11,13 @@
 
       <div id="hud" class="hud hidden" aria-hidden="true">
         <div id="reality-transition-fx" class="reality-scan-fx" aria-hidden="true"></div>
+        <div id="dash-fx" class="dash-fx" aria-hidden="true">
+          <div class="dash-streak dash-streak-tl"></div>
+          <div class="dash-streak dash-streak-tr"></div>
+          <div class="dash-streak dash-streak-bl"></div>
+          <div class="dash-streak dash-streak-br"></div>
+        </div>
+
         <div class="hud-top-left">
           <div class="hud-badge">AETHERION // SECTOR-01 LAB</div>
           <div class="hud-sub">SUBJECT: NK-07</div>
@@ -18,15 +25,29 @@
           <div id="hud-status" class="hud-status">GROUNDED</div>
           <div id="hud-puzzle" class="hud-puzzle">CALIBRATION SEQUENCE 01 // 0/3</div>
         </div>
+
         <div id="hud-warning" class="hud-warning hidden" role="status"></div>
         <div id="hud-reticle" class="reticle" aria-hidden="true"></div>
         <div id="hud-prompt" class="hud-prompt hidden" role="status"></div>
+
         <div class="hud-bottom-left">
           <span class="key-hint">WASD</span> Move
+          <span class="key-hint">SHIFT</span> Sprint
+          <span class="key-hint">SPACE</span> Phase Dash
           <span class="key-hint">MOUSE</span> Look
           <span class="key-hint">Q</span> Switch Reality
           <span class="key-hint">E</span> Interact
           <span class="key-hint">ESC</span> Pause
+        </div>
+
+        <div class="hud-bottom-right">
+          <div class="hud-dash-header">
+            <span class="hud-dash-label">SPACE — PHASE DASH</span>
+            <span id="hud-dash-state" class="hud-dash-state is-ready">READY</span>
+          </div>
+          <div class="hud-dash-track">
+            <div id="hud-dash-bar" class="hud-dash-bar"></div>
+          </div>
         </div>
       </div>
 
@@ -37,6 +58,8 @@
           <p id="overlay-subtitle" class="subtitle">Every escape has happened before.</p>
           <div class="controls-grid">
             <div><kbd>W A S D</kbd> Move</div>
+            <div><kbd>Shift</kbd> Sprint</div>
+            <div><kbd>Space</kbd> Phase Dash</div>
             <div><kbd>Mouse</kbd> Look</div>
             <div><kbd>Q</kbd> Switch Reality</div>
             <div><kbd>E</kbd> Interact</div>
