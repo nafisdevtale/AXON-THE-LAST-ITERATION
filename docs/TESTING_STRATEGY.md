@@ -21,15 +21,17 @@ Because simulation logic in `src/` is decoupled from Three.js rendering (`TECHNI
 
 ## 2. Critical System Test Cases
 
-### 2.1 Collision & Movement (`CollisionWorld` & `PlayerController`)
-- Player never falls through floor seams between adjacent `BoxCollider` tiles.
-- Step-up handles `<= 0.35 m` ledges cleanly and blocks `> 0.35 m` obstacles.
-- Moving platform driven by a Geometry Anchor carries the standing player smoothly without horizontal slip or vertical bounce.
-- Anti-embed rule prevents trapping the player inside a `RENDERED_ONLY` wall when pressing `Q`.
+### 2.1 Collision, Engine Loop & Movement (`PhysicsWorld`, `GameLoop` & `PlayerController`)
+- `TypedEventBus` delivers typed payloads, supports unsubscribe, and clears handlers on cleanup.
+- `GameStateMachine` enforces valid state transitions and notifies subscribers cleanly.
+- `GameLoop` executes fixed `60 Hz` steps and clamps oversized frame delays to prevent unbounded catch-up updates.
+- Rapier `PhysicsWorld` initializes asynchronously, creates static colliders + kinematic player capsule, detects grounding, resolves walls/ramps/steps, and disposes cleanly.
+- `PlayerController` computes camera-relative `WASD` velocity with acceleration, damping, gravity, and yaw/pitch clamping.
+- *(Phase 02+)* Transitioning realities via `Q` rejects switches that would embed the player inside newly enabled geometry, and hidden platforms become solid only after Anchor activation.
 
-### 2.2 Reality Switching & Anchors
-- Pressing `Q` toggles `RENDERED` ↔ `DIAGNOSTIC` reliably without double-triggering on key hold (`!event.repeat`).
-- `DIAGNOSTIC_ONLY` anchors cannot be pulsed while in `RENDERED` mode (unless explicitly flagged as discoverable).
+### 2.2 Reality Switching & Anchors (Phase 02+)
+- Pressing `Q` toggles `RENDERED` ↔ `DIAGNOSTIC` freely and without cost, without double-triggering on key hold (`!event.repeat`).
+- Hidden platforms remain intangible until their associated Geometry Anchor is activated (`E` or ranged Energy Pulse).
 - Triggering an Anchor updates linked target states (`MovingPlatform`, `BarrierGate`, `BossShield`) deterministically and emits expected `TypedEventBus` events.
 
 ### 2.3 Combat, Enemy AI & Boss Framework
