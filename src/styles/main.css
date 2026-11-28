@@ -68,6 +68,20 @@ body,
   color: #93b4cc;
 }
 
+.hud-puzzle {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(105, 216, 255, 0.18);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #8fd9ff;
+  font-weight: 600;
+}
+
+.hud-puzzle.is-completed {
+  color: #69f0ae;
+}
+
 .hud-reality {
   margin-top: 8px;
   display: inline-block;
@@ -176,6 +190,35 @@ body,
   transform: translate(-50%, -50%) rotate(45deg);
   border-color: #69e8ff;
   box-shadow: 0 0 10px rgba(105, 232, 255, 0.75);
+}
+
+.reticle.is-anchor-targeted {
+  width: 14px;
+  height: 14px;
+  border-color: #ffb830;
+  box-shadow: 0 0 12px rgba(255, 176, 32, 0.9);
+}
+
+.hud-prompt {
+  position: fixed;
+  top: calc(50% + 26px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #ffd17a;
+  background: rgba(14, 18, 24, 0.88);
+  border: 1px solid rgba(255, 176, 32, 0.75);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+
+.hud-prompt.is-locked {
+  color: #d99b82;
+  border-color: rgba(190, 96, 64, 0.7);
 }
 
 .hud-bottom-left {
