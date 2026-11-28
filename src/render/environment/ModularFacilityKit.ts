@@ -1,8 +1,39 @@
 import * as THREE from 'three';
+import type { AnchorLifecycleState } from '../../anchors/AnchorTypes';
 import type { RealityRenderRegistry } from '../../reality/RealityRenderRegistry';
 import type { GreyboxLabLayout, LabBoxDefinition, LabMaterialTag } from '../../world/GreyboxLabLayout';
 import type { DiagnosticMaterialPalette } from './DiagnosticMaterials';
 import type { FacilityMaterialPalette } from './FacilityMaterials';
+
+export interface AnchorVisualNode {
+  readonly id: string;
+  readonly group: THREE.Group;
+  readonly core: THREE.Mesh;
+  readonly outerRing: THREE.LineSegments;
+  readonly innerRing: THREE.LineSegments;
+  readonly conduit: THREE.Line;
+  state: AnchorLifecycleState;
+  targeted: boolean;
+  activationBurstRemaining: number;
+}
+
+export interface MaterializableTargetVisual {
+  readonly mesh: THREE.Mesh;
+  readonly outline: THREE.LineSegments;
+  readonly brace: THREE.LineSegments;
+}
+
+export interface UnlockableBarrierVisual {
+  readonly barrierMesh: THREE.Mesh;
+  readonly beaconMesh: THREE.Mesh;
+}
+
+export interface DemoVisualHandles {
+  readonly anchors: Map<string, AnchorVisualNode>;
+  readonly materializableTargets: Map<string, MaterializableTargetVisual>;
+  readonly unlockableBarriers: Map<string, UnlockableBarrierVisual>;
+  readonly objectsById: Map<string, THREE.Object3D>;
+}
 
 export class GeometryTracker {
   private readonly geometries: THREE.BufferGeometry[] = [];
@@ -551,16 +582,21 @@ export class ModularFacilityKit {
   }
 
   /**
-   * Build the West Bay Reality Demonstration Area showcasing:
+   * Build the West Bay & Calibration Sequence 01 Demonstration Area showcasing:
    * - Rendered-only containment barrier (tests collision-safe Q rejection)
    * - Diagnostic-only hidden structural column
-   * - Inactive hidden platform (clearly distinguishable, non-solid until Anchor activated)
-   * - Amber Geometry Anchor visual marker + conduit trace
+   * - Inactive hidden platform (non-solid until materialized via Anchor)
+   * - Unlockable restricted pathway containment gate + goal zone pad
+   * - Interactive Amber Geometry Anchors with outer/inner rings and conduit traces
    */
-  buildRealityDemonstrationArea(layout: GreyboxLabLayout): THREE.Object3D[] {
+  buildRealityDemonstrationArea(layout: GreyboxLabLayout): DemoVisualHandles {
     const group = new THREE.Group();
     group.name = 'aetherion-reality-demo-zone';
-    const animatedMarkers: THREE.Object3D[] = [];
+
+    const anchors = new Map<string, AnchorVisualNode>();
+    const materializableTargets = new Map<string, MaterializableTargetVisual>();
+    const unlockableBarriers = new Map<string, UnlockableBarrierVisual>();
+    const objectsById = new Map<string, THREE.Object3D>();
 
     // Subtle calibration floor zone frame at West Bay (visible in both realities)
     const padBorderGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(9.0, 0.01, 5.2)));
@@ -568,6 +604,14 @@ export class ModularFacilityKit {
     padBorder.position.set(-13.2, 0.014, 8.0);
     group.add(padBorder);
     this.registry.register({ object: padBorder, visibility: 'BOTH' });
+
+    // Calibration Sequence 01 goal pad inside restricted NW annex (x=-18.3, z=-17.4, y=1.6)
+    const goalPadGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.6, 0.014, 3.2)));
+    const goalPad = new THREE.LineSegments(goalPadGeo, this.diagnosticPalette.outlineCyan);
+    goalPad.position.set(-18.3, 1.612, -17.4);
+    goalPad.name = 'calibration-goal-pad';
+    group.add(goalPad);
+    this.registry.register({ object: goalPad, visibility: 'BOTH' });
 
     for (const box of layout.realityBoxes) {
       const geo = this.tracker.trackGeometry(new THREE.BoxGeometry(box.size.x, box.size.y, box.size.z));
@@ -580,19 +624,19 @@ export class ModularFacilityKit {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
 
-        // Amber/cyan containment trim bars on the Rendered-only barrier
         const trimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(box.size.x + 0.04, 0.08, box.size.z + 0.04));
         const trim = new THREE.Mesh(trimGeo, this.palette.emissiveAmber);
         trim.position.set(0, 0.9, 0);
         mesh.add(trim);
 
         group.add(mesh);
+        objectsById.set(box.id, mesh);
         this.registry.register({
+          id: box.id,
           object: mesh,
           visibility: 'RENDERED_ONLY',
         });
 
-        // Subtle floor footprint trace shown in Diagnostic Mode indicating where Rendered barrier stands
         const footprintGeo = this.tracker.trackGeometry(
           new THREE.EdgesGeometry(new THREE.BoxGeometry(box.size.x, 0.02, box.size.z)),
         );
@@ -613,21 +657,22 @@ export class ModularFacilityKit {
         mesh.add(outline);
 
         group.add(mesh);
+        objectsById.set(box.id, mesh);
         this.registry.register({
+          id: box.id,
           object: mesh,
           visibility: 'DIAGNOSTIC_ONLY',
           diagnosticOutline: outline,
         });
       } else if (box.role === 'inactive_hidden_platform') {
-        // Inactive hidden platform: translucent wireframe + cross-bracing, non-solid until Anchor activated
         const mesh = new THREE.Mesh(geo, this.diagnosticPalette.inactivePlatformFill);
         mesh.name = box.id;
         mesh.position.set(box.center.x, box.center.y, box.center.z);
+        mesh.receiveShadow = true;
 
         const outline = new THREE.LineSegments(edgesGeo, this.diagnosticPalette.inactivePlatformOutline);
         mesh.add(outline);
 
-        // Diagonal X-brace lines on top surface to distinguish inactive/non-solid state visually
         const hx = box.size.x * 0.48;
         const hy = box.size.y * 0.52;
         const hz = box.size.z * 0.48;
@@ -642,17 +687,50 @@ export class ModularFacilityKit {
         mesh.add(brace);
 
         group.add(mesh);
+        objectsById.set(box.id, mesh);
+        materializableTargets.set(box.id, { mesh, outline, brace });
         this.registry.register({
+          id: box.id,
           object: mesh,
           visibility: 'DIAGNOSTIC_ONLY',
+          diagnosticMaterial: this.diagnosticPalette.inactivePlatformFill,
           diagnosticOutline: outline,
         });
+      } else if (box.role === 'unlockable_gate_barrier') {
+        // Framed containment gate inside NW Calibration Annex
+        const barrierMesh = new THREE.Mesh(geo, this.diagnosticPalette.gateBarrierRenderedMat);
+        barrierMesh.name = box.id;
+        barrierMesh.position.set(box.center.x, box.center.y, box.center.z);
+
+        const outline = new THREE.LineSegments(edgesGeo, this.diagnosticPalette.amberMarkerLine);
+        barrierMesh.add(outline);
+
+        group.add(barrierMesh);
+        objectsById.set(box.id, barrierMesh);
+        this.registry.register({
+          id: box.id,
+          object: barrierMesh,
+          visibility: 'BOTH',
+          diagnosticMaterial: this.diagnosticPalette.gateBarrierDiagMat,
+          diagnosticOutline: outline,
+        });
+
+        // Permanent overhead portal header beacon (turns cyan when unlocked)
+        const beaconGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(2.8, 0.14, 0.56));
+        const beaconMesh = new THREE.Mesh(beaconGeo, this.palette.emissiveAmber);
+        beaconMesh.position.set(box.center.x, 5.1, box.center.z);
+        beaconMesh.name = `${box.id}-beacon`;
+        group.add(beaconMesh);
+        this.registry.register({ object: beaconMesh, visibility: 'BOTH' });
+
+        unlockableBarriers.set(box.id, { barrierMesh, beaconMesh });
       }
     }
 
-    // Amber Geometry Anchor visual placeholder markers + conduit link traces
-    const coreGeo = this.tracker.trackGeometry(new THREE.OctahedronGeometry(0.32, 0));
-    const ringGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.TorusGeometry(0.48, 0.03, 6, 18)));
+    // Geometry Anchor visual nodes (Amber core + dual rotating rings + conduit links)
+    const coreGeo = this.tracker.trackGeometry(new THREE.OctahedronGeometry(0.28, 0));
+    const outerRingGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.TorusGeometry(0.46, 0.03, 6, 20)));
+    const innerRingGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.TorusGeometry(0.36, 0.02, 6, 16)));
 
     for (const marker of layout.anchorMarkers) {
       const anchorGroup = new THREE.Group();
@@ -660,33 +738,52 @@ export class ModularFacilityKit {
       anchorGroup.position.set(marker.position.x, marker.position.y, marker.position.z);
 
       const core = new THREE.Mesh(coreGeo, this.diagnosticPalette.amberMarkerCore);
-      const ring = new THREE.LineSegments(ringGeo, this.diagnosticPalette.amberMarkerLine);
-      anchorGroup.add(core, ring);
+      const outerRing = new THREE.LineSegments(outerRingGeo, this.diagnosticPalette.amberMarkerLine);
+      const innerRing = new THREE.LineSegments(innerRingGeo, this.diagnosticPalette.amberMarkerLine);
+      innerRing.rotation.x = Math.PI / 3;
+      anchorGroup.add(core, outerRing, innerRing);
 
       group.add(anchorGroup);
-      animatedMarkers.push(core);
       this.registry.register({
+        id: marker.id,
         object: anchorGroup,
         visibility: marker.visibility,
       });
 
-      // Conduit line linking Amber Anchor marker to its inactive hidden platform target
       const linkPts = [
         new THREE.Vector3(marker.position.x, marker.position.y, marker.position.z),
         new THREE.Vector3(marker.targetPosition.x, marker.targetPosition.y + 0.12, marker.targetPosition.z),
       ];
       const linkGeo = this.tracker.trackGeometry(new THREE.BufferGeometry().setFromPoints(linkPts));
-      const linkLine = new THREE.Line(linkGeo, this.diagnosticPalette.amberMarkerLine);
-      linkLine.name = `${marker.id}-conduit`;
-      group.add(linkLine);
+      const conduit = new THREE.Line(linkGeo, this.diagnosticPalette.amberMarkerLine);
+      conduit.name = `${marker.id}-conduit`;
+      group.add(conduit);
       this.registry.register({
-        object: linkLine,
+        id: `${marker.id}-conduit`,
+        object: conduit,
         visibility: marker.visibility,
+      });
+
+      anchors.set(marker.id, {
+        id: marker.id,
+        group: anchorGroup,
+        core,
+        outerRing,
+        innerRing,
+        conduit,
+        state: 'AVAILABLE',
+        targeted: false,
+        activationBurstRemaining: 0,
       });
     }
 
     this.root.add(group);
-    return animatedMarkers;
+    return {
+      anchors,
+      materializableTargets,
+      unlockableBarriers,
+      objectsById,
+    };
   }
 
   private createAlignedBoxGeometry(box: LabBoxDefinition): THREE.BoxGeometry {
