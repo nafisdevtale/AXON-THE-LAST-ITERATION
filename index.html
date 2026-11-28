@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AXON: THE LAST ITERATION</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="hud" class="hud hidden" aria-hidden="true">
+        <div class="hud-top-left">
+          <div class="hud-badge">AETHERION // SECTOR-01 GREYBOX</div>
+          <div class="hud-sub">SUBJECT: NK-07</div>
+          <div id="hud-status" class="hud-status">GROUNDED</div>
+        </div>
+        <div class="reticle" aria-hidden="true"></div>
+        <div class="hud-bottom-left">
+          <span class="key-hint">WASD</span> Move
+          <span class="key-hint">MOUSE</span> Look
+          <span class="key-hint">ESC</span> Pause
+        </div>
+      </div>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="eyebrow">AETHERION SIMULATION // PHASE 01 GREYBOX</p>
+          <h1 id="overlay-title">AXON: THE LAST ITERATION</h1>
+          <p id="overlay-subtitle" class="subtitle">Every escape has happened before.</p>
+          <div class="controls-grid">
+            <div><kbd>W A S D</kbd> Move</div>
+            <div><kbd>Mouse</kbd> Look</div>
+            <div><kbd>Esc</kbd> Pause / Release Pointer</div>
+          </div>
+          <label class="sensitivity-row" for="sensitivity-slider">
+            <span>Mouse Sensitivity</span>
+            <input id="sensitivity-slider" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+            <span id="sensitivity-value">1.00x</span>
+          </label>
+          <button id="start-btn" type="button" class="primary-btn">ENTER SIMULATION</button>
+          <p id="overlay-error" class="error-text hidden"></p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
