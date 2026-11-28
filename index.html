@@ -35,9 +35,20 @@
           <div id="hud-status" class="hud-status">GROUNDED</div>
           <div id="hud-puzzle" class="hud-puzzle">CALIBRATION SEQUENCE 01 // 0/3</div>
           <div id="hud-combat" class="hud-puzzle">COMBAT SECTOR 01 // 0/3 TARGETS</div>
+          <div id="hud-encounter" class="hud-puzzle hidden">ENCOUNTER // ACTIVE</div>
         </div>
 
         <div id="hud-warning" class="hud-warning hidden" role="status"></div>
+        <div id="hud-target" class="hud-target hidden" role="status">
+          <div class="hud-target-header">
+            <span id="hud-target-name">ENTITY</span>
+            <span id="hud-target-health">100 / 100 HP</span>
+          </div>
+          <div class="hud-target-track">
+            <div id="hud-target-bar" class="hud-target-bar"></div>
+          </div>
+          <div id="hud-target-tag" class="hud-target-tag hidden"></div>
+        </div>
         <div id="hud-reticle" class="reticle" aria-hidden="true"></div>
         <div id="hud-prompt" class="hud-prompt hidden" role="status"></div>
 
