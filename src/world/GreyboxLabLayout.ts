@@ -26,7 +26,8 @@ export interface LabBoxDefinition {
 export type DemoElementRole =
   | 'rendered_demo_barrier'
   | 'diagnostic_hidden_struct'
-  | 'inactive_hidden_platform';
+  | 'inactive_hidden_platform'
+  | 'unlockable_gate_barrier';
 
 export interface RealityLabBoxDefinition extends LabBoxDefinition {
   readonly visibility: RealityVisibility;
@@ -209,6 +210,19 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
       size: { x: 5.4, y: 0.5, z: 15.2 },
       material: 'trim',
     },
+    // 7. Calibration Sequence 01 Restricted Annex (NW elevated deck at y = 1.6m, isolated by 4.6m chasm)
+    {
+      id: 'calibration-annex-deck',
+      center: { x: -18.3, y: 0.8, z: -14.8 },
+      size: { x: 3.4, y: 1.6, z: 10.4 },
+      material: 'platform',
+    },
+    {
+      id: 'calibration-annex-divider',
+      center: { x: -16.3, y: 3.0, z: -16.3 },
+      size: { x: 0.6, y: 6.0, z: 7.4 },
+      material: 'wall',
+    },
   ];
 
   const realityBoxes: RealityLabBoxDefinition[] = [
@@ -232,24 +246,41 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
       collisionMode: 'DIAGNOSTIC_ONLY',
       role: 'diagnostic_hidden_struct',
     },
-    // Inactive hidden platform extending off Elevated Platform (non-solid until Anchor activated)
+    // Inactive hidden platform bridging platform-elevated (x=-12.0) to calibration-annex-deck (x=-16.6)
     {
       id: 'demo-inactive-platform',
-      center: { x: -14.6, y: 1.5, z: -11.0 },
-      size: { x: 4.8, y: 0.2, z: 3.2 },
+      center: { x: -14.3, y: 1.5, z: -11.0 },
+      size: { x: 4.6, y: 0.2, z: 3.2 },
       material: 'platform',
       visibility: 'DIAGNOSTIC_ONLY',
       collisionMode: 'ANCHOR_ACTIVATED',
       activated: false,
       role: 'inactive_hidden_platform',
     },
+    // Restricted pathway containment gate inside Calibration Annex (unlocked by second Geometry Anchor)
+    {
+      id: 'calibration-gate-barrier',
+      center: { x: -18.3, y: 3.3, z: -14.2 },
+      size: { x: 3.4, y: 3.4, z: 0.45 },
+      material: 'trim',
+      visibility: 'BOTH',
+      collisionMode: 'ALWAYS',
+      activated: true,
+      role: 'unlockable_gate_barrier',
+    },
   ];
 
   const anchorMarkers: AnchorMarkerDefinition[] = [
     {
-      id: 'demo-anchor-marker',
-      position: { x: -11.6, y: 2.35, z: -8.6 },
-      targetPosition: { x: -14.6, y: 1.5, z: -11.0 },
+      id: 'anchor-materialize-bridge',
+      position: { x: -11.6, y: 2.55, z: -9.8 },
+      targetPosition: { x: -14.3, y: 1.5, z: -11.0 },
+      visibility: 'DIAGNOSTIC_ONLY',
+    },
+    {
+      id: 'anchor-unlock-annex',
+      position: { x: -17.0, y: 2.55, z: -13.1 },
+      targetPosition: { x: -18.3, y: 3.0, z: -14.2 },
       visibility: 'DIAGNOSTIC_ONLY',
     },
   ];
