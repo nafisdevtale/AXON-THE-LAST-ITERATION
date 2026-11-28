@@ -10,8 +10,22 @@ import { EnergyPulseAbility } from './EnergyPulseAbility';
 import { HealthComponent } from './HealthComponent';
 import { TrainingTarget } from './TrainingTarget';
 
+interface ShieldAnchorTarget extends CombatTarget {
+  disableShieldFromAnchor(anchorId: string): boolean;
+}
+
+function hasShieldAnchorHandler(target: CombatTarget): target is ShieldAnchorTarget {
+  return typeof (target as Partial<ShieldAnchorTarget>).disableShieldFromAnchor === 'function';
+}
+
 export interface CombatPhysicsDriver {
   castRay(
+    origin: Vec3Tuple,
+    direction: Vec3Tuple,
+    maxDistance: number,
+    realityMode: RealityMode,
+  ): { distance: number; colliderHandle: number; hitPoint: Vec3Tuple } | null;
+  castCombatRay?(
     origin: Vec3Tuple,
     direction: Vec3Tuple,
     maxDistance: number,
@@ -116,7 +130,9 @@ export class CombatSystem {
 
     const direction = computeViewForward(camera.yaw, camera.pitch);
     const maxRange = this.energyPulse.config.maxRange;
-    const hit = this.physics.castRay(camera.position, direction, maxRange, currentReality);
+    const hit = this.physics.castCombatRay
+      ? this.physics.castCombatRay(camera.position, direction, maxRange, currentReality)
+      : this.physics.castRay(camera.position, direction, maxRange, currentReality);
 
     const impactPoint: Vec3Tuple = hit
       ? hit.hitPoint
@@ -252,10 +268,17 @@ export class CombatSystem {
         if (actionType !== 'DISABLE_SHIELD') return;
         for (const targetId of targetIds) {
           const target = this.registry.getById(targetId);
+          if (!target) continue;
+          const requiredAnchor = target.shield?.disabledByAnchorId;
+          if (requiredAnchor && requiredAnchor !== anchorId) continue;
+
           if (target instanceof TrainingTarget && target.disableShield()) {
             this.eventBus?.emit('combat:shieldDisabled', { targetId, anchorId });
             this.eventBus?.emit('audio:cue', { cue: 'combat:shield_disabled' });
-          } else if (target?.shield && target.shield.disable()) {
+          } else if (hasShieldAnchorHandler(target) && target.disableShieldFromAnchor(anchorId)) {
+            this.eventBus?.emit('combat:shieldDisabled', { targetId, anchorId });
+            this.eventBus?.emit('audio:cue', { cue: 'combat:shield_disabled' });
+          } else if (target.shield && target.shield.disable()) {
             this.eventBus?.emit('combat:shieldDisabled', { targetId, anchorId });
             this.eventBus?.emit('audio:cue', { cue: 'combat:shield_disabled' });
           }
