@@ -221,6 +221,115 @@ body,
   border-color: rgba(190, 96, 64, 0.7);
 }
 
+.dash-fx {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 52%,
+    rgba(48, 214, 255, 0.24) 85%,
+    rgba(94, 234, 255, 0.42) 100%
+  );
+  transition: opacity 0.14s ease-out;
+}
+
+.dash-fx.is-active {
+  opacity: 1;
+  transition: opacity 0.04s ease-in;
+}
+
+.dash-streak {
+  position: absolute;
+  width: 170px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(120, 240, 255, 0.85), transparent);
+}
+
+.dash-streak-tl {
+  top: 22%;
+  left: 6%;
+  transform: rotate(22deg);
+}
+
+.dash-streak-tr {
+  top: 22%;
+  right: 6%;
+  transform: rotate(-22deg);
+}
+
+.dash-streak-bl {
+  bottom: 24%;
+  left: 6%;
+  transform: rotate(-22deg);
+}
+
+.dash-streak-br {
+  bottom: 24%;
+  right: 6%;
+  transform: rotate(22deg);
+}
+
+.hud-bottom-right {
+  position: fixed;
+  bottom: 18px;
+  right: 20px;
+  min-width: 230px;
+  background: rgba(8, 14, 22, 0.78);
+  border: 1px solid rgba(90, 210, 255, 0.3);
+  border-radius: 6px;
+  padding: 9px 12px;
+  backdrop-filter: blur(4px);
+}
+
+.hud-dash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.hud-dash-label {
+  color: #cfe6f8;
+}
+
+.hud-dash-state.is-ready {
+  color: #69e8ff;
+}
+
+.hud-dash-state.is-active {
+  color: #aef4ff;
+  text-shadow: 0 0 8px rgba(105, 232, 255, 0.85);
+}
+
+.hud-dash-state.is-cooldown {
+  color: #ffbe55;
+}
+
+.hud-dash-track {
+  margin-top: 6px;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.hud-dash-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #27b8ff, #72f0ff);
+  transition: width 0.05s linear;
+}
+
+.hud-dash-bar.is-cooldown {
+  background: linear-gradient(90deg, #d98218, #ffb830);
+}
+
 .hud-bottom-left {
   position: fixed;
   bottom: 18px;
