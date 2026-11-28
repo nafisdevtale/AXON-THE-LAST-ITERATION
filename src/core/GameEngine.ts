@@ -54,7 +54,7 @@ export class GameEngine {
     this.loop = new GameLoop(
       {
         onFixedUpdate: (dt) => this.handleFixedUpdate(dt),
-        onRender: (_alpha, _frameDelta) => this.handleRender(),
+        onRender: (_alpha, frameDelta) => this.handleRender(frameDelta),
         isPaused: () => !this.stateMachine.isPlaying(),
       },
       this.timeManager,
@@ -144,13 +144,14 @@ export class GameEngine {
     this.playerController.step(fixedDt, axes);
   }
 
-  private handleRender(): void {
+  private handleRender(frameDelta: number): void {
     if (this.playerController && this.stateMachine.isPlaying()) {
       const lookDelta = this.input.consumeLookDelta();
       if (lookDelta.x !== 0 || lookDelta.y !== 0) {
         this.playerController.applyLookDelta(lookDelta);
       }
       this.syncCameraPose();
+      this.sceneManager.update(frameDelta);
     }
 
     this.renderSystem.render(this.sceneManager.scene, this.sceneManager.camera);
