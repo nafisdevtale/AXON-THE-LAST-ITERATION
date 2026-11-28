@@ -135,11 +135,11 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
       material: 'wall',
     },
 
-    // 3. Elevated test platform (top surface at y = 1.6m) & smooth ramp leading up to it
+    // 3. Elevated test platform (top surface at y = 1.6m, x in [-10.6, -4.0]) & smooth ramp leading up to it
     {
       id: 'platform-elevated',
-      center: { x: -8.0, y: 0.8, z: -11.0 },
-      size: { x: 8.0, y: 1.6, z: 6.0 },
+      center: { x: -7.3, y: 0.8, z: -11.0 },
+      size: { x: 6.6, y: 1.6, z: 6.0 },
       material: 'platform',
     },
     createNorthRamp('ramp-main', -8.0, 3.2, 0.0, 1.6, -3.4, 4.6),
@@ -246,11 +246,11 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
       collisionMode: 'DIAGNOSTIC_ONLY',
       role: 'diagnostic_hidden_struct',
     },
-    // Inactive hidden platform bridging platform-elevated (x=-12.0) to calibration-annex-deck (x=-16.6)
+    // Inactive hidden platform (6.0m wide > 5.0m Phase Dash distance, prevents bypassing bridge anchor)
     {
       id: 'demo-inactive-platform',
-      center: { x: -14.3, y: 1.5, z: -11.0 },
-      size: { x: 4.6, y: 0.2, z: 3.2 },
+      center: { x: -13.6, y: 1.5, z: -11.0 },
+      size: { x: 6.0, y: 0.2, z: 3.2 },
       material: 'platform',
       visibility: 'DIAGNOSTIC_ONLY',
       collisionMode: 'ANCHOR_ACTIVATED',
@@ -273,8 +273,8 @@ export function createGreyboxLabLayout(): GreyboxLabLayout {
   const anchorMarkers: AnchorMarkerDefinition[] = [
     {
       id: 'anchor-materialize-bridge',
-      position: { x: -11.6, y: 2.55, z: -9.8 },
-      targetPosition: { x: -14.3, y: 1.5, z: -11.0 },
+      position: { x: -10.2, y: 2.55, z: -9.8 },
+      targetPosition: { x: -13.6, y: 1.5, z: -11.0 },
       visibility: 'DIAGNOSTIC_ONLY',
     },
     {
