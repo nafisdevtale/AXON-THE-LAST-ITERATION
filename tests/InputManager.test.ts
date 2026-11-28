@@ -41,12 +41,14 @@ describe('InputManager Q key repeat protection', () => {
     listeners.clear();
   });
 
-  it('invokes reality toggle handler once per physical Q press and ignores key repeat', () => {
+  it('invokes reality toggle (Q) and interact (E) handlers once per physical press and ignores key repeat', () => {
     const fakeCanvas = {} as HTMLElement;
     const input = new InputManager(fakeCanvas);
     const onToggle = vi.fn();
+    const onInteract = vi.fn();
 
     input.setRealityToggleHandler(onToggle);
+    input.setInteractHandler(onInteract);
     input.attach();
 
     dispatch('keydown', { code: 'KeyQ', repeat: false });
@@ -54,9 +56,16 @@ describe('InputManager Q key repeat protection', () => {
     dispatch('keydown', { code: 'KeyQ', repeat: true });
     expect(onToggle).toHaveBeenCalledTimes(1);
 
+    dispatch('keydown', { code: 'KeyE', repeat: false });
+    dispatch('keydown', { code: 'KeyE', repeat: true });
+    expect(onInteract).toHaveBeenCalledTimes(1);
+
     dispatch('keyup', { code: 'KeyQ' });
     dispatch('keydown', { code: 'KeyQ', repeat: false });
+    dispatch('keyup', { code: 'KeyE' });
+    dispatch('keydown', { code: 'KeyE', repeat: false });
     expect(onToggle).toHaveBeenCalledTimes(2);
+    expect(onInteract).toHaveBeenCalledTimes(2);
 
     input.detach();
   });
