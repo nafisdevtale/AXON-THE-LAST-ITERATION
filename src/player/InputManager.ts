@@ -19,6 +19,7 @@ export class InputManager {
   private readonly eventBus: TypedEventBus<EngineEventMap> | undefined;
 
   private readonly keysDown = new Set<string>();
+  private realityToggleHandler: (() => void) | undefined;
   private lookDeltaX = 0;
   private lookDeltaY = 0;
   private sensitivity: number;
@@ -47,6 +48,11 @@ export class InputManager {
     const clamped = Math.min(3.0, Math.max(0.1, value));
     this.sensitivity = clamped;
     this.eventBus?.emit('input:sensitivity', { sensitivity: clamped });
+  }
+
+  /** Register a discrete callback invoked on non-repeating Q key presses. */
+  setRealityToggleHandler(handler: (() => void) | undefined): void {
+    this.realityToggleHandler = handler;
   }
 
   /** Attach DOM listeners for keyboard, mouse, pointer lock, and window blur. */
@@ -127,6 +133,9 @@ export class InputManager {
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     this.keysDown.add(event.code);
+    if (event.code === 'KeyQ' && !event.repeat) {
+      this.realityToggleHandler?.();
+    }
   };
 
   private readonly handleKeyUp = (event: KeyboardEvent): void => {
