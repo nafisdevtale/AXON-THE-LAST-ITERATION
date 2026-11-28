@@ -3,6 +3,13 @@ import { PhaseDashAbility } from '../abilities/PhaseDashAbility';
 import { AnchorActionExecutor } from '../anchors/AnchorActionExecutor';
 import { AnchorInteractionSystem } from '../anchors/AnchorInteractionSystem';
 import { GeometryAnchorManager } from '../anchors/GeometryAnchorManager';
+import {
+  COMBAT_CALIBRATION_ANCHORS,
+  COMBAT_CALIBRATION_TARGET_DEFS,
+} from '../combat/CombatConfig';
+import { CombatSystem } from '../combat/CombatSystem';
+import { EnergyPulseAbility } from '../combat/EnergyPulseAbility';
+import { TrainingTarget } from '../combat/TrainingTarget';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { InputManager } from '../player/InputManager';
 import { PlayerController } from '../player/PlayerController';
@@ -13,6 +20,8 @@ import {
 import { PuzzleManager } from '../puzzles/PuzzleManager';
 import { RealityManager } from '../reality/RealityManager';
 import type { RealityMode } from '../reality/RealityTypes';
+import { CombatEffectsManager } from '../render/CombatEffectsManager';
+import { RendererDeviceViewmodel } from '../render/RendererDeviceViewmodel';
 import { RenderSystem } from '../render/RenderSystem';
 import { SceneManager } from '../render/SceneManager';
 import { createGreyboxLabLayout, type GreyboxLabLayout } from '../world/GreyboxLabLayout';
@@ -26,18 +35,26 @@ export interface EngineUIDom {
   readonly hud: HTMLElement;
   readonly hudStatus: HTMLElement;
   readonly hudReality: HTMLElement;
+  readonly hudHealthValue: HTMLElement;
+  readonly hudHealthBar: HTMLElement;
   readonly hudPuzzle: HTMLElement;
+  readonly hudCombat: HTMLElement;
   readonly hudWarning: HTMLElement;
   readonly hudPrompt: HTMLElement;
   readonly hudReticle: HTMLElement;
   readonly realityFx: HTMLElement;
   readonly dashFx: HTMLElement;
+  readonly damageFx: HTMLElement;
   readonly hudDashState: HTMLElement;
   readonly hudDashBar: HTMLElement;
+  readonly hudWeaponState: HTMLElement;
+  readonly hudWeaponBar: HTMLElement;
   readonly overlay: HTMLElement;
   readonly overlayTitle: HTMLElement;
   readonly overlaySubtitle: HTMLElement;
   readonly startButton: HTMLButtonElement;
+  readonly defeatOverlay: HTMLElement;
+  readonly restartButton: HTMLButtonElement;
   readonly sensitivitySlider: HTMLInputElement;
   readonly sensitivityValue: HTMLElement;
   readonly overlayError: HTMLElement;
@@ -45,8 +62,8 @@ export interface EngineUIDom {
 
 /**
  * Top-level orchestrator binding Core Loop, State Machine, Input,
- * Dual Reality Manager, Geometry Anchors, Puzzle Manager, Abilities (Phase Dash),
- * Rapier PhysicsWorld, NK-07 PlayerController, Three.js Scene/Renderer, and HUD overlay.
+ * Dual Reality Manager, Geometry Anchors, Puzzle Manager, Abilities (Phase Dash & Energy Pulse),
+ * Combat System, RENDERER Viewmodel, Rapier PhysicsWorld, NK-07 PlayerController, and HUD.
  */
 export class GameEngine {
   readonly eventBus = new TypedEventBus<EngineEventMap>();
@@ -57,10 +74,13 @@ export class GameEngine {
   readonly realityManager: RealityManager;
   readonly abilityController = new AbilityController();
   readonly phaseDash: PhaseDashAbility;
+  readonly energyPulse: EnergyPulseAbility;
 
   private readonly dom: EngineUIDom;
   private readonly renderSystem: RenderSystem;
   private readonly sceneManager: SceneManager;
+  private readonly viewmodel: RendererDeviceViewmodel;
+  private readonly combatEffects: CombatEffectsManager;
   private readonly input: InputManager;
 
   private layout: GreyboxLabLayout | null = null;
@@ -68,6 +88,7 @@ export class GameEngine {
   private anchorManager: GeometryAnchorManager | null = null;
   private anchorInteraction: AnchorInteractionSystem | null = null;
   private puzzleManager: PuzzleManager | null = null;
+  private combatSystem: CombatSystem | null = null;
 
   private readonly unsubscribers: Array<() => void> = [];
   private statusTimerId: number | null = null;
@@ -77,10 +98,17 @@ export class GameEngine {
     this.dom = dom;
     this.stateMachine = new GameStateMachine('BOOT', this.eventBus);
     this.phaseDash = this.abilityController.register(new PhaseDashAbility({}, this.eventBus));
+    this.energyPulse = this.abilityController.register(new EnergyPulseAbility());
 
-    this.sceneManager = new SceneManager(window.innerWidth / Math.max(1, window.innerHeight));
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    this.sceneManager = new SceneManager(aspect);
+    this.viewmodel = new RendererDeviceViewmodel(aspect);
+    this.combatEffects = new CombatEffectsManager();
+    this.sceneManager.scene.add(this.combatEffects.group);
+
     this.renderSystem = new RenderSystem(dom.canvas, (width, height) => {
       this.sceneManager.setAspect(width, height);
+      this.viewmodel.setAspect(width, height);
     });
     this.input = new InputManager(dom.canvas, this.eventBus, Number(dom.sensitivitySlider.value) || 1.0);
 
@@ -113,7 +141,7 @@ export class GameEngine {
     this.bindEvents();
   }
 
-  /** Asynchronously initialize Rapier physics, facility, anchors, puzzles, and enter READY. */
+  /** Asynchronously initialize Rapier physics, facility, anchors, puzzles, combat, and enter READY. */
   async init(): Promise<void> {
     try {
       const layout = createGreyboxLabLayout();
@@ -132,7 +160,10 @@ export class GameEngine {
         this.sceneManager.getAnchorVisualDriver(),
         this.eventBus,
       );
-      this.anchorManager.registerAll(CALIBRATION_SEQUENCE_01_ANCHORS);
+      this.anchorManager.registerAll([
+        ...CALIBRATION_SEQUENCE_01_ANCHORS,
+        ...COMBAT_CALIBRATION_ANCHORS,
+      ]);
 
       this.anchorInteraction = new AnchorInteractionSystem(
         this.anchorManager,
@@ -143,10 +174,19 @@ export class GameEngine {
       this.puzzleManager = new PuzzleManager(this.anchorManager, this.eventBus);
       this.puzzleManager.register(CALIBRATION_SEQUENCE_01_PUZZLE);
 
+      this.combatSystem = new CombatSystem(this.physics, {
+        eventBus: this.eventBus,
+        energyPulse: this.energyPulse,
+        isAnchorActivated: (anchorId) => this.anchorManager?.getState(anchorId) === 'ACTIVATED',
+      });
+      this.registerCombatCalibrationTargets();
+
       this.physics.setActiveReality(this.realityManager.mode);
       this.sceneManager.applyRealityMode(this.realityManager.mode, false);
       this.updateRealityHud(this.realityManager.mode);
+      this.updateHealthHud();
       this.updateDashHud();
+      this.updateWeaponHud();
 
       this.playerController = new PlayerController(
         this.physics,
@@ -172,6 +212,18 @@ export class GameEngine {
           this.stateMachine.isPlaying(),
         );
       });
+      this.input.setPrimaryFireHandler(() => {
+        if (!this.playerController || !this.combatSystem) return;
+        this.combatSystem.fireEnergyPulse(
+          this.playerController.getCameraPose(),
+          this.realityManager.mode,
+          {
+            isPlaying: this.stateMachine.isPlaying(),
+            isPointerLocked: this.input.isPointerLocked,
+          },
+        );
+      });
+
       this.input.attach();
       this.stateMachine.transition('READY');
       this.loop.start();
@@ -184,14 +236,26 @@ export class GameEngine {
     }
   }
 
-  /** Full game-session reset API restoring initial player, abilities, reality, anchors, and puzzles. */
+  /**
+   * Internal harness API for applying player damage in automated tests or dev verification
+   * without introducing a permanent public debug keybind.
+   */
+  applyPlayerDamage(amount: number, sourceId = 'environment'): void {
+    this.combatSystem?.damagePlayer(amount, sourceId);
+  }
+
+  /** Full game-session reset API restoring initial player, health, combat, abilities, reality, anchors, and puzzles. */
   resetSession(): void {
     if (!this.layout || !this.playerController) return;
     this.clearStatusTimer();
     this.dom.dashFx.classList.remove('is-active');
+    this.dom.damageFx.classList.remove('is-hit');
     this.sceneManager.setDashFovActive(false);
+    this.combatEffects.reset();
+    this.viewmodel.reset();
     this.anchorInteraction?.clearTarget();
     this.abilityController.resetAll();
+    this.combatSystem?.reset();
     this.anchorManager?.resetAll();
     this.puzzleManager?.resetAll();
     this.realityManager.resetToDefault();
@@ -200,7 +264,9 @@ export class GameEngine {
     this.playerController.resetTo(this.layout.spawnPoint, this.layout.spawnYawRad);
     this.syncCameraPose();
     this.updateRealityHud('RENDERED');
+    this.updateHealthHud();
     this.updateDashHud();
+    this.updateWeaponHud();
   }
 
   /** Clean up loops, listeners, timers, GPU resources, and Rapier WASM memory. */
@@ -213,6 +279,7 @@ export class GameEngine {
     this.input.setRealityToggleHandler(undefined);
     this.input.setInteractHandler(undefined);
     this.input.setPhaseDashHandler(undefined);
+    this.input.setPrimaryFireHandler(undefined);
     this.input.detach();
 
     for (const unsub of this.unsubscribers) {
@@ -221,17 +288,68 @@ export class GameEngine {
     this.unsubscribers.length = 0;
 
     this.dom.startButton.removeEventListener('click', this.handleStartClick);
+    this.dom.restartButton.removeEventListener('click', this.handleRestartClick);
     this.dom.sensitivitySlider.removeEventListener('input', this.handleSensitivityInput);
 
+    this.combatSystem?.dispose();
     this.puzzleManager?.dispose();
     this.physics.dispose();
+    this.combatEffects.dispose();
+    this.viewmodel.dispose();
     this.sceneManager.dispose();
     this.renderSystem.dispose();
     this.eventBus.clear();
   }
 
+  private registerCombatCalibrationTargets(): void {
+    if (!this.combatSystem) return;
+    const visualHandles = this.sceneManager.getCombatTargetVisualHandles();
+
+    for (const def of COMBAT_CALIBRATION_TARGET_DEFS) {
+      const bodyHandle = this.physics.addCombatCollider(def.position, def.size);
+      const wpHandle = def.weakPoint
+        ? this.physics.addCombatCollider(
+            {
+              x: def.position.x + def.weakPoint.localOffset.x,
+              y: def.position.y + def.weakPoint.localOffset.y,
+              z: def.position.z + def.weakPoint.localOffset.z,
+            },
+            def.weakPoint.size,
+          )
+        : null;
+
+      const visual = visualHandles.get(def.id);
+      const target = new TrainingTarget(def, {
+        onSetCollidersEnabled: (enabled) => {
+          this.physics.setColliderEnabledByHandle(bodyHandle, enabled);
+          if (wpHandle !== null) {
+            this.physics.setColliderEnabledByHandle(wpHandle, enabled);
+          }
+        },
+        onSetShieldVisual: (active) => {
+          visual?.setShieldActive(active);
+        },
+        onSetDestroyedVisual: (destroyed) => {
+          visual?.setDestroyed(destroyed);
+        },
+        onDamageFlash: (result) => {
+          if (result.outcome === 'NORMAL_HIT' || result.outcome === 'WEAK_POINT_HIT') {
+            visual?.flashHit();
+          }
+        },
+      });
+
+      this.combatSystem.registerTarget(target, true);
+      this.combatSystem.bindCollider(bodyHandle, target.id, false);
+      if (wpHandle !== null) {
+        this.combatSystem.bindCollider(wpHandle, target.id, true);
+      }
+    }
+  }
+
   private bindEvents(): void {
     this.dom.startButton.addEventListener('click', this.handleStartClick);
+    this.dom.restartButton.addEventListener('click', this.handleRestartClick);
     this.dom.sensitivitySlider.addEventListener('input', this.handleSensitivityInput);
 
     this.unsubscribers.push(
@@ -240,7 +358,11 @@ export class GameEngine {
       }),
       this.eventBus.on('input:pointerlock', ({ locked }) => {
         if (locked) {
-          if (this.stateMachine.state === 'READY' || this.stateMachine.state === 'PAUSED') {
+          if (
+            this.stateMachine.state === 'READY' ||
+            this.stateMachine.state === 'PAUSED' ||
+            this.stateMachine.state === 'DEFEATED'
+          ) {
             this.loop.resetClock();
             this.stateMachine.transition('PLAYING');
           }
@@ -274,6 +396,73 @@ export class GameEngine {
       this.eventBus.on('dash:ready', () => {
         this.updateDashHud();
       }),
+      this.eventBus.on('combat:pulseFired', ({ origin, impactPoint }) => {
+        this.viewmodel.triggerPulseRecoil();
+        const pose = this.playerController?.getCameraPose();
+        this.combatEffects.spawnPulseTrace(
+          origin,
+          pose?.yaw ?? 0,
+          pose?.pitch ?? 0,
+          impactPoint,
+        );
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('combat:miss', ({ impactPoint, hitGeometry }) => {
+        if (hitGeometry) {
+          this.combatEffects.spawnImpact(impactPoint, 'MISS');
+        }
+      }),
+      this.eventBus.on('combat:damageApplied', (result) => {
+        this.combatEffects.spawnImpact(result.impactPoint, result.outcome);
+        if (result.outcome === 'WEAK_POINT_HIT') {
+          this.showStatusBanner('WEAK POINT EXPOSED // CRITICAL HIT');
+        } else if (!result.targetDestroyed) {
+          this.showStatusBanner('TARGET HIT');
+        }
+      }),
+      this.eventBus.on('combat:damageBlocked', (result) => {
+        this.combatEffects.spawnImpact(result.impactPoint, result.outcome);
+        if (result.outcome === 'SHIELD_BLOCKED') {
+          this.showStatusBanner('SHIELD ACTIVE');
+        } else if (result.outcome === 'REALITY_BLOCKED') {
+          this.showStatusBanner('REALITY MISMATCH');
+        }
+      }),
+      this.eventBus.on('combat:shieldDisabled', () => {
+        this.showStatusBanner('SHIELD DEACTIVATED');
+      }),
+      this.eventBus.on('combat:targetDestroyed', ({ position }) => {
+        this.combatEffects.spawnTargetFragmentation(position);
+        this.showStatusBanner('TARGET NEUTRALIZED');
+      }),
+      this.eventBus.on('combat:calibrationProgress', ({ destroyed, total, completed }) => {
+        if (completed) {
+          this.dom.hudCombat.textContent = 'COMBAT SECTOR 01 // COMPLETED';
+          this.dom.hudCombat.classList.add('is-completed');
+        } else {
+          this.dom.hudCombat.textContent = `COMBAT SECTOR 01 // ${destroyed}/${total} TARGETS`;
+          this.dom.hudCombat.classList.remove('is-completed');
+        }
+      }),
+      this.eventBus.on('combat:calibrationCompleted', () => {
+        this.showStatusBanner('COMBAT CALIBRATION SECTOR 01 // COMPLETED');
+      }),
+      this.eventBus.on('health:changed', () => {
+        this.updateHealthHud();
+      }),
+      this.eventBus.on('combat:playerDamaged', ({ blockedByImmunity }) => {
+        if (blockedByImmunity) return;
+        const fx = this.dom.damageFx;
+        fx.classList.remove('is-hit');
+        void fx.offsetWidth;
+        fx.classList.add('is-hit');
+      }),
+      this.eventBus.on('combat:playerDefeated', () => {
+        if (this.stateMachine.canTransition('DEFEATED')) {
+          this.stateMachine.transition('DEFEATED');
+        }
+        this.input.exitPointerLock();
+      }),
       this.eventBus.on('anchor:targeted', (target) => {
         if (!target || !this.stateMachine.isPlaying()) {
           this.dom.hudPrompt.classList.add('hidden');
@@ -291,7 +480,7 @@ export class GameEngine {
           this.showStatusBanner('ANCHOR ACTIVATED // STRUCTURE MATERIALIZED');
         } else if (actionType === 'UNLOCK') {
           this.showStatusBanner('ANCHOR ACTIVATED // PATHWAY UNLOCKED');
-        } else {
+        } else if (actionType === 'TRANSLATE') {
           this.showStatusBanner('ANCHOR ACTIVATED // STRUCTURE REPOSITIONED');
         }
       }),
@@ -323,6 +512,7 @@ export class GameEngine {
     const axes = this.input.getMovementAxes();
     const sprinting = this.input.isSprinting();
     this.playerController.step(fixedDt, axes, sprinting);
+    this.energyPulse.update(fixedDt);
     this.anchorManager?.update(fixedDt);
     this.puzzleManager?.checkPlayerPosition(this.playerController.bodyPosition);
     this.anchorInteraction?.update(
@@ -331,19 +521,45 @@ export class GameEngine {
       true,
     );
     this.updateDashHud();
+    this.updateWeaponHud();
   }
 
   private handleRender(frameDelta: number): void {
-    if (this.playerController && this.stateMachine.isPlaying()) {
+    const isPlaying = this.stateMachine.isPlaying();
+    if (this.playerController && isPlaying) {
       const lookDelta = this.input.consumeLookDelta();
       if (lookDelta.x !== 0 || lookDelta.y !== 0) {
         this.playerController.applyLookDelta(lookDelta);
       }
       this.syncCameraPose();
       this.sceneManager.update(frameDelta);
+      this.combatEffects.update(frameDelta);
+
+      const vel = this.playerController.currentVelocity;
+      const moving = Math.hypot(vel.x, vel.z) > 0.35;
+      this.viewmodel.update(frameDelta, {
+        isMoving: moving,
+        isSprinting: this.playerController.isSprinting,
+        isDashing: this.playerController.isDashing,
+        realityMode: this.realityManager.mode,
+        visible: true,
+      });
+    } else {
+      this.viewmodel.update(0, {
+        isMoving: false,
+        isSprinting: false,
+        isDashing: false,
+        realityMode: this.realityManager.mode,
+        visible: isPlaying,
+      });
     }
 
-    this.renderSystem.render(this.sceneManager.scene, this.sceneManager.camera);
+    this.renderSystem.render(
+      this.sceneManager.scene,
+      this.sceneManager.camera,
+      isPlaying ? this.viewmodel.scene : undefined,
+      isPlaying ? this.viewmodel.camera : undefined,
+    );
   }
 
   private syncCameraPose(): void {
@@ -359,6 +575,19 @@ export class GameEngine {
     this.dom.hudReality.classList.toggle('is-diagnostic', isDiagnostic);
     this.dom.hudReality.classList.toggle('is-rendered', !isDiagnostic);
     this.dom.hudReticle.classList.toggle('is-diagnostic', isDiagnostic);
+  }
+
+  private updateHealthHud(): void {
+    const hp = this.combatSystem?.playerHealth;
+    if (!hp) return;
+    const current = Math.ceil(hp.currentHealth);
+    const pct = Math.max(0, Math.min(100, hp.normalizedHealth * 100));
+    const isLow = current <= 30;
+
+    this.dom.hudHealthValue.textContent = `${current} / ${hp.maxHealth} HP`;
+    this.dom.hudHealthBar.style.width = `${pct.toFixed(1)}%`;
+    this.dom.hudHealthBar.classList.toggle('is-low', isLow);
+    this.dom.hudHealthBar.parentElement?.parentElement?.classList.toggle('is-low', isLow);
   }
 
   private updateDashHud(): void {
@@ -379,6 +608,26 @@ export class GameEngine {
       barEl.style.width = '100%';
     } else {
       stateEl.textContent = `COOLDOWN ${snap.remainingCooldown.toFixed(1)}s`;
+      stateEl.classList.add('is-cooldown');
+      barEl.classList.add('is-cooldown');
+      barEl.style.width = `${(snap.cooldownProgress * 100).toFixed(1)}%`;
+    }
+  }
+
+  private updateWeaponHud(): void {
+    const snap = this.energyPulse.getSnapshot();
+    const stateEl = this.dom.hudWeaponState;
+    const barEl = this.dom.hudWeaponBar;
+
+    stateEl.classList.remove('is-ready', 'is-cooldown');
+    barEl.classList.remove('is-cooldown');
+
+    if (snap.state === 'READY') {
+      stateEl.textContent = 'ENERGY PULSE READY';
+      stateEl.classList.add('is-ready');
+      barEl.style.width = '100%';
+    } else {
+      stateEl.textContent = 'RECHARGING';
       stateEl.classList.add('is-cooldown');
       barEl.classList.add('is-cooldown');
       barEl.style.width = `${(snap.cooldownProgress * 100).toFixed(1)}%`;
@@ -413,6 +662,7 @@ export class GameEngine {
     switch (state) {
       case 'READY':
         this.dom.hud.classList.add('hidden');
+        this.dom.defeatOverlay.classList.add('hidden');
         this.dom.overlay.classList.remove('hidden');
         this.dom.overlayTitle.textContent = 'AXON: THE LAST ITERATION';
         this.dom.overlaySubtitle.textContent = 'Every escape has happened before.';
@@ -420,9 +670,12 @@ export class GameEngine {
         break;
       case 'PLAYING':
         this.dom.overlay.classList.add('hidden');
+        this.dom.defeatOverlay.classList.add('hidden');
         this.dom.hud.classList.remove('hidden');
         this.dom.hudStatus.textContent = this.playerController?.isGrounded ? 'GROUNDED' : 'AIRBORNE';
+        this.updateHealthHud();
         this.updateDashHud();
+        this.updateWeaponHud();
         break;
       case 'PAUSED':
         this.clearStatusTimer();
@@ -432,14 +685,28 @@ export class GameEngine {
         this.dom.hudPrompt.classList.add('hidden');
         this.dom.hudWarning.classList.add('hidden');
         this.dom.hud.classList.add('hidden');
+        this.dom.defeatOverlay.classList.add('hidden');
         this.dom.overlay.classList.remove('hidden');
         this.dom.overlayTitle.textContent = 'SIMULATION PAUSED';
         this.dom.overlaySubtitle.textContent = 'Pointer lock released. Resume when ready.';
         this.dom.startButton.textContent = 'RESUME SIMULATION';
         break;
+      case 'DEFEATED':
+        this.clearStatusTimer();
+        this.dom.dashFx.classList.remove('is-active');
+        this.sceneManager.setDashFovActive(false);
+        this.anchorInteraction?.clearTarget();
+        this.input.clearState();
+        this.dom.hudPrompt.classList.add('hidden');
+        this.dom.hudWarning.classList.add('hidden');
+        this.dom.hud.classList.add('hidden');
+        this.dom.overlay.classList.add('hidden');
+        this.dom.defeatOverlay.classList.remove('hidden');
+        break;
       case 'BOOT':
       case 'ERROR':
         this.dom.hud.classList.add('hidden');
+        this.dom.defeatOverlay.classList.add('hidden');
         this.dom.overlay.classList.remove('hidden');
         break;
     }
@@ -448,6 +715,13 @@ export class GameEngine {
   private readonly handleStartClick = (): void => {
     if (this.stateMachine.state !== 'READY' && this.stateMachine.state !== 'PAUSED') return;
     this.dom.startButton.blur();
+    this.input.requestPointerLock();
+  };
+
+  private readonly handleRestartClick = (): void => {
+    if (this.stateMachine.state !== 'DEFEATED') return;
+    this.dom.restartButton.blur();
+    this.resetSession();
     this.input.requestPointerLock();
   };
 
