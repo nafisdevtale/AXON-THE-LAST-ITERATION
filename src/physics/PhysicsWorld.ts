@@ -1,5 +1,37 @@
 import RAPIER from '@dimforge/rapier3d-compat';
+import type { RealityCollisionMode, RealityMode } from '../reality/RealityTypes';
 import type { GreyboxLabLayout, LabBoxDefinition, Vec3Tuple } from '../world/GreyboxLabLayout';
+
+const GROUP_PLAYER = 0x0001;
+const GROUP_ALWAYS = 0x0002;
+const GROUP_RENDERED_ONLY = 0x0004;
+const GROUP_DIAGNOSTIC_ONLY = 0x0008;
+const GROUP_INACTIVE_ANCHOR = 0x0010;
+
+const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 };
+
+function packCollisionGroups(membership: number, filter: number): number {
+  return ((membership & 0xffff) << 16) | (filter & 0xffff);
+}
+
+function getRealityFilterMask(mode: RealityMode): number {
+  return mode === 'RENDERED'
+    ? GROUP_ALWAYS | GROUP_RENDERED_ONLY
+    : GROUP_ALWAYS | GROUP_DIAGNOSTIC_ONLY;
+}
+
+function getColliderMembership(mode: RealityCollisionMode, activated: boolean): number {
+  switch (mode) {
+    case 'ALWAYS':
+      return GROUP_ALWAYS;
+    case 'RENDERED_ONLY':
+      return GROUP_RENDERED_ONLY;
+    case 'DIAGNOSTIC_ONLY':
+      return GROUP_DIAGNOSTIC_ONLY;
+    case 'ANCHOR_ACTIVATED':
+      return activated ? GROUP_ALWAYS : GROUP_INACTIVE_ANCHOR;
+  }
+}
 
 export interface PhysicsPlayerConfig {
   readonly capsuleRadius: number;
@@ -38,10 +70,16 @@ export interface CharacterPhysicsDriver {
   readonly config: PhysicsPlayerConfig;
 }
 
+interface TrackedRealityCollider {
+  readonly collider: RAPIER.Collider;
+  readonly mode: RealityCollisionMode;
+  activated: boolean;
+}
+
 /**
  * Isolated Rapier 3D physics subsystem owning world initialization,
- * static environment colliders, and the player's KinematicCharacterController.
- * Intentionally decoupled from Three.js rendering.
+ * static environment colliders, reality-masked collision queries, and the player's
+ * KinematicCharacterController. Intentionally decoupled from Three.js rendering.
  */
 export class PhysicsWorld implements CharacterPhysicsDriver {
   readonly config: PhysicsPlayerConfig;
@@ -50,6 +88,10 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
   private characterController: RAPIER.KinematicCharacterController | null = null;
   private playerBody: RAPIER.RigidBody | null = null;
   private playerCollider: RAPIER.Collider | null = null;
+  private playerQueryShape: RAPIER.Capsule | null = null;
+  private readonly realityColliders = new Map<string, TrackedRealityCollider>();
+
+  private activeReality: RealityMode = 'RENDERED';
   private initialized = false;
   private disposed = false;
 
@@ -59,6 +101,10 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
 
   get isInitialized(): boolean {
     return this.initialized && !this.disposed;
+  }
+
+  get currentReality(): RealityMode {
+    return this.activeReality;
   }
 
   /** Asynchronously initialize Rapier WASM and instantiate the physics world + player body. */
@@ -90,45 +136,126 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     );
     const playerBody = world.createRigidBody(bodyDesc);
 
+    const initialGroups = packCollisionGroups(
+      GROUP_PLAYER,
+      getRealityFilterMask(this.activeReality),
+    );
     const colliderDesc = RAPIER.ColliderDesc.capsule(
       this.config.capsuleHalfHeight,
       this.config.capsuleRadius,
-    );
+    ).setCollisionGroups(initialGroups);
     const playerCollider = world.createCollider(colliderDesc, playerBody);
 
     this.world = world;
     this.characterController = controller;
     this.playerBody = playerBody;
     this.playerCollider = playerCollider;
+    this.playerQueryShape = new RAPIER.Capsule(
+      this.config.capsuleHalfHeight,
+      this.config.capsuleRadius,
+    );
     this.initialized = true;
   }
 
-  /** Build static colliders for every box/ramp in a greybox layout. */
+  /** Build static colliders for structural geometry and reality-aware demo elements. */
   addStaticLayout(layout: GreyboxLabLayout): void {
     for (const box of layout.boxes) {
-      this.addStaticBox(box);
+      this.addStaticBox(box, 'ALWAYS', true);
     }
+    for (const realityBox of layout.realityBoxes) {
+      this.addStaticBox(
+        realityBox,
+        realityBox.collisionMode,
+        realityBox.activated ?? false,
+      );
+    }
+    // Commit new static colliders into Rapier's BVH immediately for intersection queries.
+    this.requireWorld().step();
   }
 
-  /** Add a single static cuboid collider (supports arbitrary orientation for ramps). */
-  addStaticBox(box: LabBoxDefinition): RAPIER.Collider {
+  /** Add a single static cuboid collider with optional reality-dependent collision masking. */
+  addStaticBox(
+    box: LabBoxDefinition,
+    collisionMode: RealityCollisionMode = 'ALWAYS',
+    activated = true,
+  ): RAPIER.Collider {
     const world = this.requireWorld();
+    const membership = getColliderMembership(collisionMode, activated);
     const colliderDesc = RAPIER.ColliderDesc.cuboid(
       box.size.x * 0.5,
       box.size.y * 0.5,
       box.size.z * 0.5,
-    ).setTranslation(box.center.x, box.center.y, box.center.z);
+    )
+      .setTranslation(box.center.x, box.center.y, box.center.z)
+      .setCollisionGroups(packCollisionGroups(membership, GROUP_PLAYER));
 
     if (box.rotation) {
       colliderDesc.setRotation(box.rotation);
     }
 
-    return world.createCollider(colliderDesc);
+    const collider = world.createCollider(colliderDesc);
+    this.realityColliders.set(box.id, {
+      collider,
+      mode: collisionMode,
+      activated,
+    });
+    return collider;
+  }
+
+  /**
+   * Check via Rapier's native intersection query whether switching to `targetMode`
+   * would embed the player character inside newly enabled solid geometry.
+   */
+  wouldEmbedInReality(targetMode: RealityMode): boolean {
+    const world = this.requireWorld();
+    const playerBody = this.requirePlayerBody();
+    const playerCollider = this.requirePlayerCollider();
+    const shape = this.playerQueryShape;
+    if (!shape) {
+      throw new Error('Player query shape unavailable');
+    }
+
+    const pos = playerBody.translation();
+    // Query only the newly enabled reality-specific colliders (ALWAYS colliders are solid in both modes).
+    const realitySpecificMask =
+      targetMode === 'RENDERED' ? GROUP_RENDERED_ONLY : GROUP_DIAGNOSTIC_ONLY;
+    const targetGroups = packCollisionGroups(GROUP_PLAYER, realitySpecificMask);
+    const hit = world.intersectionWithShape(
+      { x: pos.x, y: pos.y, z: pos.z },
+      IDENTITY_ROTATION,
+      shape,
+      undefined,
+      targetGroups,
+      playerCollider,
+    );
+
+    return hit !== null;
+  }
+
+  /** Update active reality collision filter mask on the player collider. */
+  setActiveReality(mode: RealityMode): void {
+    this.activeReality = mode;
+    const playerCollider = this.requirePlayerCollider();
+    playerCollider.setCollisionGroups(
+      packCollisionGroups(GROUP_PLAYER, getRealityFilterMask(mode)),
+    );
+  }
+
+  /**
+   * Future Geometry Anchor hook: toggle solidification of an `ANCHOR_ACTIVATED` collider.
+   * Hidden platforms remain non-solid until `activated` is set to `true`.
+   */
+  setAnchorColliderActivated(colliderId: string, activated: boolean): void {
+    const tracked = this.realityColliders.get(colliderId);
+    if (!tracked || tracked.mode !== 'ANCHOR_ACTIVATED') return;
+    tracked.activated = activated;
+    const membership = getColliderMembership(tracked.mode, activated);
+    tracked.collider.setCollisionGroups(packCollisionGroups(membership, GROUP_PLAYER));
   }
 
   /**
    * Compute collision-resolved player movement using Rapier's KinematicCharacterController
-   * and advance the physics world for the current fixed step.
+   * filtered by the active reality collision mask, then advance the physics world.
    */
   movePlayer(desiredTranslation: Vec3Tuple): CharacterMoveResult {
     const world = this.requireWorld();
@@ -136,7 +263,16 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     const playerBody = this.requirePlayerBody();
     const playerCollider = this.requirePlayerCollider();
 
-    controller.computeColliderMovement(playerCollider, desiredTranslation);
+    const activeGroups = packCollisionGroups(
+      GROUP_PLAYER,
+      getRealityFilterMask(this.activeReality),
+    );
+    controller.computeColliderMovement(
+      playerCollider,
+      desiredTranslation,
+      undefined,
+      activeGroups,
+    );
     const corrected = controller.computedMovement();
     const grounded = controller.computedGrounded();
 
@@ -176,6 +312,9 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+
+    this.realityColliders.clear();
+    this.playerQueryShape = null;
 
     if (this.world && this.characterController) {
       this.world.removeCharacterController(this.characterController);
