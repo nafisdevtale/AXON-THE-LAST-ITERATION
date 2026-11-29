@@ -484,13 +484,18 @@ export class WeaponController {
     const pitchOffsetRad =
       spreadRad > 0 ? Math.cos(this.shotSequence * 1.61803) * spreadRad * 0.65 : 0;
 
+    // Dual-reality combat balance:
+    // - Rendered Mode rewards solid kinetic ballistic impact (+15% hull stability bonus).
+    // - Diagnostic Mode reveals and unlocks high-multiplier weak points (1.75x–2.0x) and shield conduits.
+    const realityKineticBonus = currentReality === 'RENDERED' ? 1.15 : 1.0;
+
     const status = this.combatSystem.fireWeaponShot(
       camera,
       currentReality,
       { isPlaying: gate.isPlaying, isPointerLocked: gate.isPointerLocked },
       {
         weaponId: activeId,
-        baseDamage: profile.baseDamage,
+        baseDamage: Math.round(profile.baseDamage * realityKineticBonus),
         weakPointMultiplier: profile.weakPointMultiplier,
         maxRange: profile.maxRange,
         spreadRad,
