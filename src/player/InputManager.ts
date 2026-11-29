@@ -21,7 +21,9 @@ export class InputManager {
   private readonly keysDown = new Set<string>();
   private realityToggleHandler: (() => void) | undefined;
   private interactHandler: (() => void) | undefined;
+  private jumpHandler: (() => void) | undefined;
   private phaseDashHandler: (() => void) | undefined;
+  private healHandler: (() => void) | undefined;
   private primaryFireHandler: (() => void) | undefined;
   private lookDeltaX = 0;
   private lookDeltaY = 0;
@@ -64,9 +66,19 @@ export class InputManager {
     this.interactHandler = handler;
   }
 
-  /** Register a discrete callback invoked on non-repeating Space key presses. */
+  /** Register a discrete callback invoked on non-repeating Space key presses (Jump). */
+  setJumpHandler(handler: (() => void) | undefined): void {
+    this.jumpHandler = handler;
+  }
+
+  /** Register a discrete callback invoked on non-repeating F key presses (Phase Dash). */
   setPhaseDashHandler(handler: (() => void) | undefined): void {
     this.phaseDashHandler = handler;
+  }
+
+  /** Register a discrete callback invoked on non-repeating H key presses (Vitality Recovery). */
+  setHealHandler(handler: (() => void) | undefined): void {
+    this.healHandler = handler;
   }
 
   /** Register a discrete callback invoked on Left Mouse primary fire while pointer-locked. */
@@ -167,7 +179,11 @@ export class InputManager {
     } else if (event.code === 'KeyE' && !event.repeat) {
       this.interactHandler?.();
     } else if (event.code === 'Space' && !event.repeat) {
+      this.jumpHandler?.();
+    } else if (event.code === 'KeyF' && !event.repeat) {
       this.phaseDashHandler?.();
+    } else if (event.code === 'KeyH' && !event.repeat) {
+      this.healHandler?.();
     }
   };
 

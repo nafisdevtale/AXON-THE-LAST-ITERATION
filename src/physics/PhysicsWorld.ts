@@ -80,6 +80,7 @@ export interface CharacterMoveResult {
   readonly position: Vec3Tuple;
   readonly correctedDelta: Vec3Tuple;
   readonly grounded: boolean;
+  readonly hitCeiling?: boolean;
 }
 
 export interface CharacterPhysicsDriver {
@@ -728,12 +729,27 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
   /**
    * Compute collision-resolved player movement using Rapier's KinematicCharacterController
    * filtered by the active reality collision mask, then advance the physics world.
+   * Dynamically disables ground snapping and autostep during jump ascent so jumps launch
+   * cleanly and cannot autostep-vault over high puzzle ledges.
    */
   movePlayer(desiredTranslation: Vec3Tuple): CharacterMoveResult {
     const world = this.requireWorld();
     const controller = this.requireController();
     const playerBody = this.requirePlayerBody();
     const playerCollider = this.requirePlayerCollider();
+
+    const isAscending = desiredTranslation.y > 0.0001;
+    if (isAscending) {
+      controller.disableSnapToGround();
+      controller.disableAutostep();
+    } else {
+      controller.enableSnapToGround(this.config.snapToGroundDistance);
+      controller.enableAutostep(
+        this.config.autostepMaxHeight,
+        this.config.autostepMinWidth,
+        false,
+      );
+    }
 
     const activeGroups = packCollisionGroups(
       GROUP_PLAYER,
@@ -746,7 +762,9 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
       activeGroups,
     );
     const corrected = controller.computedMovement();
-    const grounded = controller.computedGrounded();
+    const grounded = !isAscending && controller.computedGrounded();
+    const hitCeiling =
+      isAscending && desiredTranslation.y > 0.001 && corrected.y < desiredTranslation.y * 0.45;
 
     const current = playerBody.translation();
     const nextPos: Vec3Tuple = {
@@ -763,6 +781,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
       position: { x: committed.x, y: committed.y, z: committed.z },
       correctedDelta: { x: corrected.x, y: corrected.y, z: corrected.z },
       grounded,
+      hitCeiling,
     };
   }
 

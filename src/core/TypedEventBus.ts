@@ -63,6 +63,22 @@ export interface EngineEventMap {
   'state:changed': { from: GameState; to: GameState };
   'engine:error': { message: string; error?: unknown };
   'player:grounded': { grounded: boolean };
+  'player:jumped': { takeoffVelocityY: number; coyoteUsed: boolean };
+  'player:landed': { impactSpeed: number; heavy: boolean };
+  'healing:started': { chargesRemaining: number; maxCharges: number; durationSeconds: number };
+  'healing:completed': {
+    restoredHealth: number;
+    chargesRemaining: number;
+    maxCharges: number;
+  };
+  'healing:interrupted': { reason: string; chargesRemaining: number; maxCharges: number };
+  'healing:chargesChanged': { charges: number; maxCharges: number };
+  'healing:stationRefilled': {
+    stationId: string;
+    stationName: string;
+    charges: number;
+    maxCharges: number;
+  };
   'input:pointerlock': { locked: boolean };
   'input:sensitivity': { sensitivity: number };
   'reality:changed': { from: RealityMode; to: RealityMode };
