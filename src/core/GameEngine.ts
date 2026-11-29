@@ -1017,6 +1017,10 @@ export class GameEngine {
     const startSnap = this.regionRegistry?.updatePlayerPosition(CAMPAIGN_INITIAL_SPAWN);
     if (startSnap?.activeRegionId) {
       this.visitedRegions.add(startSnap.activeRegionId);
+      this.sceneManager.applyRegionLightingProfile(startSnap.activeRegionId, 'RENDERED');
+    }
+    if (this.regionRegistry) {
+      this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
     }
     this.defeatedDuringBossId = null;
     this.endingPresentation?.reset();
