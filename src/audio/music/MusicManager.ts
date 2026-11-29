@@ -762,7 +762,7 @@ export class MusicManager {
         this.stateController.setEnemyDetected(enemyId);
       }),
       this.eventBus.on('enemy:stateChanged', ({ enemyId, to }) => {
-        const hostile = to === 'ALERT' || to === 'CHASE' || to === 'ATTACK';
+        const hostile = to === 'DETECT' || to === 'CHASE' || to === 'TELEGRAPH' || to === 'ATTACK';
         this.stateController.setEnemyAlertState(enemyId, hostile);
       }),
       this.eventBus.on('enemy:defeated', ({ enemyId }) => {
@@ -860,8 +860,8 @@ export class MusicManager {
       // Campaign Checkpoint & Full Restart
       this.eventBus.on('campaign:checkpointRestored', () => {
         this.restoreCampaignCheckpoint(
-          this.audio.getCurrentRegion(),
-          this.audio.getCurrentReality(),
+          this.stateController.resolve().regionId,
+          this.audio.mixer.getRealityMode(),
         );
       }),
       this.eventBus.on('campaign:reset', () => {
