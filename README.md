@@ -2,7 +2,7 @@
 
 > *Every escape has happened before.*
 
-**Version:** `v1.0.0-rc.2` (Release Candidate 2 — Gameplay Expansion & Visual Refinement Verified; Pending Manual Desktop Browser Playtest & Public Deployment Approval)
+**Version:** `v1.0.0-rc.4` (Release Candidate 4 — UNRENDER Exclusive Limited-Energy Skill, Safe Forced Return & Anti-Softlock Reality Power Stations Verified; Pending Manual Desktop Browser Playtest & Public Deployment Approval)
 
 A single-player, first-person 3D science-fiction action-puzzle adventure set inside the **AETHERION** research facility, built with **Three.js**, **TypeScript**, **Rapier 3D**, **Vite**, and the **Web Audio API**.
 
@@ -14,13 +14,13 @@ You awaken as **Subject NK-07** inside Containment Wing NK-07 with no memory of 
 ---
 
 ## Key Features
-- **Instant Dual Reality (`Q`):** Switch atomically between bright, grounded **Rendered Mode** (realistic industrial ceramic, concrete, steel, and titanium sector identities) and dark analytical **Diagnostic Mode** to reveal hidden routes, Geometry Anchors, enemy shields, and dimensional weak points.
-- **Geometry Anchors (`E`) & Environmental Puzzles:** Materialize pathways, translate load-bearing monoliths, unlock security barriers, and disable shields with full Rapier 3D collision synchronization.
-- **Physics-Based Jumping (`Space`) & Phase Dash (`F`):** Navigate AETHERION via grounded locomotion (`WASD`), Sprint (`Shift`), calibrated physics jumping (`Space`, `~1.1 m` with coyote time and input buffering), and horizontal **Phase Dash (`F`)** granting brief hazard evasion while preserving puzzle integrity.
+- **Primary Rendered Reality & Exclusive `UNRENDER` (`Q`):** **Rendered Mode** is NK-07's primary simulation environment (physical Control Terminals across all five sectors, Ammo Supply Stations, solid cover, `+15%` kinetic ballistic stability bonus, and physical threats). Press **`Q`** to activate the exclusive **UNRENDER** skill, expending finite suit energy (`100` max; `3.5 / 5.0 / 6.25 per sec` drain on `STORY / STANDARD / HARD`; zero passive regeneration) to enter **Diagnostic Mode** for Geometry Anchors, hidden paths, shield conduits, and `1.75x–2.0x` weak points. Press **`Q`** early to preserve unused energy, or recharge atomically (`2.0 s`) at seven **Rendered-Mode Reality Energy Terminals (`[E]`)** (with automatic `SAFE_RETURN_PENDING` anti-embed protection and active-Guardian anti-softlock safeguards).
+- **Two-Weapon Arsenal & Optical Aiming (`LMB` / `RMB` / `R` / `1` / `2` / `Wheel`):** Start strictly with the semi-automatic **`AETHER P-01`** handgun; defeat **SENTINEL** (Guardian of Access) to unlock the fictional AK-47-inspired full-auto **`AETHER AK-47`** security rifle with a top-mounted optical scope, independent magazine/reserve ammunition, atomic reloading (`R`), and seven Rendered-Mode Munition Supply Crates.
+- **Physics Crouching (`Left Ctrl`), Jumping (`Space`) & Phase Dash (`F`):** Real Rapier 3D crouch height (`1.80 m → 1.14 m`, smooth eye glide `1.60 m → 0.91 m`) with native overhead clearance checks (`canPlayerStand()`), Hold or Toggle Crouch preference, reduced enemy detection range (`-25%`), calibrated physics jumping (`Space`, `~1.1 m`), and horizontal **Phase Dash (`F`)**.
 - **Vitality Recovery (`H`) & Sector Recovery Stations (`E`):** Suit-integrated healing (`3` charges, `1.0 s` interruptible channel, `5.0 s` cooldown; `40 / 35 / 30 HP` across `STORY / STANDARD / HARD`; passive regeneration disabled) refilled at five collision-free AETHERION Recovery Stations across all sectors.
-- **RENDERER Combat (`Left Click`):** Engage three autonomous mechanical enemy archetypes (`FRAGMENT`, `WARDEN`, `GLITCH_STALKER`) and four multi-phase Guardians (`SENTINEL`, `MASON`, `PARADOX`, `AXON` — 13 phases total).
-- **Complete Audio, Voice & Adaptive Soundtrack:** 141 procedural Web Audio SFX, 5 regional ambience profiles, 83 recorded character voice lines (`Kokoro-82M v1.0`, Apache-2.0; NK-07 remains silent), and 40 original procedural adaptive soundtrack stems/stingers. Players need **no** Python, FFmpeg, PyTorch, or external AI services to play.
-- **Accessibility, Graphics & Difficulty:** Four live graphics presets (`LOW`, `MEDIUM`, `HIGH`, `ULTRA`), three difficulty modes (`STORY`, `STANDARD`, `HARD`), spoiler-protected Research Journal, configurable subtitles, high-contrast UI, reduced motion, reduced camera shake, reduced screen flash, and Invert-Y.
+- **Complete Enemy Roster & 4 Multi-Phase Guardians:** Engage three autonomous mechanical enemy archetypes (`FRAGMENT`, `WARDEN`, `GLITCH_STALKER`) and four multi-phase Guardians (`SENTINEL`, `MASON`, `PARADOX`, `AXON` — 13 phases total).
+- **Complete Audio, Voice & Adaptive Soundtrack:** 160 procedural Web Audio SFX, 5 regional ambience profiles, 83 recorded character voice lines (`Kokoro-82M v1.0`, Apache-2.0; NK-07 remains silent), and 40 original procedural adaptive soundtrack stems/stingers. Players need **no** Python, FFmpeg, PyTorch, or external AI services to play.
+- **Accessibility, Graphics & Difficulty:** Four live graphics presets (`LOW`, `MEDIUM`, `HIGH`, `ULTRA`), three difficulty modes (`STORY`, `STANDARD`, `HARD`), spoiler-protected Research Journal, configurable subtitles, high-contrast UI, reduced motion, reduced camera shake, reduced screen flash, Invert-Y, and Hold/Toggle Crouch.
 
 ---
 
@@ -29,13 +29,17 @@ You awaken as **Subject NK-07** inside Containment Wing NK-07 with no memory of 
 |---|---|
 | `W A S D` | Move |
 | `Mouse` | First-person look (Pointer Lock) |
-| `Shift` | Sprint |
-| `Space` | Jump (`~1.1 m`, coyote time + buffer) |
+| `Shift` | Sprint (standing only) |
+| `Left Ctrl` | Crouch / Duck (Hold default; Toggle option in Settings) |
+| `Space` | Jump (`~1.1 m`, coyote time + buffer; stands up if crouched & clear) |
 | `F` | Phase Dash (horizontal evasion + brief immunity) |
 | `H` | Vitality Recovery (heal channel, `3` charges) |
-| `Left Click (LMB)` | Fire Energy Pulse (`RENDERER`) |
-| `Q` | Switch Reality (`Rendered` ↔ `Diagnostic`) |
-| `E` | Interact (Anchors, Recovery Stations, Archives, Guardian Cores, Overload) |
+| `Left Click (LMB)` | Fire Active Weapon (`AETHER P-01` semi-auto / `AETHER AK-47` full-auto) |
+| `Right Click (RMB)` | Aim Down Sights / Optical Scope (Hold) |
+| `R` | Reload Active Weapon |
+| `1` / `2` / `Mouse Wheel` | Select `AETHER P-01` (`1`) / `AETHER AK-47` (`2`, post-SENTINEL) / Cycle Unlocked |
+| `Q` | Activate / Conserve `UNRENDER` (`Rendered` ↔ limited-energy `Diagnostic`) |
+| `E` | Interact (Anchors, Reality Energy Terminals, Physical Terminals, Ammo Crates, Armory, Recovery Stations, Archives, Cores, Overload) |
 | `Esc` | Pause / Close Active Modal / Release Pointer Lock |
 
 ---
@@ -65,11 +69,11 @@ npm run preview
 ## Verification & Packaging Commands
 ```bash
 npm run typecheck               # Strict TypeScript check (0 errors)
-npm test                        # Run all 49 Vitest test files (125 tests)
+npm test                        # Run all 52 Vitest test files (138 tests)
 npm run voice:validate:release  # Validate 83/83 voice MP3s, SHA256 & licenses
 npm run music:validate:release  # Validate 40/40 music MP3s, SHA256 & alignment
 npm run release:validate-dist   # Validate dist/ & update docs/RELEASE_ASSET_MANIFEST.json
-npm run release:package         # Build verified release/axon-the-last-iteration-v1.0.0-rc.2-web.zip
+npm run release:package         # Build verified release/axon-the-last-iteration-v1.0.0-rc.4-web.zip
 ```
 
 ---
