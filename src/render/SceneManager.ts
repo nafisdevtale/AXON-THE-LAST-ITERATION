@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { AnchorVisualDriver } from '../anchors/AnchorActionExecutor';
 import type { RealityMode } from '../reality/RealityTypes';
 import type { GraphicsSettingsSnapshot } from '../ui/UITypes';
-import type { GreyboxLabLayout } from '../world/GreyboxLabLayout';
+import type { GreyboxLabLayout, Vec3Tuple } from '../world/GreyboxLabLayout';
 import type { WorldLayoutBundle } from '../world/WorldLayout';
 import type { WorldRegionId } from '../world/WorldTypes';
 import {
@@ -53,11 +53,14 @@ export class SceneManager {
   private activeRealityMode: RealityMode = 'RENDERED';
   private readonly renderedBg = new THREE.Color(0x222e3a);
   private baseFov = BASE_FOV;
+  private aimFovDelta = 0;
   private fogDensityScale = 1.0;
   private reducedMotion = false;
   private transitionPulseRemaining = 0;
   private dashFovOffset = 0;
   private dashFovActive = false;
+  private shadowAnchorX = 0;
+  private shadowAnchorZ = 0;
   private disposed = false;
 
   constructor(aspect = 16 / 9) {
@@ -270,9 +273,39 @@ export class SceneManager {
     this.dashFovActive = active;
   }
 
-  /** Advance subtle animated facility details and reality/dash FOV effects. */
+  /** Apply smooth optical ADS FOV delta (negative degrees when aiming down sights). */
+  setAimFovDelta(deltaDegrees: number): void {
+    this.aimFovDelta = Math.max(-35, Math.min(0, deltaDegrees));
+  }
+
+  /**
+   * Anchor the directional shadow frustum to a texel-snapped world grid around NK-07
+   * so dynamic directional shadows render cleanly across all five campaign sectors
+   * (z in [-181, +42]) without shadow swimming.
+   */
+  updateShadowAnchor(worldPos: Vec3Tuple): void {
+    if (this.disposed) return;
+    const snapX = Math.round(worldPos.x * 0.5) * 2;
+    const snapZ = Math.round(worldPos.z * 0.5) * 2;
+    if (snapX === this.shadowAnchorX && snapZ === this.shadowAnchorZ) {
+      return;
+    }
+    this.shadowAnchorX = snapX;
+    this.shadowAnchorZ = snapZ;
+    this.dirLight.target.position.set(snapX, 0, snapZ);
+    this.dirLight.position.set(snapX + 12, 22, snapZ + 14);
+    this.dirLight.target.updateMatrixWorld();
+  }
+
+  /** Return current directional light shadow anchor coordinates (for diagnostics/tests). */
+  getShadowAnchor(): { readonly x: number; readonly z: number } {
+    return { x: this.shadowAnchorX, z: this.shadowAnchorZ };
+  }
+
+  /** Advance subtle animated facility details and reality/dash/aim FOV effects. */
   update(deltaSeconds: number): void {
     if (this.disposed) return;
+    if (deltaSeconds <= 0) return;
     this.facility?.update(this.reducedMotion ? deltaSeconds * 0.15 : deltaSeconds);
 
     let realityFovOffset = 0;
@@ -289,7 +322,10 @@ export class SceneManager {
       this.dashFovOffset = 0;
     }
 
-    const targetFov = this.baseFov + realityFovOffset + this.dashFovOffset;
+    const targetFov = Math.max(
+      40,
+      this.baseFov + this.aimFovDelta + realityFovOffset + this.dashFovOffset,
+    );
     if (Math.abs(this.camera.fov - targetFov) > 0.005) {
       this.camera.fov = targetFov;
       this.camera.updateProjectionMatrix();
@@ -320,17 +356,20 @@ export class SceneManager {
 
     this.dirLight = new THREE.DirectionalLight(0xf7f9fc, 1.95);
     this.dirLight.position.set(12, 22, 14);
+    this.dirLight.target.position.set(0, 0, 0);
     this.dirLight.castShadow = true;
     this.dirLight.shadow.mapSize.set(2048, 2048);
     this.dirLight.shadow.camera.near = 2;
-    this.dirLight.shadow.camera.far = 70;
-    this.dirLight.shadow.camera.left = -22;
-    this.dirLight.shadow.camera.right = 22;
-    this.dirLight.shadow.camera.top = 22;
-    this.dirLight.shadow.camera.bottom = -22;
+    this.dirLight.shadow.camera.far = 85;
+    this.dirLight.shadow.camera.left = -26;
+    this.dirLight.shadow.camera.right = 26;
+    this.dirLight.shadow.camera.top = 26;
+    this.dirLight.shadow.camera.bottom = -26;
     this.dirLight.shadow.bias = -0.0004;
     this.dirLight.shadow.normalBias = 0.02;
+    this.lightTargets.push(this.dirLight.target);
     this.scene.add(this.dirLight);
+    this.scene.add(this.dirLight.target);
 
     this.spotMain = this.addSpotLight(
       0xf4f8fc,
