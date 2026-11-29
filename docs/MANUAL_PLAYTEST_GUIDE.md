@@ -1,6 +1,6 @@
-# Manual Desktop Playtest Guide — AXON: THE LAST ITERATION (`v1.0.0-rc.2`)
+# Manual Desktop Playtest Guide — AXON: THE LAST ITERATION (`v1.0.0-rc.4`)
 
-Because automated headless CLI verification cannot visually evaluate WebGL lighting quality, subjective audio balance, or live Pointer Lock movement feel, run this checklist in a desktop Chromium, Firefox, or Safari browser before tagging `v1.0.0`.
+Because automated headless CLI verification cannot visually evaluate WebGL lighting quality, weapon viewmodel silhouettes, scope alignment, subjective audio balance, or live Pointer Lock feel, run this checklist in a desktop Chromium, Firefox, or Safari browser before tagging `v1.0.0`.
 
 ## 1. Local Launch
 ```bash
@@ -10,24 +10,27 @@ npm run dev
 npm run preview
 ```
 
-## 2. Part A — Physics Jumping (`Space`) & Revised Controls (`F` Phase Dash)
-- [ ] **Grounded Jump (`Space`)**: Press `Space` on flat ground; confirm smooth `~1.1 m` vertical rise, clean takeoff/landing audio, subtle viewmodel/camera landing compression, and zero repeat jumps while holding `Space`.
-- [ ] **Single Jump & Ceiling Safety**: Verify pressing `Space` mid-air does NOT double-jump, and jumping inside the East Corridor (`y = 4.5 m`) or beneath doorway lintels contacts ceilings cleanly without sticking or clipping.
-- [ ] **Coyote Time & Buffering**: Walk off the Research Lab elevated platform and press `Space` immediately (~80 ms); verify coyote launch works. Press `Space` right before landing; verify buffered takeoff triggers cleanly.
-- [ ] **Phase Dash (`F`) & Chasm Safety**: Press `F` on ground to verify Phase Dash triggers smoothly with immunity frames. Confirm you cannot chain Jump + `F` mid-air to cross the unmaterialized Calibration Sequence 01 `6.0 m` chasm or vault locked Guardian gates.
+## 2. Two-Weapon Combat, Optical Aiming & SENTINEL Unlock (`LMB` / `RMB` / `R` / `1` / `2` / `Wheel`)
+- [ ] **Starting Handgun Only**: On New Game, confirm NK-07 holds only **`AETHER P-01`** (`12 / 60`), `[2]` / Wheel switching does nothing, firing (`LMB`) is strictly semi-auto (1 round per press), and pressing `R` transfers reserve rounds cleanly without duplicating ammo.
+- [ ] **Optical Aim (`RMB`) & HUD Card**: Hold `RMB` on `AETHER P-01` to verify smooth micro-reflex alignment, FOV zoom, reduced sensitivity, and tight reticle focus; release/reload to confirm smooth cancel.
+- [ ] **SENTINEL Reward & Rifle (`AETHER AK-47`)**: Defeat **SENTINEL** using `AETHER P-01`; claim `AETHER AK-47` at the post-encounter Security Armory Display (`[E]`) (or exit/pick up `sentinel-core` to verify fallback auto-grant), confirm weapon acquisition banner + SFX + switch prompt.
+- [ ] **Rifle Auto-Fire, Optical Scope & Switching**: Press `2` or scroll Mouse Wheel to equip `AETHER AK-47` (styled with composite/wood-tone stock/handguard, curved mag, top optical scope). Hold `LMB` for full-auto fire, hold `RMB` to look cleanly through `#hud-scope-overlay`, press `1`/`2`/Wheel mid-reload to confirm clean reload cancellation.
+- [ ] **Ammo Supply Stations (`[E]`)**: Visit Rendered-Mode Ammo Crates across Awakening, Research, Structural, Dimensional, and Central Core; verify `[E]` resupplies both handgun and unlocked rifle reserves in Rendered Mode and prompts switching to Rendered Mode if approached in Diagnostic Mode.
+- [ ] **Checkpoints & New Game**: Die/reload a pre-SENTINEL checkpoint (`P-01` only) vs. a Chapter 02–04 checkpoint (`P-01` + `AK-47` preserved + minimum ammo floor); start New Game and confirm `AK-47` locks again.
 
-## 3. Part B — Vitality Recovery (`H`) & AETHERION Recovery Stations (`E`)
-- [ ] **Recovery Channel (`H`)**: Take enemy damage, press `H`, observe `1.0 s` channel bar + viewmodel stabilization tuck + clinical audio, confirm `+35 HP` (`STANDARD`) atomic heal, `3 → 2` charge decrement, and `5.0 s` cooldown.
-- [ ] **Interruption & Restrictions**: Take damage or press `F` (Phase Dash) mid-channel; verify channel interrupts with `0 HP` gained and preserves the unconsumed charge. Confirm `H` is rejected at `100 HP`, during cooldown, while paused, and at `0` charges.
-- [ ] **Recovery Stations (`E`)**: Visit the Recovery Stations in Awakening exit, Research lab, Structural foundry vestibule, Dimensional wing vestibule, and Core Atrium; verify clean `[E]` refill to `3 / 3` outside boss fights and confirm lockout during active boss encounters.
+## 3. Physics Crouching (`Left Ctrl`), Jumping (`Space`) & Phase Dash (`F`)
+- [ ] **Crouching & Clearance (`Left Ctrl`)**: Hold `Left Ctrl` to verify smooth eye drop (`1.60 m → 0.91 m`), feet stay on floor, sprint locks out, and capsule glides cleanly under the Dimensional Sector `1.45 m` **`dimensional-crouch-baffle`** to reach **`term-ch03-phase-stabilizer`**. Release `Left Ctrl` while under the baffle and confirm `LOW CLEARANCE // REMAIN CROUCHED` prevents clipping; stand automatically once clear.
+- [ ] **Toggle Crouch Option**: Enable `Toggle Crouch (Left Ctrl)` in `SETTINGS → CONTROLS`, confirm reload persistence and single-tap toggle behavior.
+- [ ] **Grounded Jump (`Space`) & Phase Dash (`F`)**: Verify `~1.1 m` single jump, coyote/buffer behavior, ceiling collision safety, and that Jump + `F` cannot cross mandatory `6.0 m`/`7.0 m` puzzle chasms or locked gates.
 
-## 4. Parts C–F — Bright Realistic Industrial Sci-Fi Visuals & Animations
-- [ ] **Lighting & Brightness**: Confirm Rendered Mode across Awakening, Research, Structural Foundry, Dimensional Wing, and Central Core is clearly readable, well-lit, and no longer dark or neon-heavy.
-- [ ] **Sector Identities**: Verify distinct material palettes — bright white ceramic in Awakening/Core, light laboratory composite in Research, warm poured concrete & cast steel in Structural Foundry, titanium-slate with restrained violet focus in Dimensional Wing.
-- [ ] **Dual Reality Contrast (`Q`)**: Toggle `Q` and verify dramatic shift from bright realistic industrial surfaces to dark analytical Diagnostic Mode with crisp cyan outlines, zone perimeters, and amber anchors.
-- [ ] **Clutter Removal**: Confirm zero floating spinning neon rings overhead, zero wall-wide glowing blue neon belts, crisp compact Energy Pulse impacts, and toned-down screen flashes.
-- [ ] **Viewmodel, Enemy & Boss Articulation**: Inspect grounded ceramic/steel RENDERER viewmodel, smooth `GLITCH_STALKER` wing spread (no rapid erratic jitter), `WARDEN` heavy shoulder brace, and dignified `SENTINEL` / `MASON` / `PARADOX` / `AXON` mechanical animation.
+## 4. `UNRENDER` Power-Up (`Q` / `[E]` Energy Terminals) & Visual Stabilization Audit
+- [ ] **`UNRENDER` Energy Drain & Manual Conservation (`[Q]`)**: Start in **Rendered Mode** with `100%` energy. Press `Q` to enter Diagnostic Mode; verify the `#hud-unrender-card` meter drains smoothly (~`5.0%/s` on `STANDARD`, `3.5%/s` `STORY`, `6.25%/s` `HARD`), pauses cleanly when opening `ESC`, and preserves unused charge without passive regeneration when toggling back with `Q`.
+- [ ] **Low/Critical Warnings & `SAFE_RETURN_PENDING`**: Drain below `25%` (`LOW ENERGY`) and `10%` (`CRITICAL`) to confirm audio/HUD cues fire cleanly once; run energy to `0%` in open space (auto-returns to Rendered Mode -> `UNRENDER DEPLETED`) and inside a `RENDERED_ONLY` cover block (verify `SAFE RETURN PENDING // MOVE CLEAR`, blocked Diagnostic anchors, and instant automatic return on stepping clear).
+- [ ] **`REALITY ENERGY TERMINAL` Recharge (`[E]`)**: Visit Rendered-Mode energy terminals across all five sectors; confirm `[E]` initiates a `2.0 s` channel restoring `100%` atomically, walking away/pausing/dashing cancels cleanly without granting partial energy, and active Guardians lock terminals while bounded phase/emergency capacitors prevent softlocks.
+- [ ] **Rendered-Mode Physical Terminals (`[E]`)**: Test all 5 Physical Control Terminals across Awakening, Research, Structural, Dimensional, and Central Core in Rendered Mode (`Q`) and verify explicit switch prompts in Diagnostic Mode.
+- [ ] **Visual Defect Regression Check**: Confirm dynamic directional shadows follow NK-07 cleanly across Structural, Dimensional, and Central Core (`DEF-V01`), combat calibration floor outline appears strictly in Diagnostic Mode (`DEF-V02`), unlocked gates & disabled shields stay invisible across repeated `Q` toggles (`DEF-V03`), floor seams/signage show zero Z-fighting (`DEF-V04`), paused visuals freeze cleanly (`DEF-V05`/`V06`), and zero near-plane weapon/scope clipping (`DEF-V07`).
 
-## 5. UI, Accessibility & Full Campaign Loop
-- [ ] **Settings & Accessibility**: Verify `LOW` / `MEDIUM` / `HIGH` / `ULTRA` presets, Reduced Motion & Reduced Camera Shake (disables landing dip), Reduced Screen Flash, High Contrast, Subtitle controls, and Invert Y persist across reloads.
-- [ ] **Campaign & Checkpoints**: Play Prologue → Chapters 01–04 (`SENTINEL`, `MASON`, `PARADOX`, `AXON`) → Core Sync → Core Overload → Ending Beats → Credits → Restart Simulation; verify checkpoint recovery restores full HP and `>= 2` (or `3/3` boss) Recovery charges.
+## 5. Vitality Recovery (`H` / `E`), Audio, Accessibility & Full Campaign Loop
+- [ ] **Vitality Recovery (`H`) & Stations (`E`)**: Verify `3` charges, `1.0 s` channel, `5.0 s` cooldown, damage/`F` interruption, and 5 sector Recovery Stations.
+- [ ] **Audio Balance & Subtitles**: Audition all 160 SFX (including UNRENDER warnings/depletion/recharge, weapon fire/reload, crouch, and physical terminals) alongside dialogue and adaptive music.
+- [ ] **Campaign & Checkpoints**: Play Prologue → Chapters 01–04 (`SENTINEL`, `MASON`, `PARADOX`, `AXON`) → Core Sync → Core Overload → Ending Beats → Credits → Restart Simulation.
