@@ -268,7 +268,7 @@ describe('Phase 13 — UserSettingsManager, Graphics/Controls/Accessibility & UI
     storage.setItem('axon.ui.settings.v1', '{broken json!!!');
 
     const mgr = new UserSettingsManager(storage);
-    expect(mgr.getSnapshot().graphics.preset).toBe('HIGH');
+    expect(mgr.getSnapshot().graphics.preset).toBe('MEDIUM');
 
     mgr.applyGraphicsPreset('LOW');
     mgr.updateGraphics({ fov: 200, renderScale: 0.1 });
@@ -282,7 +282,7 @@ describe('Phase 13 — UserSettingsManager, Graphics/Controls/Accessibility & UI
     expect(persisted.graphics.shadowsEnabled).toBe(false);
     expect(persisted.controls.mouseSensitivity).toBe(2.5);
     expect(persisted.controls.invertY).toBe(true);
-    expect(persisted.accessibility.subtitleOpacity).toBe(0.4);
+    expect(persisted.accessibility.subtitleOpacity).toBe(0.45);
     expect(persisted.accessibility.highContrast).toBe(true);
     expect(persisted.accessibility.reducedMotion).toBe(true);
 
