@@ -1,19 +1,19 @@
 {
   "project": "AXON: THE LAST ITERATION",
-  "version": "1.0.0-rc.2",
-  "releaseTag": "v1.0.0-rc.2",
-  "generatedAt": "2026-11-29T07:48:01.492Z",
+  "version": "1.0.0-rc.4",
+  "releaseTag": "v1.0.0-rc.4",
+  "generatedAt": "2026-11-29T10:13:10.974Z",
   "distributionDirectory": "dist",
   "totalDistFiles": 130,
-  "totalDistBytes": 49910630,
+  "totalDistBytes": 50009190,
   "categorySummary": {
     "javascript": {
       "count": 3,
-      "bytes": 5715520
+      "bytes": 5808277
     },
     "css": {
       "count": 1,
-      "bytes": 26990
+      "bytes": 30300
     },
     "music_audio": {
       "count": 40,
@@ -29,7 +29,7 @@
     },
     "html": {
       "count": 1,
-      "bytes": 34076
+      "bytes": 36569
     }
   },
   "voiceAssetsVerified": 83,
@@ -44,15 +44,15 @@
   ],
   "files": [
     {
-      "path": "assets/index-ltnHEcRX.js",
-      "sizeBytes": 834443,
-      "sha256": "7a0b1f600d9034678a5259bbb1ea46a7d49ebb57da93d5d253496ae43387a419",
+      "path": "assets/index-BlbLO4CG.js",
+      "sizeBytes": 926435,
+      "sha256": "a5cbabc02216a86dbd5b8b79a07d644ba44be23613c332cebea3dfca3d35c0dc",
       "category": "javascript"
     },
     {
-      "path": "assets/index-QZRF1UF8.css",
-      "sizeBytes": 26990,
-      "sha256": "eeff493c428b4d830703a4ffc71ea02e642ac80cb9ee0755dc4fbc16dfd44111",
+      "path": "assets/index-PJ1MrbqT.css",
+      "sizeBytes": 30300,
+      "sha256": "a8ab899f3dbaec6aaefed4151f458b8340dbdfb4dc60915a8a90b436893614f4",
       "category": "css"
     },
     {
@@ -62,9 +62,9 @@
       "category": "javascript"
     },
     {
-      "path": "assets/vendor-three-C01JCYNd.js",
-      "sizeBytes": 548258,
-      "sha256": "eea2660c2de156b219bf9d79001c2623ffb8f8f5c36c1d39184b286e0fce6616",
+      "path": "assets/vendor-three-BIT2lsFP.js",
+      "sizeBytes": 549023,
+      "sha256": "c0959e32a5a5cb19bf7e45b92e3e2a0973f2244ac66f9b9c2e0d95cfd43f7b8b",
       "category": "javascript"
     },
     {
@@ -813,14 +813,14 @@
     },
     {
       "path": "index.html",
-      "sizeBytes": 34076,
-      "sha256": "7265f2fa26108f5649c5760e2f080e5f0873cbf8ecb770c3d04816f24ac3d262",
+      "sizeBytes": 36569,
+      "sha256": "12dc43d4504467ac245f38b6e2d9c3a5e9becdb05ca3ed2672f634f3c4e1b8a5",
       "category": "html"
     },
     {
       "path": "social-preview.svg",
       "sizeBytes": 1469,
-      "sha256": "a3fab7556fbef919a54c3384f1c99611ddc550f17654042f4a802e9ad2e77921",
+      "sha256": "5286c224c5abb7b8ce08be7427af1eecfcf61a62a84a4ec7a8aaff1c84a06240",
       "category": "visual_asset"
     }
   ]
