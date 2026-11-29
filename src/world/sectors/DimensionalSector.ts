@@ -152,8 +152,8 @@ export function createDimensionalSector(): WorldSectorDefinition {
     // blocks standing passage (1.80 m) and guards access to the Rendered Phase Condenser alcove.
     {
       id: 'dimensional-crouch-baffle',
-      center: { x: -24.8, y: 3.725, z: -99.8 },
-      size: { x: 2.8, y: 4.55, z: 2.2 },
+      center: { x: -6.4, y: 3.725, z: -100.0 },
+      size: { x: 2.2, y: 4.55, z: 2.0 },
       material: 'trim',
     },
   ];
