@@ -258,7 +258,6 @@ export class EnemyEntity implements CombatTarget {
     this.lastActiveReality = currentReality;
     this.activePlayerPos = playerEyePos;
 
-    const pos = this.movement.position;
     this.tmpEyePos.x = pos.x;
     this.tmpEyePos.y = pos.y + 0.15;
     this.tmpEyePos.z = pos.z;
