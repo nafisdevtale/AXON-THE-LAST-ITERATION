@@ -10,6 +10,7 @@ export interface DifficultyProfile {
   readonly bossRecoveryMultiplier: number;
   readonly healAmountPerCharge: number;
   readonly ammoReserveMultiplier: number;
+  readonly unrenderDrainPerSecond: number;
   readonly preservesCanonicalMechanics: true;
   readonly preservesBossPhaseCounts: true;
   readonly preservesPuzzleSolutions: true;
@@ -36,6 +37,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<DifficultyId, DifficultyProfil
     bossRecoveryMultiplier: 1.2,
     healAmountPerCharge: 40,
     ammoReserveMultiplier: 1.25,
+    unrenderDrainPerSecond: 3.5,
     preservesCanonicalMechanics: true,
     preservesBossPhaseCounts: true,
     preservesPuzzleSolutions: true,
@@ -50,6 +52,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<DifficultyId, DifficultyProfil
     bossRecoveryMultiplier: 1.0,
     healAmountPerCharge: 35,
     ammoReserveMultiplier: 1.0,
+    unrenderDrainPerSecond: 5.0,
     preservesCanonicalMechanics: true,
     preservesBossPhaseCounts: true,
     preservesPuzzleSolutions: true,
@@ -64,6 +67,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<DifficultyId, DifficultyProfil
     bossRecoveryMultiplier: 0.88,
     healAmountPerCharge: 30,
     ammoReserveMultiplier: 0.85,
+    unrenderDrainPerSecond: 6.25,
     preservesCanonicalMechanics: true,
     preservesBossPhaseCounts: true,
     preservesPuzzleSolutions: true,
