@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { AnchorVisualDriver } from '../../anchors/AnchorActionExecutor';
 import type { AnchorLifecycleState } from '../../anchors/AnchorTypes';
+import { CAMPAIGN_ANCHOR_MARKERS } from '../../campaign/CampaignAnchorDefinitions';
 import { COMBAT_CALIBRATION_TARGET_DEFS } from '../../combat/CombatConfig';
 import { RealityRenderRegistry } from '../../reality/RealityRenderRegistry';
 import type { RealityMode } from '../../reality/RealityTypes';
 import type { GreyboxLabLayout, Vec3Tuple } from '../../world/GreyboxLabLayout';
+import { createWorldLayout, type WorldLayoutBundle } from '../../world/WorldLayout';
 import {
   buildCombatCalibrationVisuals,
   type TrainingTargetVisualHandle,
@@ -14,11 +16,14 @@ import { buildFacilityDetails, type AnimatedFacilityHandle } from './FacilityDet
 import { createFacilityMaterials, type FacilityMaterialPalette } from './FacilityMaterials';
 import { createFacilityTextures, type FacilityTextureSet } from './FacilityTextures';
 import { GeometryTracker, ModularFacilityKit } from './ModularFacilityKit';
+import { buildSectorEnvironment, type SectorEnvironmentHandle } from './SectorEnvironmentBuilder';
 
 export interface FacilityBuildStats {
   readonly colliderBoxCount: number;
   readonly geometryCount: number;
   readonly realityRegisteredCount: number;
+  readonly sectorPropCount: number;
+  readonly signageCount: number;
 }
 
 export interface BuiltFacility {
@@ -37,7 +42,10 @@ export interface BuiltFacility {
  * procedural textures, environmental machinery/consoles, demo zone,
  * Combat Calibration Sector 01 targets, Geometry Anchor visuals, and GPU cleanup.
  */
-export function buildAetherionFacility(layout: GreyboxLabLayout): BuiltFacility {
+export function buildAetherionFacility(
+  layout: GreyboxLabLayout,
+  worldBundle: WorldLayoutBundle = createWorldLayout(),
+): BuiltFacility {
   const root = new THREE.Group();
   root.name = 'aetherion-facility-root';
 
@@ -55,7 +63,7 @@ export function buildAetherionFacility(layout: GreyboxLabLayout): BuiltFacility 
   kit.buildCorridorArchitecture();
   kit.buildPlatformAndRampDetails();
   kit.buildFloorMarkingsAndConduits();
-  const demoHandles = kit.buildRealityDemonstrationArea(layout);
+  const demoHandles = kit.buildRealityDemonstrationArea(layout, CAMPAIGN_ANCHOR_MARKERS);
 
   const combatVisuals = buildCombatCalibrationVisuals(
     root,
@@ -71,6 +79,10 @@ export function buildAetherionFacility(layout: GreyboxLabLayout): BuiltFacility 
     { name: 'aetherion-encounter-01-zone', x: 0.5, z: -9.5, w: 9.2, d: 12.0, mat: diagnosticMaterials.outlineCyan },
     { name: 'aetherion-encounter-02-zone', x: 15.2, z: -4.2, w: 8.2, d: 14.0, mat: diagnosticMaterials.amberMarkerLine },
     { name: 'aetherion-encounter-03-zone', x: 15.4, z: 12.2, w: 7.8, d: 12.4, mat: diagnosticMaterials.outlineBlue },
+    { name: 'aetherion-guardian-chamber-01-zone', x: 0, z: -39.7, w: 28.4, d: 25.0, mat: diagnosticMaterials.outlineCyan },
+    { name: 'aetherion-guardian-chamber-02-zone', x: 0, z: -77.1, w: 29.0, d: 26.2, mat: diagnosticMaterials.amberMarkerLine },
+    { name: 'aetherion-guardian-chamber-03-zone', x: 0, z: -117.0, w: 29.0, d: 29.0, mat: diagnosticMaterials.outlineViolet },
+    { name: 'aetherion-central-core-chamber-zone', x: 0, z: -161.0, w: 34.0, d: 35.0, mat: diagnosticMaterials.outlineCyan },
   ] as const;
 
   for (const ez of encounterZones) {
@@ -84,6 +96,15 @@ export function buildAetherionFacility(layout: GreyboxLabLayout): BuiltFacility 
 
   const animatedHandle: AnimatedFacilityHandle = buildFacilityDetails(
     root,
+    materials,
+    diagnosticMaterials,
+    tracker,
+    realityRegistry,
+  );
+
+  const sectorEnvHandle: SectorEnvironmentHandle = buildSectorEnvironment(
+    root,
+    worldBundle,
     materials,
     diagnosticMaterials,
     tracker,
@@ -206,6 +227,8 @@ export function buildAetherionFacility(layout: GreyboxLabLayout): BuiltFacility 
       colliderBoxCount: layout.boxes.length + layout.realityBoxes.length,
       geometryCount: tracker.geometryCount,
       realityRegisteredCount: realityRegistry.count,
+      sectorPropCount: sectorEnvHandle.propCount,
+      signageCount: sectorEnvHandle.signCount,
     },
     applyRealityMode(mode: RealityMode): void {
       if (disposed) return;
@@ -216,6 +239,7 @@ export function buildAetherionFacility(layout: GreyboxLabLayout): BuiltFacility 
       const dt = Math.min(0.1, Math.max(0, deltaSeconds));
       elapsedTime += dt;
       animatedHandle.update(dt);
+      sectorEnvHandle.update(dt);
       combatVisuals.update(dt);
 
       for (const node of demoHandles.anchors.values()) {
@@ -240,6 +264,7 @@ export function buildAetherionFacility(layout: GreyboxLabLayout): BuiltFacility 
       demoHandles.unlockableBarriers.clear();
       demoHandles.objectsById.clear();
       combatVisuals.handles.clear();
+      sectorEnvHandle.dispose();
       root.clear();
       tracker.dispose();
       materials.dispose();
