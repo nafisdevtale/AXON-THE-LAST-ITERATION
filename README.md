@@ -283,7 +283,6 @@ The 83 voice recordings and 40 runtime music assets are included in the reposito
 
 ## Credits & licensing
 
-**Project owner and creative direction:** [nafisdevtale](https://github.com/nafisdevtale).
 
 Third-party runtime libraries include Three.js (MIT) and Rapier 3D (Apache 2.0). Kokoro-82M (Apache 2.0) is an offline production dependency. See [Third-Party Notices](THIRD_PARTY_NOTICES.md) and [Asset Licensing Report](docs/ASSET_LICENSING_REPORT.md) for attribution and scope.
 
