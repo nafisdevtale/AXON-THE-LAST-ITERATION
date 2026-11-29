@@ -189,12 +189,17 @@ describe('Phase 23 — Performance Optimization, Interpolation, Culling & Adapti
 
     bus.emit('anchor:actionCompleted', {
       anchorId: CAUSALITY_CIRCUIT_ANCHOR_ID,
-      displayName: 'Repair Faulty Circuit',
       actionType: 'MATERIALIZE',
       targetIds: ['causality-circuit-bridge'],
     });
-    causality.updateTarget({ position: { x: 11.2, y: 1.5, z: -55.2 }, yaw: 0, pitch: 0 }, 'RENDERED', true, false);
-    causality.activatePowerDistribution('RENDERED', true, false);
+    const targetInfo = causality.updateTarget(
+      { position: { x: 7.4, y: 1.4, z: -59.0 }, yaw: 0, pitch: -0.1 },
+      'RENDERED',
+      true,
+      false,
+    );
+    expect(targetInfo?.canInteract).toBe(true);
+    expect(causality.activatePowerDistribution('RENDERED', true, false).triggered).toBe(true);
 
     // Advance several fixed steps during shuttle transit (1.1s total)
     for (let i = 0; i < 10; i++) {
@@ -254,9 +259,9 @@ describe('Phase 23 — Performance Optimization, Interpolation, Culling & Adapti
       expect(adaptive.observeFrame(0.008, true).changed).toBe(false);
     }
 
-    // After sustained fast frames (6+ s at 8 ms), upgrades back cleanly
+    // After sustained fast frames (> 4s cooldown + 4.5s sustain), upgrades back cleanly
     let upgraded = false;
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 1400; i++) {
       const res = adaptive.observeFrame(0.008, true);
       if (res.changed) {
         upgraded = true;
@@ -374,5 +379,84 @@ describe('Phase 23 — Performance Optimization, Interpolation, Culling & Adapti
     const elapsedMs = performance.now() - t0;
     expect(elapsedMs).toBeLessThan(2000);
     physics.dispose();
+  });
+
+  it('measures visible object culling per sector, shadow-caster pruning, and Rapier CPU tick budget', async () => {
+    const world = createWorldLayout();
+    const bus = new TypedEventBus<EngineEventMap>();
+    const registry = new WorldRegionRegistry(world.regions, bus);
+    const sceneMgr = new SceneManager(16 / 9);
+    sceneMgr.buildGreyboxLab(world.layout, world);
+
+    const countVisibleMeshes = () => {
+      let visible = 0;
+      let total = 0;
+      let shadowCasters = 0;
+      sceneMgr.scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
+          total += 1;
+          if (obj.castShadow) shadowCasters += 1;
+          // Walk parent visibility cleanly
+          let curr: THREE.Object3D | null = obj;
+          let shown = true;
+          while (curr) {
+            if (!curr.visible) {
+              shown = false;
+              break;
+            }
+            curr = curr.parent;
+          }
+          if (shown) visible += 1;
+        }
+      });
+      return { total, visible, shadowCasters };
+    };
+
+    const baselineAll = countVisibleMeshes();
+    const sectorProbePoints: Array<{ regionId: string; pos: { x: number; y: number; z: number } }> = [
+      { regionId: 'awakening-sector', pos: { x: -12, y: 1.5, z: 31 } },
+      { regionId: 'research-sector', pos: { x: 0, y: 1.5, z: 0 } },
+      { regionId: 'structural-sector', pos: { x: 15, y: 1.5, z: -58 } },
+      { regionId: 'dimensional-sector', pos: { x: -15, y: 1.5, z: -97 } },
+      { regionId: 'central-core-sector', pos: { x: 0, y: 1.5, z: -160 } },
+    ];
+
+    const perSectorVisible: Record<string, number> = {};
+    for (const probe of sectorProbePoints) {
+      registry.updatePlayerPosition(probe.pos);
+      sceneMgr.setVisibleRegions(registry.getVisibleRegionSet());
+      perSectorVisible[probe.regionId] = countVisibleMeshes().visible;
+      expect(perSectorVisible[probe.regionId]!).toBeLessThan(baselineAll.total);
+    }
+
+    const physics = new PhysicsWorld();
+    await physics.init(world.layout.spawnPoint);
+    physics.addStaticLayout(world.layout);
+    const frameCpuMs: number[] = [];
+    for (let i = 0; i < 300; i++) {
+      const s = performance.now();
+      physics.movePlayer({ x: 0.02, y: 0, z: -0.02 });
+      physics.castCombatRay(world.layout.spawnPoint, { x: 0, y: 0, z: -1 }, 40, 'RENDERED');
+      physics.wouldEmbedInReality('DIAGNOSTIC');
+      frameCpuMs.push(performance.now() - s);
+    }
+    frameCpuMs.sort((a, b) => a - b);
+    const medianCpuMs = frameCpuMs[Math.floor(frameCpuMs.length * 0.5)]!;
+    const p95CpuMs = frameCpuMs[Math.floor(frameCpuMs.length * 0.95)]!;
+    expect(p95CpuMs).toBeLessThan(8.0);
+
+    console.info(
+      '[Phase23Benchmark]',
+      JSON.stringify({
+        totalSceneMeshes: baselineAll.total,
+        shadowCasters: baselineAll.shadowCasters,
+        perSectorVisible,
+        medianRapierTickMs: Number(medianCpuMs.toFixed(4)),
+        p95RapierTickMs: Number(p95CpuMs.toFixed(4)),
+      }),
+    );
+
+    physics.dispose();
+    sceneMgr.dispose();
   });
 });
