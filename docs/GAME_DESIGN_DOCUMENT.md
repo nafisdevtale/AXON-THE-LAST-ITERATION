@@ -140,3 +140,10 @@ Strictly scoped as a **single compact playable sector** (see [COMPETITION_BUILD_
 
 ### Remaining Open Decisions
 1. **`[UNRESOLVED]` Post-Guardian Replay / Chapter Select:** Whether the full campaign supports chapter replay with unlocked Guardian Cores or strictly linear checkpoint progression.
+
+---
+
+## Release Candidate `v1.0.0-rc.3` Design Additions
+- **Progression-Gated Two-Weapon Combat Loop:** NK-07 begins Awakening through Chapter 01 and **SENTINEL** armed strictly with the precision semi-auto **`AETHER P-01`** handgun. Defeating **SENTINEL** unlocks the fictional AK-47-inspired automatic **`AETHER AK-47`** rifle (with top optical scope) at the post-encounter Security Armory Display (`[E]`, with non-missable fallback), expanding combat escalation cleanly across **MASON**, **PARADOX**, and **AXON**.
+- **Tactical Crouching & Ducking (`Left Ctrl`):** True Rapier capsule compression (`1.80 m → 1.14 m`) with overhead clearance safety (`canPlayerStand()`), Hold/Toggle setting, stealth profile reduction (`-25%` enemy initial detection range), low-cover evasion, and a physical `1.45 m` crouch baffle in Chapter 03.
+- **Primary Rendered Reality & `UNRENDER` Exclusive Power-Up (`Q`, `v1.0.0-rc.4`):** Supersedes unrestricted `Q` switching. **Rendered Mode** is the primary world owning physical Control Terminals (5), Ammo Supply Crates (7), Reality Energy Terminals (7), solid cover, `+15%` kinetic stability, and physical threats. **Diagnostic Mode** is accessed deliberately through finite **UNRENDER** suit energy (`100` cap, difficulty-scaled drain, manual conservation on early `Q`, `SAFE_RETURN_PENDING` anti-embed protection, and `2.0 s` terminal recharge) for Geometry Anchors, hidden routes, shield conduits, and `1.75x–2.0x` weak points.
