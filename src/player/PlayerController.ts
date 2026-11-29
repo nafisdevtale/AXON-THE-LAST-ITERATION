@@ -9,6 +9,7 @@ export type PlayerJumpState = 'GROUNDED' | 'ASCENDING' | 'AIRBORNE' | 'LANDING';
 export interface PlayerMovementConfig {
   readonly maxSpeed: number;
   readonly sprintSpeedMultiplier: number;
+  readonly crouchSpeedMultiplier: number;
   readonly acceleration: number;
   readonly damping: number;
   readonly gravity: number;
@@ -27,6 +28,7 @@ export interface PlayerMovementConfig {
 export const DEFAULT_PLAYER_MOVEMENT_CONFIG: PlayerMovementConfig = {
   maxSpeed: 7.0,
   sprintSpeedMultiplier: 1.5,
+  crouchSpeedMultiplier: 0.55,
   acceleration: 48.0,
   damping: 12.0,
   gravity: -20.0,
@@ -67,6 +69,10 @@ export class PlayerController {
   private velocity: Vec3Tuple = { x: 0, y: 0, z: 0 };
   private grounded = false;
   private sprinting = false;
+  private crouched = false;
+  private crouchDesired = false;
+  private standBlocked = false;
+  private smoothedFootToEyeHeight: number;
   private currentPosition: Vec3Tuple;
 
   private currentJumpState: PlayerJumpState = 'GROUNDED';
@@ -90,6 +96,7 @@ export class PlayerController {
     this.eventBus = eventBus;
     this.phaseDash = phaseDash ?? new PhaseDashAbility({}, eventBus);
     this.currentPosition = physics.getPlayerPosition();
+    this.smoothedFootToEyeHeight = this.getStandingFootToEyeHeight();
   }
 
   get isGrounded(): boolean {
@@ -114,7 +121,23 @@ export class PlayerController {
   }
 
   get isSprinting(): boolean {
-    return this.sprinting && !this.phaseDash.isActive && this.grounded;
+    return this.sprinting && !this.crouched && !this.phaseDash.isActive && this.grounded;
+  }
+
+  get isCrouched(): boolean {
+    return this.crouched;
+  }
+
+  get isStandBlocked(): boolean {
+    return this.standBlocked;
+  }
+
+  /** Set whether crouch posture is currently requested (Left Ctrl hold or toggle). */
+  setCrouchDesired(desired: boolean): void {
+    this.crouchDesired = desired;
+    if (desired) {
+      this.standBlocked = false;
+    }
   }
 
   get isDashing(): boolean {
@@ -151,10 +174,13 @@ export class PlayerController {
 
   /** Return world-space eye pose matching Three.js YXZ camera rotation convention. */
   getCameraPose(): PlayerCameraPose {
+    const activeHalfHeight =
+      this.physics.getActiveCapsuleHalfHeight?.() ?? this.physics.config.capsuleHalfHeight;
+    const footY = this.currentPosition.y - activeHalfHeight - this.physics.config.capsuleRadius;
     return {
       position: {
         x: this.currentPosition.x,
-        y: this.currentPosition.y + this.physics.config.eyeOffsetFromCenter,
+        y: footY + this.smoothedFootToEyeHeight,
         z: this.currentPosition.z,
       },
       yaw: this.yaw,
@@ -165,9 +191,26 @@ export class PlayerController {
   /**
    * Queue a single physics jump (Space). Supports 100 ms coyote time and 120 ms pre-landing
    * input buffering, while rejecting double-jumps, paused inputs, and mid-dash jumps.
+   * Pressing Space while crouched attempts to stand safely if overhead clearance allows.
    */
   requestJump(isPlaying = true): boolean {
     if (!isPlaying || this.phaseDash.isActive) {
+      return false;
+    }
+
+    if (this.crouched) {
+      const canStand = this.physics.canPlayerStand?.() ?? true;
+      if (!canStand) {
+        if (!this.standBlocked) {
+          this.standBlocked = true;
+          this.eventBus?.emit('player:standBlocked', {
+            reason: 'OVERHEAD CLEARANCE BLOCKED',
+          });
+        }
+        return false;
+      }
+      this.crouchDesired = false;
+      this.applyCrouchState(false);
       return false;
     }
 
@@ -212,11 +255,35 @@ export class PlayerController {
     return activated;
   }
 
-  /** Advance movement, sprint, physics jump, Phase Dash, gravity, and Rapier collision by one fixed step. */
-  step(fixedDt: number, axes: MovementAxes, sprintHeld = false): void {
+  /** Advance movement, crouch/stand clearance, sprint, physics jump, Phase Dash, gravity, and Rapier collision. */
+  step(
+    fixedDt: number,
+    axes: MovementAxes,
+    sprintHeld = false,
+    speedMultiplier = 1.0,
+  ): void {
     const wishDir = this.computeHorizontalWishDirection(axes);
     const hasInput = wishDir.x !== 0 || wishDir.z !== 0;
     const wasGrounded = this.grounded;
+
+    // Resolve crouch / stand transitions with Rapier overhead clearance checks (never mid-dash)
+    if (!this.phaseDash.isActive) {
+      if (this.crouchDesired && !this.crouched) {
+        this.applyCrouchState(true);
+      } else if (!this.crouchDesired && this.crouched) {
+        this.applyCrouchState(false);
+      }
+    }
+
+    // Smooth camera eye height interpolation between standing (1.60 m) and crouched (0.91 m)
+    const targetEyeHeight = this.crouched
+      ? this.getCrouchedFootToEyeHeight()
+      : this.getStandingFootToEyeHeight();
+    const eyeAlpha = 1 - Math.exp(-14 * fixedDt);
+    this.smoothedFootToEyeHeight += (targetEyeHeight - this.smoothedFootToEyeHeight) * eyeAlpha;
+    if (Math.abs(targetEyeHeight - this.smoothedFootToEyeHeight) < 0.002) {
+      this.smoothedFootToEyeHeight = targetEyeHeight;
+    }
 
     if (this.landingTimer > 0) {
       this.landingTimer = Math.max(0, this.landingTimer - fixedDt);
@@ -326,7 +393,7 @@ export class PlayerController {
     }
 
     const isAirborneStep = launchedJump || !this.grounded;
-    this.sprinting = sprintHeld && hasInput && !isAirborneStep;
+    this.sprinting = sprintHeld && hasInput && !isAirborneStep && !this.crouched;
 
     let vx = this.velocity.x;
     let vz = this.velocity.z;
@@ -341,9 +408,15 @@ export class PlayerController {
       }
     }
 
+    const clampedSpeedMult = Math.max(0.4, Math.min(1.2, speedMultiplier));
+    const groundPostureScale = this.crouched
+      ? this.config.crouchSpeedMultiplier
+      : this.sprinting
+        ? this.config.sprintSpeedMultiplier
+        : 1.0;
     const activeMaxSpeed = isAirborneStep
       ? this.config.airMaxHorizontalSpeed
-      : this.config.maxSpeed * (this.sprinting ? this.config.sprintSpeedMultiplier : 1.0);
+      : this.config.maxSpeed * groundPostureScale * clampedSpeedMult;
     const activeAcceleration = isAirborneStep
       ? this.config.acceleration * this.config.airControlFactor
       : this.config.acceleration;
@@ -424,13 +497,15 @@ export class PlayerController {
     this.velocity = { x: vx, y: vyEnd, z: vz };
   }
 
-  /** Reset velocity, jump/dash state, and move player cleanly to a spawn/checkpoint position. */
+  /** Reset velocity, crouch/jump/dash state, and move player cleanly to a spawn/checkpoint position. */
   resetTo(position: Vec3Tuple, yawRad = 0): void {
     this.velocity = { x: 0, y: 0, z: 0 };
     this.yaw = yawRad;
     this.pitch = 0;
     this.grounded = false;
     this.sprinting = false;
+    this.crouchDesired = false;
+    this.standBlocked = false;
     this.currentJumpState = 'GROUNDED';
     this.coyoteTimeRemaining = 0;
     this.jumpBufferRemaining = 0;
@@ -439,8 +514,56 @@ export class PlayerController {
     this.jumpedInCurrentAirborne = false;
     this.maxFallSpeedBeforeLand = 0;
     this.phaseDash.reset();
+    // Move to safe open spawn first, then guarantee standing capsule height cleanly.
     this.physics.setPlayerPosition(position);
+    if (this.crouched) {
+      const stood = this.physics.setPlayerCrouched?.(false) ?? true;
+      if (stood) {
+        this.crouched = false;
+        this.physics.setPlayerPosition(position);
+        this.eventBus?.emit('player:crouchChanged', { crouched: false });
+      }
+    }
+    this.smoothedFootToEyeHeight = this.getStandingFootToEyeHeight();
     this.currentPosition = this.physics.getPlayerPosition();
+  }
+
+  private applyCrouchState(nextCrouched: boolean): boolean {
+    if (nextCrouched === this.crouched) {
+      return true;
+    }
+    const ok = this.physics.setPlayerCrouched?.(nextCrouched) ?? true;
+    if (!ok) {
+      if (!nextCrouched && !this.standBlocked) {
+        this.standBlocked = true;
+        this.eventBus?.emit('player:standBlocked', {
+          reason: 'OVERHEAD CLEARANCE BLOCKED',
+        });
+      }
+      return false;
+    }
+
+    this.crouched = nextCrouched;
+    this.standBlocked = false;
+    this.currentPosition = this.physics.getPlayerPosition();
+    this.eventBus?.emit('player:crouchChanged', { crouched: nextCrouched });
+    return true;
+  }
+
+  private getStandingFootToEyeHeight(): number {
+    return (
+      this.physics.config.capsuleHalfHeight +
+      this.physics.config.capsuleRadius +
+      this.physics.config.eyeOffsetFromCenter
+    );
+  }
+
+  private getCrouchedFootToEyeHeight(): number {
+    const crouchHalf =
+      this.physics.config.crouchCapsuleHalfHeight ?? this.physics.config.capsuleHalfHeight * 0.4;
+    const crouchEye =
+      this.physics.config.crouchEyeOffsetFromCenter ?? this.physics.config.eyeOffsetFromCenter * 0.5;
+    return crouchHalf + this.physics.config.capsuleRadius + crouchEye;
   }
 
   private updateGroundedState(nextGrounded: boolean): void {
