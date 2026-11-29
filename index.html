@@ -51,6 +51,15 @@
           <div id="hud-encounter" class="hud-puzzle hidden">ENCOUNTER // ACTIVE</div>
           <div id="hud-cores" class="hud-puzzle">GUARDIAN CORES // 0/3</div>
         </div>
+        <aside id="hud-causality-card" class="hud-causality-card hidden" role="status">
+          <div class="hud-causality-header">
+            <span class="hud-causality-title">CAUSALITY PROTOCOL</span>
+            <span id="hud-causality-circuit" class="hud-causality-badge is-fault">CIRCUIT FAULTY</span>
+          </div>
+          <div id="hud-causality-power" class="hud-causality-line">GRID: STANDBY // MAIN: OFFLINE</div>
+          <div id="hud-causality-route" class="hud-causality-line">ROUTE: MAIN SEALED // MAINT SEALED</div>
+          <div id="hud-causality-consequence" class="hud-causality-consequence"></div>
+        </aside>
       </div>
 
       <!-- Top-Right: Chapter, Objective & Archive Progress -->
@@ -119,7 +128,15 @@
         <div id="hud-target-tag" class="hud-target-tag hidden"></div>
       </div>
 
-      <!-- Center Reticle & Contextual Interaction Prompt -->
+      <!-- Center Reticle, Optical Scope Overlay & Contextual Interaction Prompt -->
+      <div id="hud-scope-overlay" class="hud-scope-overlay hidden" aria-hidden="true">
+        <div class="scope-ring">
+          <div class="scope-crosshair-h"></div>
+          <div class="scope-crosshair-v"></div>
+          <div class="scope-center-dot"></div>
+        </div>
+        <div class="scope-label">AETHERION OPTIC // 1.5x</div>
+      </div>
       <div id="hud-reticle" class="reticle" aria-hidden="true"></div>
       <div id="hud-prompt" class="hud-prompt hidden" role="status"></div>
 
@@ -127,17 +144,34 @@
       <div class="hud-bottom-left">
         <span class="key-hint">WASD</span> Move
         <span class="key-hint">SHIFT</span> Sprint
+        <span class="key-hint">CTRL</span> Crouch
         <span class="key-hint">SPACE</span> Jump
         <span class="key-hint">F</span> Dash
         <span class="key-hint">H</span> Heal
-        <span class="key-hint">LMB</span> Pulse
-        <span class="key-hint">Q</span> Reality
+        <span class="key-hint">LMB</span> Fire
+        <span class="key-hint">RMB</span> Aim
+        <span class="key-hint">R</span> Reload
+        <span class="key-hint">1/2</span> Weapon
+        <span class="key-hint">Q</span> Unrender
         <span class="key-hint">E</span> Interact
         <span class="key-hint">ESC</span> Menu
       </div>
 
-      <!-- Bottom-Right RENDERER, Vitality Recovery & Phase Dash Cards -->
+      <!-- Bottom-Right UNRENDER, Vitality Recovery, Weapon & Phase Dash Cards -->
       <div class="hud-bottom-right">
+        <div id="hud-unrender-card" class="hud-ability-card hud-unrender-card">
+          <div class="hud-dash-header">
+            <span class="hud-dash-label">Q — UNRENDER</span>
+            <span id="hud-unrender-energy" class="hud-unrender-energy">100% (20.0s)</span>
+          </div>
+          <div class="hud-unrender-subrow">
+            <span id="hud-unrender-state" class="hud-dash-state is-ready">READY</span>
+          </div>
+          <div class="hud-dash-track">
+            <div id="hud-unrender-bar" class="hud-dash-bar is-unrender"></div>
+          </div>
+        </div>
+
         <div id="hud-healing-card" class="hud-ability-card hud-healing-card">
           <div class="hud-dash-header">
             <span class="hud-dash-label">H — VITALITY RECOVERY</span>
@@ -151,10 +185,17 @@
           </div>
         </div>
 
-        <div class="hud-ability-card">
+        <div class="hud-ability-card hud-weapon-card">
           <div class="hud-dash-header">
-            <span class="hud-dash-label">RENDERER // LMB</span>
-            <span id="hud-weapon-state" class="hud-dash-state is-ready">ENERGY PULSE READY</span>
+            <span id="hud-weapon-name" class="hud-dash-label">AETHER P-01</span>
+            <span id="hud-weapon-ammo" class="hud-weapon-ammo">12 / 60</span>
+          </div>
+          <div class="hud-weapon-subrow">
+            <span id="hud-weapon-state" class="hud-dash-state is-ready">READY</span>
+            <div id="hud-weapon-slots" class="hud-weapon-slots">
+              <span id="hud-slot-p01" class="hud-weapon-slot is-active">[1] P-01</span>
+              <span id="hud-slot-ak47" class="hud-weapon-slot hidden">[2] AK-47</span>
+            </div>
           </div>
           <div class="hud-dash-track">
             <div id="hud-weapon-bar" class="hud-dash-bar"></div>
@@ -392,7 +433,7 @@
         <!-- CONTROLS TAB -->
         <div id="settings-panel-controls" class="tab-panel hidden">
           <div class="panel-toolbar">
-            <span class="panel-note">Press Space to jump, F to Phase Dash, H to channel Vitality Recovery, and E to interact with anchors and Recovery Stations.</span>
+            <span class="panel-note">Aim with RMB, reload with R, switch weapons with 1 / 2 / Mouse Wheel, crouch with Left Ctrl, jump with Space, Phase Dash with F, and activate UNRENDER with Q.</span>
             <button id="ctrl-reset-btn" type="button" class="secondary-btn compact-btn">RESET CONTROLS</button>
           </div>
           <div class="settings-list">
@@ -405,17 +446,24 @@
               <span>Invert Vertical Look (Y-Axis)</span>
               <input id="ctrl-invert-y" type="checkbox" />
             </label>
+            <label class="setting-row" for="ctrl-toggle-crouch">
+              <span>Toggle Crouch (Left Ctrl)</span>
+              <input id="ctrl-toggle-crouch" type="checkbox" />
+            </label>
           </div>
           <div class="controls-grid">
             <div><kbd>W A S D</kbd> Move</div>
             <div><kbd>Shift</kbd> Sprint</div>
+            <div><kbd>Left Ctrl</kbd> Crouch / Duck</div>
             <div><kbd>Space</kbd> Jump</div>
             <div><kbd>F</kbd> Phase Dash</div>
             <div><kbd>H</kbd> Vitality Recovery (Heal)</div>
-            <div><kbd>LMB</kbd> Energy Pulse (RENDERER)</div>
-            <div><kbd>Mouse</kbd> Look</div>
-            <div><kbd>Q</kbd> Switch Reality</div>
-            <div><kbd>E</kbd> Interact / Recovery Stations / Archives</div>
+            <div><kbd>LMB</kbd> Fire (Semi / Full-Auto)</div>
+            <div><kbd>RMB</kbd> Optical Aim / Scope</div>
+            <div><kbd>R</kbd> Reload Active Weapon</div>
+            <div><kbd>1 / 2 / Wheel</kbd> Switch Weapons</div>
+            <div><kbd>Q</kbd> UNRENDER (Limited Energy)</div>
+            <div><kbd>E</kbd> Interact / Energy Terminals / Ammo / Archives</div>
             <div><kbd>Esc</kbd> Pause / Close Menu</div>
           </div>
         </div>
@@ -525,33 +573,24 @@
         </div>
         <div class="info-sections">
           <div class="info-block">
-            <h3>DUAL REALITY [Q]</h3>
-            <p>Switch between <strong>Rendered Mode</strong> (physical architectural state) and <strong>Diagnostic
-                Mode</strong> (wireframe structural analysis). Hidden pathways, Geometry Anchors, enemy shields, and
-              dimensional weak points respond to your active reality.</p>
+            <h3>UNRENDER [Q] — EXCLUSIVE DIAGNOSTIC POWER-UP</h3>
+            <p><strong>Rendered Mode</strong> is your primary simulation environment (Control Terminals, Ammo Supply Stations, solid cover, kinetic stability, and physical threats). Press <strong>Q</strong> to expend limited <strong>UNRENDER Energy</strong> and enter <strong>Diagnostic Mode</strong> to stabilize Geometry Anchors, cross hidden bridges, break shields, and strike dimensional weak points. Press <strong>Q</strong> again early to conserve unused energy, and recharge at <strong>Rendered-Mode Reality Energy Terminals [E]</strong> (locked during active Guardian encounters).</p>
           </div>
           <div class="info-block">
-            <h3>GEOMETRY ANCHORS [E]</h3>
-            <p>Inspect glowing anchors in Diagnostic Mode and press <strong>E</strong> to materialize bridges, translate
-              structural platforms, disable shields, or synchronize Guardian Cores.</p>
+            <h3>TWO-WEAPON ARSENAL [LMB / RMB / R / 1 / 2 / WHEEL]</h3>
+            <p>Begin with the semi-automatic <strong>AETHER P-01</strong> handgun. Defeat <strong>SENTINEL</strong> to unlock the full-auto <strong>AETHER AK-47</strong> rifle with an integrated optical sight. Hold <strong>RMB</strong> to aim down sights, press <strong>R</strong> to reload, and resupply at <strong>Rendered-Mode Ammo Stations [E]</strong>.</p>
           </div>
           <div class="info-block">
-            <h3>MOVEMENT, JUMP &amp; PHASE DASH [WASD / SPACE / F]</h3>
-            <p>Press <strong>Space</strong> for a calibrated physics jump (with coyote time and landing cushioning).
-              Press <strong>F</strong> to trigger a horizontal <strong>Phase Dash</strong> with brief evasion immunity
-              through enemy attacks. Fire <strong>Energy Pulses</strong> with Left Mouse Button.</p>
+            <h3>MOVEMENT, CROUCH, JUMP &amp; PHASE DASH [WASD / CTRL / SPACE / F]</h3>
+            <p>Hold <strong>Left Ctrl</strong> (or enable Toggle Crouch in Settings) to crouch behind low cover, lower enemy detection range, and pass beneath low-clearance baffles. Press <strong>Space</strong> to jump and <strong>F</strong> to Phase Dash through incoming hazards.</p>
           </div>
           <div class="info-block">
-            <h3>VITALITY RECOVERY [H] &amp; RECOVERY STATIONS [E]</h3>
-            <p>Press <strong>H</strong> to channel a 1.0 s suit stabilization pulse restoring consciousness integrity
-              (3 charges, 5.0 s cooldown; interrupted by damage or Phase Dash). Refill charges between encounters at
-              <strong>AETHERION Recovery Stations [E]</strong> located across every sector.
-            </p>
+            <h3>VITALITY RECOVERY [H] &amp; PHYSICAL SYSTEMS [E]</h3>
+            <p>Press <strong>H</strong> to channel Vitality Recovery (3 charges, 5.0 s cooldown; interrupted by damage or Phase Dash). Operate <strong>Rendered-Mode Control Terminals [E]</strong>, <strong>Ammo Supply Crates [E]</strong>, <strong>Recovery Stations [E]</strong>, and <strong>Diagnostic Geometry Anchors [E]</strong> across all five sectors.</p>
           </div>
           <div class="info-block">
             <h3>GUARDIANS &amp; CHECKPOINTS</h3>
-            <p>Each Guardian protects a Core required to access the Central Core. Pre-boss and campaign checkpoints
-              preserve your progress automatically and restore health and recovery charges if integrity fails.</p>
+            <p>Each Guardian protects a Core required to access the Central Core. Pre-boss and campaign checkpoints preserve your unlocked weapons, Guardian Cores, and minimum ammo/recovery floors automatically.</p>
           </div>
         </div>
       </div>
@@ -571,7 +610,7 @@
         <div class="info-sections">
           <div class="info-block">
             <h3>PROJECT &amp; VERSION</h3>
-            <p><strong>AXON: THE LAST ITERATION</strong> — Release Candidate <code>v1.0.0-rc.2</code>. Created and
+            <p><strong>AXON: THE LAST ITERATION</strong> — Release Candidate <code>v1.0.0-rc.4</code>. Created and
               directed by the repository owner (<code>nafisdevtale</code>; final public credit name subject to creator
               confirmation).</p>
           </div>
@@ -584,7 +623,7 @@
           </div>
           <div class="info-block">
             <h3>AUDIO, VOICE &amp; ADAPTIVE SOUNDTRACK</h3>
-            <p>141 procedural Web Audio sound effects, 83 character voice recordings produced offline with
+            <p>160 procedural Web Audio sound effects, 83 character voice recordings produced offline with
               <strong>Kokoro-82M v1.0</strong> (Apache-2.0), and 40 original procedural soundtrack assets authored
               specifically for AXON.
             </p>
