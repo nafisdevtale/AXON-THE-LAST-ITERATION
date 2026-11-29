@@ -3,10 +3,10 @@
 ## 1. Procedural Animation Systems (`v1.0.0-rc.2`)
 All animations operate strictly on visual `THREE.Object3D` transforms using damped exponential interpolation (`1 - exp(-k * dt)`) and freeze cleanly when `dt === 0` (paused) without mutating Rapier colliders, hitboxes, or AI timers:
 
-- **RENDERER Viewmodel (`RendererDeviceViewmodel`)**:
-  - Grounded white-ceramic, dark-grip, brushed-steel, and mechanical-brass silhouette with restrained emitter optics.
-  - Smooth damped springs across **idle breathing**, **walk/sprint gait** (halted smoothly while airborne), **jump takeoff impulse** (`ASCENDING`), **airborne poise** (`AIRBORNE`), **weighted landing compression** (`LANDING`), **Vitality Recovery stabilization tuck + clinical emerald indicator** (`isHealing`), **Phase Dash tuck**, **Reality Shift calibration tilt**, and **Energy Pulse recoil + compact muzzle flash**.
-  - Under `reducedMotion`, motion scales to `18%`; camera landing dip (`0.065 m`) disables completely under `reducedMotion` or `reducedCameraShake`.
+- **Dual-Weapon Viewmodel (`RendererDeviceViewmodel`, `v1.0.0-rc.3`)**:
+  - Dedicated camera-relative scene (`near = 0.015`, `far = 6`) hosting two distinct industrial rigs (`viewmodel-aether-p01` handgun and `viewmodel-aether-ak47` fictional AK-47-inspired automatic rifle with curved magazine and top optical scope).
+  - Smooth damped springs across all **14 animation states**: idle breathing, walk gait, sprint low-ready carry, tactical crouch cant, optical ADS centering (`P-01` reflex dot and `AK-47` optical scope ocular aligned with screen center; bob damped by `84%`), weapon-specific firing recoil + localized muzzle flash, timed ergonomic reload with detachable magazine drop/reseat, holster/equip vertical transitions, jump takeoff impulse, airborne poise, weighted landing compression, Vitality Recovery stabilization tuck + clinical emerald indicator, Phase Dash tuck, and Reality Shift calibration tilt.
+  - Freezes cleanly on `dt === 0` (paused); under `reducedMotion`, motion scales to `18%` and camera landing dip disables completely.
 - **Enemy State Animations (`EnemyVisualFactory`)**:
   - Grounded ceramic (`FRAGMENT`), gunmetal armor (`WARDEN`), and titanium stealth (`GLITCH_STALKER`) materials with measured mechanical articulation (constant uniform fast spinning and high-frequency glitch jitter removed).
   - `IDLE` / `PATROL`: Calm weighted poise (`±0.022 m` heavy stride on `WARDEN`, slow `0.42 rad/s` stabilizer balance).
