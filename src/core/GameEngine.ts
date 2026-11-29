@@ -1782,6 +1782,9 @@ export class GameEngine {
       }),
       this.eventBus.on('world:regionChanged', ({ to, displayName }) => {
         this.sceneManager.applyRegionLightingProfile(to, this.realityManager.mode);
+        if (this.regionRegistry) {
+          this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
+        }
         if (this.stateMachine.isPlaying()) {
           this.showStatusBanner(displayName.toUpperCase());
         }
@@ -1796,6 +1799,7 @@ export class GameEngine {
 
   private handleFixedUpdate(fixedDt: number): void {
     if (!this.playerController || !this.combatSystem || !this.stateMachine.isPlaying()) return;
+    const simStartMs = performance.now();
     const axes = this.input.getMovementAxes();
     const sprinting = this.input.isSprinting();
     this.playerController.setCrouchDesired(this.input.isCrouchDesired());
@@ -1813,7 +1817,7 @@ export class GameEngine {
     const bodyPos = this.playerController.bodyPosition;
     const camPose = this.playerController.getCameraPose();
     const realityMode = this.realityManager.mode;
-    const a11y = this.userSettings.getSnapshot().accessibility;
+    const a11y = this.cachedUserSettings.accessibility;
 
     // Update two-weapon state machine (reload, ADS, switch timing, frame-rate-independent auto-fire)
     if (this.weaponController) {
@@ -1908,7 +1912,7 @@ export class GameEngine {
           });
         },
       });
-      for (const enemy of this.enemyManager?.getAllEnemies() ?? []) {
+      for (const enemy of this.enemyManager?.getEnemyValues() ?? []) {
         if (!enemy.isDead) {
           this.audioManager.updateOwnerPosition(`enemy:${enemy.id}`, enemy.position);
         }
