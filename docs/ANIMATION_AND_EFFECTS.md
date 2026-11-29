@@ -18,6 +18,6 @@ All animations operate strictly on visual `THREE.Object3D` transforms without mu
   4. **Phase 4 — THE LAST ITERATION**: Full spread (`radius = 1.85`), 3 orbiting Guardian resonance satellites, and luminous golden-cyan `axon-convergence-halo`.
 
 ## 2. Bounded Pooled Visual Effects (`CombatEffectsManager`)
-- **Zero per-shot allocations**: Pre-allocates 6 Energy Pulse beams, 12 impact bursts, 24 fragmentation shards, and 8 shockwave/anchor rings.
+- **Zero per-shot allocations**: Pre-allocates 4 Energy Pulse beams, 8 impact bursts, 14 fragmentation shards, and 6 shockwave/anchor rings (32 bounded pool meshes total).
 - **Outcome color coding**: Normal hit (`#5AEAFF`), weak-point critical (`#FFE066` + `3.8x` ring), shield blocked (`#FFA726`), reality mismatch (`#A78BFA`), anchor materialization (`#48D7F2` / `#F3B45B` / `#A78BFA`).
 - **Graphics & Accessibility Scaling**: `particleDensity` scales active fragmentation shard count; `effectsQuality: 'LOW'` disables secondary rings; `reducedScreenFlash` attenuates peak opacity to `60%`.
