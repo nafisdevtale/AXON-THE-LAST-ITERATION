@@ -64,6 +64,12 @@ import { CombatEffectsManager } from '../render/CombatEffectsManager';
 import { RendererDeviceViewmodel } from '../render/RendererDeviceViewmodel';
 import { RenderSystem } from '../render/RenderSystem';
 import { SceneManager } from '../render/SceneManager';
+import {
+  UIScreenController,
+  type UIScreenDomElements,
+} from '../ui/UIScreenController';
+import type { UserSettingsSnapshot } from '../ui/UITypes';
+import { UserSettingsManager } from '../ui/UserSettingsManager';
 import { type GreyboxLabLayout } from '../world/GreyboxLabLayout';
 import { createWorldLayout } from '../world/WorldLayout';
 import { WorldRegionRegistry } from '../world/WorldRegionRegistry';
@@ -173,6 +179,10 @@ export interface EngineUIDom {
   readonly subtitleSpeaker: HTMLElement;
   readonly subtitleText: HTMLElement;
   readonly overlayError: HTMLElement;
+  readonly uiScreenDom?: UIScreenDomElements;
+  readonly hudDifficultyBadge?: HTMLElement;
+  readonly defeatHint?: HTMLElement;
+  readonly defeatTitleButton?: HTMLButtonElement;
 }
 
 /**
@@ -222,6 +232,9 @@ export class GameEngine {
   private audioSettingsUI: AudioSettingsUIController | null = null;
   private voiceAdapter: WebAudioVoiceAdapter | null = null;
   private musicManager: MusicManager | null = null;
+  private readonly userSettings = new UserSettingsManager();
+  private uiScreenController: UIScreenController | null = null;
+  private hasStartedSession = false;
   private readonly visitedRegions = new Set<WorldRegionId>();
   private defeatedDuringBossId: BossId | null = null;
 
@@ -277,14 +290,18 @@ export class GameEngine {
     );
 
     this.bindEvents();
+    this.initPhase13UI();
+    this.applyUserSettings(this.userSettings.getSnapshot());
   }
 
   /** Asynchronously initialize Rapier physics, facility, anchors, puzzles, combat, campaign, and enter READY. */
   async init(): Promise<void> {
     try {
+      this.uiScreenController?.setLoadingStage('core');
       const worldBundle = createWorldLayout();
       const layout = worldBundle.layout;
       this.layout = layout;
+      this.uiScreenController?.setLoadingStage('environment');
       this.sceneManager.buildGreyboxLab(layout, worldBundle);
       this.regionRegistry = new WorldRegionRegistry(worldBundle.regions, this.eventBus);
       const startRegion = this.regionRegistry.updatePlayerPosition(CAMPAIGN_INITIAL_SPAWN);
@@ -292,6 +309,7 @@ export class GameEngine {
         this.visitedRegions.add(startRegion.activeRegionId);
       }
 
+      this.uiScreenController?.setLoadingStage('physics');
       await this.physics.init(CAMPAIGN_INITIAL_SPAWN);
       this.physics.addStaticLayout(layout);
 
@@ -547,6 +565,7 @@ export class GameEngine {
         },
       );
 
+      this.uiScreenController?.setLoadingStage('audio');
       this.audioManager = new AudioManager({
         eventBus: this.eventBus,
         raycaster: this.physics,
@@ -596,8 +615,10 @@ export class GameEngine {
         resetButton: this.dom.audioResetButton,
       });
 
+      this.uiScreenController?.setLoadingStage('campaign');
       this.campaignManager.startCampaign(true);
       this.updateCampaignHud();
+      this.applyUserSettings(this.userSettings.getSnapshot());
 
       this.input.setRealityToggleHandler(() => {
         this.realityManager.toggle();
@@ -666,12 +687,14 @@ export class GameEngine {
 
       this.input.attach();
       this.stateMachine.transition('READY');
+      this.uiScreenController?.setLoadingStage('ready');
       this.loop.start();
     } catch (error) {
       this.stateMachine.transition('ERROR');
       const message = error instanceof Error ? error.message : 'Failed to initialize engine';
       this.dom.overlayError.textContent = message;
       this.dom.overlayError.classList.remove('hidden');
+      this.uiScreenController?.showLoadingError(message);
       this.eventBus.emit('engine:error', { message, error });
     }
   }
