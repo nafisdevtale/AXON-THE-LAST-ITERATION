@@ -1969,48 +1969,55 @@ export class GameEngine {
       this.bossManager?.getCoreOverloadInteractPrompt(camPose, postUnrenderReality, true) ?? null;
     const corePrompt = this.bossManager?.getCoreInteractPrompt(bodyPos) ?? null;
     if (overloadPrompt) {
-      this.dom.hudPrompt.textContent = overloadPrompt;
-      this.dom.hudPrompt.classList.remove('hidden', 'is-locked');
-      this.dom.hudReticle.classList.add('is-anchor-targeted');
+      this.setHudText(this.dom.hudPrompt, overloadPrompt);
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', false);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', true);
     } else if (supplyTargets.armory) {
-      this.dom.hudPrompt.textContent = supplyTargets.armory.prompt;
-      this.dom.hudPrompt.classList.remove('hidden', 'is-locked');
-      this.dom.hudReticle.classList.add('is-anchor-targeted');
+      this.setHudText(this.dom.hudPrompt, supplyTargets.armory.prompt);
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', false);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', true);
     } else if (corePrompt && !this.anchorInteraction?.targetedAnchor) {
-      this.dom.hudPrompt.textContent = corePrompt;
-      this.dom.hudPrompt.classList.remove('hidden', 'is-locked');
-      this.dom.hudReticle.classList.add('is-anchor-targeted');
+      this.setHudText(this.dom.hudPrompt, corePrompt);
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', false);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', true);
     } else if (!this.anchorInteraction?.targetedAnchor && causalityTarget) {
-      this.dom.hudPrompt.textContent = causalityTarget.prompt;
-      this.dom.hudPrompt.classList.remove('hidden');
-      this.dom.hudPrompt.classList.toggle('is-locked', !causalityTarget.canInteract);
-      this.dom.hudReticle.classList.toggle('is-anchor-targeted', causalityTarget.canInteract);
+      this.setHudText(this.dom.hudPrompt, causalityTarget.prompt);
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', !causalityTarget.canInteract);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', causalityTarget.canInteract);
     } else if (!this.anchorInteraction?.targetedAnchor && terminalTarget) {
-      this.dom.hudPrompt.textContent = terminalTarget.prompt;
-      this.dom.hudPrompt.classList.remove('hidden');
-      this.dom.hudPrompt.classList.toggle('is-locked', !terminalTarget.canUse);
-      this.dom.hudReticle.classList.toggle('is-anchor-targeted', terminalTarget.canUse);
+      this.setHudText(this.dom.hudPrompt, terminalTarget.prompt);
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', !terminalTarget.canUse);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', terminalTarget.canUse);
     } else if (!this.anchorInteraction?.targetedAnchor && supplyTargets.supply) {
-      this.dom.hudPrompt.textContent = supplyTargets.supply.prompt;
-      this.dom.hudPrompt.classList.remove('hidden');
-      this.dom.hudPrompt.classList.toggle('is-locked', !supplyTargets.supply.canUse);
-      this.dom.hudReticle.classList.toggle('is-anchor-targeted', supplyTargets.supply.canUse);
+      this.setHudText(this.dom.hudPrompt, supplyTargets.supply.prompt);
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', !supplyTargets.supply.canUse);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', supplyTargets.supply.canUse);
     } else if (!this.anchorInteraction?.targetedAnchor && stationTarget) {
-      this.dom.hudPrompt.textContent = stationTarget.prompt;
-      this.dom.hudPrompt.classList.remove('hidden');
-      this.dom.hudPrompt.classList.toggle('is-locked', !stationTarget.canUse);
-      this.dom.hudReticle.classList.toggle('is-anchor-targeted', stationTarget.canUse);
+      this.setHudText(this.dom.hudPrompt, stationTarget.prompt);
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', !stationTarget.canUse);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', stationTarget.canUse);
     } else if (!this.anchorInteraction?.targetedAnchor && unrenderStationTarget) {
-      this.dom.hudPrompt.textContent = unrenderStationTarget.statusMessage;
-      this.dom.hudPrompt.classList.remove('hidden');
-      this.dom.hudPrompt.classList.toggle('is-locked', !unrenderStationTarget.canInteract);
-      this.dom.hudReticle.classList.toggle('is-anchor-targeted', unrenderStationTarget.canInteract);
+      this.setHudText(this.dom.hudPrompt, unrenderStationTarget.statusMessage);
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', !unrenderStationTarget.canInteract);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', unrenderStationTarget.canInteract);
     } else if (!this.anchorInteraction?.targetedAnchor && archivePrompt?.visible) {
-      this.dom.hudPrompt.textContent = archivePrompt.alreadyDiscovered
-        ? `[E] REPLAY ARCHIVE // ${archivePrompt.title}`
-        : `[E] ACCESS ARCHIVE // ${archivePrompt.title}`;
-      this.dom.hudPrompt.classList.remove('hidden', 'is-locked');
-      this.dom.hudReticle.classList.add('is-anchor-targeted');
+      this.setHudText(
+        this.dom.hudPrompt,
+        archivePrompt.alreadyDiscovered
+          ? `[E] REPLAY ARCHIVE // ${archivePrompt.title}`
+          : `[E] ACCESS ARCHIVE // ${archivePrompt.title}`,
+      );
+      this.setHudFlag(this.dom.hudPrompt, 'hidden', false);
+      this.setHudFlag(this.dom.hudPrompt, 'is-locked', false);
+      this.setHudFlag(this.dom.hudReticle, 'is-anchor-targeted', true);
     }
     this.updateBossHud();
     this.updateCampaignHud();
@@ -2020,21 +2027,52 @@ export class GameEngine {
     this.updateHealingHud();
     this.updateDashHud();
     this.updateWeaponHud();
+
+    const movedSq =
+      (bodyPos.x - this.lastShadowPlayerX) * (bodyPos.x - this.lastShadowPlayerX) +
+      (bodyPos.z - this.lastShadowPlayerZ) * (bodyPos.z - this.lastShadowPlayerZ);
+    if (
+      movedSq > 0.002 ||
+      isBossActive ||
+      (this.enemyManager?.activeCount ?? 0) > 0 ||
+      this.causalityController?.hasActiveMachineryMotion
+    ) {
+      this.lastShadowPlayerX = bodyPos.x;
+      this.lastShadowPlayerZ = bodyPos.z;
+      this.sceneManager.markShadowsDirty();
+    }
+    this.physicsTimeMsAccum += performance.now() - simStartMs;
   }
 
-  private handleRender(frameDelta: number): void {
+  private handleRender(alpha: number, frameDelta: number): void {
+    const renderStartMs = performance.now();
     const isPlaying = this.stateMachine.isPlaying();
+    const adaptiveDecision = this.adaptiveQuality.observeFrame(frameDelta, isPlaying);
+    if (adaptiveDecision.changed) {
+      const effectiveGraphics = this.adaptiveQuality.buildEffectiveSettings(
+        this.cachedUserSettings.graphics,
+      );
+      this.renderSystem.applyGraphicsSettings(effectiveGraphics);
+      this.sceneManager.applyGraphicsSettings(effectiveGraphics);
+      this.combatEffects.applyGraphicsSettings(effectiveGraphics);
+    }
+    const decorativeCadenceHz = this.adaptiveQuality.isEnabled
+      ? this.adaptiveQuality.currentTier.decorativeAnimationCadenceHz
+      : 60;
+
     if (this.playerController && isPlaying) {
       const lookDelta = this.input.consumeLookDelta();
       if (lookDelta.x !== 0 || lookDelta.y !== 0) {
         this.playerController.applyLookDelta(lookDelta);
         this.campaignManager?.notifyLookDelta(lookDelta.x, lookDelta.y);
       }
-      this.syncCameraPose();
-      this.sceneManager.update(frameDelta);
+      this.syncCameraPose(alpha);
+      this.anchorManager?.syncInterpolatedVisuals(alpha);
+      this.causalityController?.syncInterpolatedVisuals(alpha);
+      this.sceneManager.update(frameDelta, decorativeCadenceHz);
       this.combatEffects.update(frameDelta);
-      this.enemyManager?.updateVisuals(frameDelta, this.realityManager.mode);
-      this.bossManager?.updateVisuals(frameDelta, this.realityManager.mode, true);
+      this.enemyManager?.updateVisuals(frameDelta, this.realityManager.mode, alpha);
+      this.bossManager?.updateVisuals(frameDelta, this.realityManager.mode, true, alpha);
       this.archiveBeacons?.update(
         frameDelta,
         this.realityManager.mode,
@@ -2064,7 +2102,7 @@ export class GameEngine {
 
       const vel = this.playerController.currentVelocity;
       const moving = Math.hypot(vel.x, vel.z) > 0.35;
-      const a11y = this.userSettings.getSnapshot().accessibility;
+      const a11y = this.cachedUserSettings.accessibility;
       const healSnap = this.healingController?.getSnapshot(true);
       const weaponSnap = this.weaponController?.getSnapshot();
       const aimAlpha = weaponSnap?.aimAlpha ?? 0;
@@ -2074,9 +2112,11 @@ export class GameEngine {
         !weaponSnap.isReloading &&
         !weaponSnap.isSwitching;
 
-      this.dom.hudScopeOverlay?.classList.toggle('hidden', !scopedOptical);
-      this.dom.hudReticle.classList.toggle('is-aiming', aimAlpha > 0.35 && !scopedOptical);
-      this.dom.hudReticle.classList.toggle('is-scoped', scopedOptical);
+      if (this.dom.hudScopeOverlay) {
+        this.setHudFlag(this.dom.hudScopeOverlay, 'hidden', !scopedOptical);
+      }
+      this.setHudFlag(this.dom.hudReticle, 'is-aiming', aimAlpha > 0.35 && !scopedOptical);
+      this.setHudFlag(this.dom.hudReticle, 'is-scoped', scopedOptical);
 
       this.viewmodel.update(frameDelta, {
         isMoving: moving,
@@ -2098,10 +2138,13 @@ export class GameEngine {
         isCrouched: this.playerController.isCrouched,
       });
     } else {
-      this.dom.hudScopeOverlay?.classList.add('hidden');
-      this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
-      this.enemyManager?.updateVisuals(0, this.realityManager.mode);
-      this.bossManager?.updateVisuals(0, this.realityManager.mode, false);
+      if (this.dom.hudScopeOverlay) {
+        this.setHudFlag(this.dom.hudScopeOverlay, 'hidden', true);
+      }
+      this.setHudFlag(this.dom.hudReticle, 'is-aiming', false);
+      this.setHudFlag(this.dom.hudReticle, 'is-scoped', false);
+      this.enemyManager?.updateVisuals(0, this.realityManager.mode, 1);
+      this.bossManager?.updateVisuals(0, this.realityManager.mode, false, 1);
       this.unrenderPowerStationVisuals?.update(
         0,
         this.unrenderController.getSnapshot(),
@@ -2134,18 +2177,47 @@ export class GameEngine {
       }
     }
 
+    if (this.sceneManager.consumeShadowsDirty()) {
+      this.renderSystem.invalidateShadows();
+    }
+
+    this.performanceMonitor.beginGpuFrame();
     this.renderSystem.render(
       this.sceneManager.scene,
       this.sceneManager.camera,
       isPlaying ? this.viewmodel.scene : undefined,
       isPlaying ? this.viewmodel.camera : undefined,
     );
+    this.performanceMonitor.endGpuFrame();
+
+    const renderSubmitMs = performance.now() - renderStartMs;
+    if (frameDelta > 0) {
+      const renderStats = this.renderSystem.getRenderStats();
+      this.performanceMonitor.recordFrame({
+        frameTimeMs: frameDelta * 1000,
+        physicsTimeMs: this.physicsTimeMsAccum,
+        renderSubmitTimeMs: renderSubmitMs,
+        drawCalls: renderStats.drawCalls,
+        triangles: renderStats.triangles,
+        geometries: renderStats.geometries,
+        textures: renderStats.textures,
+        activeEntities: (this.enemyManager?.activeCount ?? 0) + (this.bossManager?.hasActiveBoss ? 1 : 0),
+        internalWidth: renderStats.internalWidth,
+        internalHeight: renderStats.internalHeight,
+        pixelRatio: renderStats.pixelRatio,
+        graphicsPreset: this.cachedUserSettings.graphics.preset,
+        adaptiveTierIndex: this.adaptiveQuality.tierIndex,
+        adaptiveScale: this.adaptiveQuality.currentTier.renderScale,
+        decorativeAnimationCadenceHz: decorativeCadenceHz,
+      });
+    }
+    this.physicsTimeMsAccum = 0;
   }
 
-  private syncCameraPose(): void {
+  private syncCameraPose(alpha = 1): void {
     if (!this.playerController) return;
-    const pose = this.playerController.getCameraPose();
-    const a11y = this.userSettings.getSnapshot().accessibility;
+    const pose = this.playerController.getInterpolatedCameraPose(alpha);
+    const a11y = this.cachedUserSettings.accessibility;
     const landDip =
       a11y.reducedMotion || a11y.reducedCameraShake
         ? 0
@@ -2854,7 +2926,27 @@ export class GameEngine {
     this.stateMachine.transition('READY');
   };
 
+  private readonly handleVisibilityChange = (): void => {
+    if (typeof document === 'undefined') return;
+    if (document.hidden) {
+      this.loop.resetClock();
+      this.input.clearState();
+      this.playerController?.clearTransientInputs();
+      if (this.stateMachine.state === 'PLAYING' && this.stateMachine.canTransition('PAUSED')) {
+        this.stateMachine.transition('PAUSED');
+        this.input.exitPointerLock();
+      }
+    } else {
+      this.loop.resetClock();
+    }
+  };
+
   private readonly handleWindowKeyDown = (event: KeyboardEvent): void => {
+    if (event.code === 'F3') {
+      event.preventDefault();
+      this.togglePerformanceOverlay();
+      return;
+    }
     if (event.code === 'Tab' && this.uiScreenController?.getActiveSubModal() !== 'NONE') {
       this.uiScreenController?.handleTabKey(event);
       return;
@@ -2980,9 +3072,12 @@ export class GameEngine {
   }
 
   private applyUserSettings(snap: UserSettingsSnapshot): void {
-    this.renderSystem.applyGraphicsSettings(snap.graphics);
-    this.sceneManager.applyGraphicsSettings(snap.graphics);
-    this.combatEffects.applyGraphicsSettings(snap.graphics);
+    this.cachedUserSettings = snap;
+    this.adaptiveQuality.setPreset(snap.graphics.preset);
+    const effectiveGraphics = this.adaptiveQuality.buildEffectiveSettings(snap.graphics);
+    this.renderSystem.applyGraphicsSettings(effectiveGraphics);
+    this.sceneManager.applyGraphicsSettings(effectiveGraphics);
+    this.combatEffects.applyGraphicsSettings(effectiveGraphics);
 
     this.input.setMouseSensitivity(snap.controls.mouseSensitivity);
     this.input.setToggleCrouch(snap.controls.toggleCrouch);
@@ -3071,5 +3166,28 @@ export class GameEngine {
       default:
         return 'TIP: Toggle Diagnostic Mode [Q] for weak points, press [F] to Phase Dash, [SPACE] to Jump, and [H] for Vitality Recovery (refill at [E] Recovery Stations).';
     }
+  }
+
+  private setHudText(el: HTMLElement, nextText: string): void {
+    if (this.hudTextCache.get(el) === nextText) return;
+    this.hudTextCache.set(el, nextText);
+    el.textContent = nextText;
+  }
+
+  private setHudWidth(el: HTMLElement, nextWidth: string): void {
+    if (this.hudWidthCache.get(el) === nextWidth) return;
+    this.hudWidthCache.set(el, nextWidth);
+    el.style.width = nextWidth;
+  }
+
+  private setHudFlag(el: HTMLElement, cls: string, active: boolean): void {
+    let flags = this.hudFlagCache.get(el);
+    if (!flags) {
+      flags = new Map<string, boolean>();
+      this.hudFlagCache.set(el, flags);
+    }
+    if (flags.get(cls) === active) return;
+    flags.set(cls, active);
+    el.classList.toggle(cls, active);
   }
 }
