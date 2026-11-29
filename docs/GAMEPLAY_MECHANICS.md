@@ -133,3 +133,22 @@ Defeating each Chapter Guardian grants a **Guardian Core**, representing narrati
 ### Remaining Open Decisions
 1. **`[UNRESOLVED]` Guardian Core Mechanical Upgrades vs. Pure Key Progression:** Whether Guardian Cores unlock new active/passive player abilities in Chapters 02–04 or function strictly as narrative/sector authorization keys.
 2. **`[UNRESOLVED]` Difficulty Tuning / Accessibility Assists:** Whether to offer an Assist toggle (e.g., slower enemy projectile speed or extended Diagnostic highlight contrast) in Settings.
+
+---
+
+## Release Candidate `v1.0.0-rc.3` — Two-Weapon Combat, Crouching & Dual-Reality Balance
+
+### Two-Weapon Arsenal (`src/weapons/*`)
+- **`AETHER P-01` (Slot `1`, Starting Handgun):** Unlocked from initial Awakening spawn (`SEMI`, `28` base dmg, `+15%` kinetic stability bonus in Rendered Mode, `2.0x` Diagnostic weak-point multiplier, `12` mag / `60` initial reserve / `96` max, `0.24 s` fire interval, `1.35 s` reload, micro reflex ADS at `62°` FOV).
+- **`AETHER AK-47` (Slot `2`, SENTINEL-Unlocked Rifle):** Strictly locked until **SENTINEL** (Guardian of Access) is defeated; unlocked once via SENTINEL's Security Armory Display (`[E]`) or guaranteed non-missable fallback upon core pickup / exit (`AUTO`, `18` base dmg, `+15%` Rendered kinetic bonus, `1.75x` Diagnostic weak-point multiplier, `30` mag / `120` initial reserve / `180` max, `0.115 s` frame-rate-independent auto-fire, `2.05 s` reload, integrated top optical scope + HUD reticle at `50°` FOV).
+- **Switching (`1` / `2` / Mouse Wheel), Reloading (`R`) & Optical Aim (`RMB`):** Timed holster/equip transitions cancel active reloads and aim cleanly. Atomic `R` reloads transfer `min(missing, reserve)` with zero duplication, freeze during pause, and cancel cleanly on Phase Dash, Healing, weapon switch, or defeat. Seven physical **Rendered-Mode Ammo Supply Stations (`[E]`)** replenish reserves across all five sectors with anti-exploit cooldowns and checkpoint minimum floors.
+
+### Physics-Driven Crouching & Ducking (`Left Ctrl`)
+- Hold `Left Ctrl` by default (optional persisted **Toggle Crouch** in Settings → Controls).
+- Real Rapier 3D capsule reduction (`1.80 m → 1.14 m`, `halfHeight 0.55 → 0.22 m`) with floor-anchored feet and smooth camera eye glide (`1.60 m → 0.91 m`).
+- Native Rapier `canPlayerStand()` overhead clearance check prevents standing inside low clearance (`dimensional-crouch-baffle`, `1.45 m` clearance) until NK-07 clears the obstruction.
+- Crouched walk speed `0.55x` (`3.85 m/s`), sprinting disabled, `-25%` initial enemy detection range (`EnemyPerception`), and reduced vertical projectile hit bounds (`EnemyProjectileManager`).
+
+- **Balanced Dual-Reality Design (`v1.0.0-rc.4` `UNRENDER` Skill):**
+  - **Rendered Mode (Primary):** Default gameplay state owning 5 Physical Control Terminals (`PhysicalSystemsManager`), 7 Ammo Supply Stations (`AmmoSupplyManager`), 7 **Reality Energy Terminals (`UnrenderPowerStationManager`)**, `+15%` solid-hull kinetic ballistic stability bonus, physical cover clarity, and `RENDERED_ONLY` barriers/enemies.
+  - **Diagnostic Mode (`UNRENDER` `[Q]`):** Bounded by a `100`-unit capacitor (`3.5 / 5.0 / 6.25` energy/sec across `STORY / STANDARD / HARD`; `0` passive regen; `minActivationEnergy = drainRate * 2.0 s`; manual `[Q]` exit preserves unused charge; `SAFE_RETURN_PENDING` prevents embedding when energy expires inside `RENDERED_ONLY` cover while blocking new Diagnostic anchors; Guardian phase surges + `10.0 s` suit capacitor safeguard prevent softlocks). Required for Geometry Anchors, hidden paths, shield conduits, `1.75x–2.0x` weak points, Diagnostic Research Archives, and `DIAGNOSTIC_ONLY` threats. Permanent anchor changes persist when UNRENDER ends.
