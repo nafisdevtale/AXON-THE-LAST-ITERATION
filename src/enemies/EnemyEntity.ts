@@ -241,6 +241,7 @@ export class EnemyEntity implements CombatTarget {
     playerEyePos: Vec3Tuple,
     playerBodyPos: Vec3Tuple,
     currentReality: RealityMode,
+    playerCrouched = false,
   ): void {
     if (this.disposed || this.isDead || dt <= 0) return;
 
@@ -260,6 +261,7 @@ export class EnemyEntity implements CombatTarget {
       playerEyePos,
       playerBodyPos,
       currentReality,
+      playerCrouched,
     );
 
     if (newlyDetected) {
