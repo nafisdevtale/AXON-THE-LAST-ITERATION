@@ -1220,7 +1220,15 @@ export class GameEngine {
         this.dom.hudPrompt.classList.toggle('is-locked', !target.canActivate);
         this.dom.hudReticle.classList.toggle('is-anchor-targeted', target.canActivate);
       }),
-      this.eventBus.on('anchor:actionCompleted', ({ actionType }) => {
+      this.eventBus.on('anchor:actionCompleted', ({ anchorId, actionType }) => {
+        const pos = this.anchorManager?.getAnchor(anchorId)?.definition.position;
+        if (pos) {
+          this.combatEffects.spawnPulseRing(
+            pos,
+            actionType === 'MATERIALIZE' ? 0x48d7f2 : actionType === 'UNLOCK' ? 0xf3b45b : 0xa78bfa,
+            3.6,
+          );
+        }
         if (actionType === 'MATERIALIZE') {
           this.showStatusBanner('ANCHOR ACTIVATED // STRUCTURE MATERIALIZED');
         } else if (actionType === 'UNLOCK') {
@@ -1377,12 +1385,15 @@ export class GameEngine {
 
       const vel = this.playerController.currentVelocity;
       const moving = Math.hypot(vel.x, vel.z) > 0.35;
+      const a11y = this.userSettings.getSnapshot().accessibility;
       this.viewmodel.update(frameDelta, {
         isMoving: moving,
         isSprinting: this.playerController.isSprinting,
         isDashing: this.playerController.isDashing,
         realityMode: this.realityManager.mode,
         visible: true,
+        reducedMotion: a11y.reducedMotion,
+        chargeRatio: this.energyPulse.getSnapshot().cooldownProgress,
       });
     } else {
       this.enemyManager?.updateVisuals(0, this.realityManager.mode);
