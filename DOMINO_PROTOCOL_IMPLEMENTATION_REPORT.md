@@ -3,7 +3,7 @@
 **Project:** AXON: THE LAST ITERATION  
 **Official Selected Challenge:** Path A — **THE DOMINO PROTOCOL** (Path B intentionally not implemented)  
 **Mechanism Name:** **THE CAUSALITY PROTOCOL** (*"Reality remembers what you change."*)  
-**Official Reveal Timing & Implementation Start:** Implementation began cleanly at **`2026-11-29 15:47 IST`** (strictly after the 3:00 PM IST official reveal; zero backdating, zero previously implemented mechanics presented as new competition features).  
+**Official Reveal Timing & Implementation History:** Reported Domino Protocol implementation start was **`2026-11-29 15:47 IST`** (strictly after the 3:00 PM IST official reveal). Verified local Git history prior to final audit stands at commit `53da469` (`main` / `origin/main`) following CI repair `fb94ffe` (`fix(ci): track release validation and packaging scripts`). Zero pre-reveal features are misrepresented as special mechanism additions.  
 **Pre-Reveal Repository Baseline Inspected:** Locally inspected working tree prior to starting: `v1.0.0-rc.4` (including the completed `UNRENDER` limited-energy ability built atop `v1.0.0-rc.3`, `52` test files / `138` passing tests, `0` TS errors, `83` voice recordings, `40` music assets, `160` procedural SFX).
 
 ---
@@ -34,9 +34,9 @@
 ### Outcome A — Stable Restoration (Repaired Circuit First)
 **Precondition:** `anchor-ch02-causality-circuit` repaired via UNRENDER (`[Q]` + `[E]`/`[LMB]`).
 1. **Consequence 1 (`causality:powerTransferred`):** Power enters repaired circuit (`MAIN_RESTORED`).
-2. **Consequence 2 (`causality:machineryChanged`):** Main Foundry transfer shuttle (`causality-main-shuttle`) translates smoothly into operational dock (`(17.5, 3.9, -58.2)`).
-3. **Consequence 3 (`causality:circuitResolved`):** Operational machinery disengages `causality-main-route-gate` (`(19.2, 2.5, -58.2)`).
-4. **Consequence 4 (`causality:routeChanged`):** Main Foundry Gantry opens (`mainRouteAccessible = true`), authorizing `anchor-ch02-foundry-span`, `C2-03`, and MASON progression.
+2. **Consequence 2 (`causality:machineryChanged`):** Main Foundry transfer shuttle (`causality-main-shuttle`) engages and translates overhead over `1.1 s` toward operational dock (`(17.5, 3.9, -58.2)`).
+3. **Consequence 3 (`causality:circuitResolved`):** Upon shuttle docking arrival inside `CausalityController.update(fixedDt)`, `causality-main-route-gate` (`(19.2, 2.5, -58.2)`) unlocks cleanly (eliminating premature gate/shuttle desync while checkpoint reconcile completes intermediate transitions deterministically).
+4. **Consequence 4 (`causality:routeChanged`):** Main Foundry Gantry opens (`mainRouteAccessible = true`), authorizing `anchor-ch02-foundry-span`, `C2-03`, and MASON progression (existing MASON entry prerequisites `C2-01..C2-04` and `sentinel-core` remain mandatory).
 5. **Consequence 5 (`causality:objectiveResolved`):** Resolves `causality-main-restoration` once; updates contextual `#hud-causality-card` & plays completion SFX.
 
 ### Outcome B — Circuit Isolation & Backup Power (Unrepaired Fault)
@@ -80,15 +80,15 @@
   - `src/audio/AudioEventRouter.ts` (distinct existing procedural SFX cues for causality steps)
   - `src/core/GameEngine.ts`, `src/main.ts`, `index.html`, `src/styles/main.css` (wiring, `#hud-causality-card` contextual HUD, checkpoint/restart cleanup)
 - **Added Test Suite:**
-  - `tests/Phase22DominoCausalityProtocol.test.ts` — covers deterministic Tests **A–K** (`STABLE_RESTORATION`, `CIRCUIT_ISOLATION`, chained causal dependencies, physical Rapier maintenance & main barriers, MASON gate protection, 0% UNRENDER recovery loop, reality persistence, idempotency, checkpoint/restart, depletion safety, and complete Prologue → AXON Core Overload E2E campaign).
+  - `tests/Phase22DominoCausalityProtocol.test.ts` — implements deterministic Checks **A–K** grouped across **3 Vitest test blocks**:
+    1. *Block 1 (`TESTS A, C, G, H`)*: UNRENDER fault repair, Rapier wall line-of-sight rejection on `causality-structural-power-terminal`, shuttle-synchronized 5-step Outcome A chain, physical Rapier gantry crossing, `[Q]` persistence, and duplicate activation rejection.
+    2. *Block 2 (`TESTS B, D, E, F, I, J`)*: 0% UNRENDER arrival, Outcome B isolation, protected MASON/main gate (`canEnterBossArena('mason') === false`), physical `causality-maintenance-hatch` traversal, Emergency Reality Capacitor recharge (`0% -> 100%`), fault repair, Outcome A upgrade, audio routing, and checkpoint/reset behavior.
+    3. *Block 3 (`TEST K`)*: Full campaign completion check (Prologue → SENTINEL → Causality Isolation & Restoration → MASON → PARADOX → AXON → Core Overload).
 
 ---
 
-## 7. Verification & Remaining Limitations
-- **`npm run typecheck`:** `PASS` (`0` TypeScript errors)
-- **`npm test`:** `PASS` (`53 / 53` test files, `141 / 141` tests passing — all `138` pre-reveal tests preserved plus `3` test blocks verifying deterministic Tests **A–K** in `tests/Phase22DominoCausalityProtocol.test.ts`)
-- **`npm run voice:validate:release`:** `PASS` (`83 / 83 READY`, `100%` licensed & SHA256 verified)
-- **`npm run music:validate:release`:** `PASS` (`40 / 40 READY`, `100%` aligned & SHA256 verified)
-- **`npm run build`:** `PASS` (`225` modules transformed in `379 ms`)
-- **`npm run release:validate-dist`:** `PASS` (`130` dist files, `47.72 MB`, `0` forbidden files)
+## 7. Audit Corrections & Remaining Limitations
+- **Confirmed Audit Improvements Applied:**
+  1. **Terminal Line-of-Sight Occlusion (`CausalityController.ts`):** Added optional Rapier `AnchorRaycastDriver` check in `updateTarget()` so players cannot target/activate the power terminal through Structural Foundry walls.
+  2. **Shuttle-to-Barrier Synchronization (`CausalityController.ts`):** Synchronized `causality-main-route-gate` unlocking and route authorization with physical `causality-main-shuttle` docking (`1.1 s`) in `update(fixedDt)`, with deterministic checkpoint completion inside `reconcileAfterCheckpointRestore()`.
 - **Remaining Limitation:** Live interactive desktop Chrome/Safari WebGL visual & audio playtest remains pending human execution (headless CLI cannot inspect live GPU shader output or Pointer Lock mouse feel; see `docs/MANUAL_PLAYTEST_GUIDE.md`).
