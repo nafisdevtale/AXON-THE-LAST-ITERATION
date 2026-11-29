@@ -11,7 +11,7 @@
 - [x] `npm run release:package` — **PASS** (`release/axon-the-last-iteration-v1.0.0-rc.4-web.zip` `43.13 MB`, `unzip -t` clean, `SHA256SUMS.txt` generated)
 - [x] All 160 procedural Web Audio SFX verified finite, non-silent, safe-peak PCM
 - [x] All 7 AETHERION Reality Energy Terminals verified collision-free in Rapier `RENDERED` and `DIAGNOSTIC` worlds across all 5 sectors
-- [x] `UNRENDER_SKILL_IMPLEMENTATION_REPORT.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, `README.md`, and all design/architecture/balancing docs updated
+- [x] [UNRENDER_SKILL_IMPLEMENTATION_REPORT.md](./history/UNRENDER_SKILL_IMPLEMENTATION_REPORT.md), [CHANGELOG.md](../CHANGELOG.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md), [README.md](../README.md), and all design/architecture/balancing docs updated
 
 ## Manual Pre-Public-Release Gates (Required Before Tagging `v1.0.0`)
 - [ ] Run `npm run preview` and open `http://localhost:4173` in **Google Chrome (macOS)** and **Safari (macOS)**; confirm `0` console/network errors and clean MIME types.
