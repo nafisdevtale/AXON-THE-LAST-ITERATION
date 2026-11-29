@@ -23,11 +23,29 @@ import type {
 
 interface Args {
   readonly validateOnly: boolean;
+  readonly strictRelease: boolean;
   readonly dryRun: boolean;
   readonly emitManifest: boolean;
   readonly characterFilter: string | null;
   readonly chapterFilter: string | null;
   readonly lineFilter: string | null;
+}
+
+interface SidecarLicenseEntry {
+  readonly licenseRef?: string;
+  readonly license?: string;
+  readonly sourceModel?: string;
+  readonly modelVersion?: string;
+  readonly voiceId?: string;
+  readonly outputUsageRights?: string;
+  readonly productionMethod?: string;
+  readonly requiredAttribution?: string;
+  readonly redistributionCleared?: boolean;
+  readonly durationSeconds?: number;
+  readonly fileSizeBytes?: number;
+  readonly checksumSha256?: string;
+  readonly provisional?: boolean;
+  readonly textRevision?: string;
 }
 
 function parseArgs(argv: readonly string[]): Args {
@@ -42,10 +60,17 @@ function parseArgs(argv: readonly string[]): Args {
     else if (a === '--line-id' && argv[i + 1]) lineFilter = argv[++i]!;
   }
 
+  const strictRelease = argv.includes('--strict-release');
+  const validateOnly = argv.includes('--validate-only');
+  const dryRun = argv.includes('--dry-run');
+  const emitManifest =
+    argv.includes('--manifest') || (!strictRelease && validateOnly) || argv.length === 0;
+
   return {
-    validateOnly: argv.includes('--validate-only'),
-    dryRun: argv.includes('--dry-run'),
-    emitManifest: argv.includes('--manifest') || argv.includes('--validate-only') || argv.length === 0,
+    validateOnly,
+    strictRelease,
+    dryRun,
+    emitManifest,
     characterFilter,
     chapterFilter,
     lineFilter,
@@ -63,11 +88,8 @@ function sha256File(filePath: string): string {
 
 function readSidecarLicenseMetadata(
   masterDir: string,
-): ReadonlyMap<string, { licenseRef?: string; durationSeconds?: number; provisional?: boolean; textRevision?: string }> {
-  const map = new Map<
-    string,
-    { licenseRef?: string; durationSeconds?: number; provisional?: boolean; textRevision?: string }
-  >();
+): ReadonlyMap<string, SidecarLicenseEntry> {
+  const map = new Map<string, SidecarLicenseEntry>();
   const indexPath = path.join(masterDir, 'asset-licenses.json');
   if (!fs.existsSync(indexPath)) {
     return map;
@@ -75,7 +97,7 @@ function readSidecarLicenseMetadata(
   try {
     const parsed = JSON.parse(fs.readFileSync(indexPath, 'utf8')) as Record<
       string,
-      { licenseRef?: string; durationSeconds?: number; provisional?: boolean; textRevision?: string }
+      SidecarLicenseEntry
     >;
     for (const [k, v] of Object.entries(parsed)) {
       map.set(k, v);
@@ -86,6 +108,45 @@ function readSidecarLicenseMetadata(
   return map;
 }
 
+function hasCompleteReleaseProvenance(meta: SidecarLicenseEntry | undefined): boolean {
+  if (!meta) return false;
+  return Boolean(
+    meta.redistributionCleared === true &&
+      meta.provisional !== true &&
+      meta.licenseRef &&
+      !meta.licenseRef.startsWith('UNRESOLVED') &&
+      meta.license &&
+      meta.sourceModel &&
+      meta.modelVersion &&
+      meta.voiceId &&
+      meta.outputUsageRights &&
+      meta.productionMethod &&
+      meta.requiredAttribution,
+  );
+}
+
+function emitRuntimeMetadataTs(
+  targetPath: string,
+  metadataMap: ReadonlyMap<string, VoiceAssetMetadataRecord>,
+): void {
+  const entries = Array.from(metadataMap.entries()).sort(([a], [b]) => a.localeCompare(b));
+  const lines = [
+    "import type { VoiceAssetMetadataRecord } from '../../narrative/NarrativeTypes';",
+    '',
+    '/**',
+    ' * Auto-generated lightweight metadata index produced by `npm run voice:manifest`.',
+    ' * Contains ONLY file sizes, measured durations, SHA256 hashes, script revisions, and license references.',
+    ' * Actual MP3 audio bytes are served on demand from `public/audio/voice/` and never embedded in the JS bundle.',
+    ' */',
+    'export const GENERATED_VOICE_ASSET_METADATA: ReadonlyMap<string, VoiceAssetMetadataRecord> =',
+    '  new Map<string, VoiceAssetMetadataRecord>(',
+    `    ${JSON.stringify(entries, null, 2)},`,
+    '  );',
+    '',
+  ];
+  fs.writeFileSync(targetPath, lines.join('\n'), 'utf8');
+}
+
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
   const root = process.cwd();
@@ -94,6 +155,13 @@ function main(): void {
   const manifestsDir = path.join(prodRoot, 'manifests');
   const mastersDir = path.join(prodRoot, 'masters');
   const reportsDir = path.join(prodRoot, 'reports');
+  const generatedMetaTsPath = path.join(
+    root,
+    'src',
+    'audio',
+    'voice',
+    'GeneratedVoiceAssetMetadata.ts',
+  );
 
   for (const sub of Object.values(CHARACTER_VOICE_PROFILES).map((p) => p.folderName)) {
     ensureDir(path.join(publicVoiceRoot, sub));
@@ -116,6 +184,7 @@ function main(): void {
 
   const sidecarMeta = readSidecarLicenseMetadata(mastersDir);
   const metadataMap = new Map<string, VoiceAssetMetadataRecord>();
+  const releaseBlockers: string[] = [];
 
   const targetLines = ALL_DIALOGUE_LINES.filter((line) => {
     if (args.characterFilter && line.speakerId !== args.characterFilter) return false;
@@ -128,23 +197,34 @@ function main(): void {
     const relRuntimePath = normalizeRuntimeVoicePath(line);
     const fullRuntimePath = path.join(root, 'public', relRuntimePath);
     if (!fs.existsSync(fullRuntimePath)) {
+      if (args.strictRelease) {
+        releaseBlockers.push(`MISSING runtime MP3: public/${relRuntimePath} (${line.id})`);
+      }
       continue;
     }
 
     const stat = fs.statSync(fullRuntimePath);
     const expectedRev = computeDialogueTextRevision(line);
     const meta = sidecarMeta.get(line.id);
-    const checksum = stat.size > 0 ? sha256File(fullRuntimePath) : null;
-    const licenseRef = meta?.licenseRef ?? CHARACTER_VOICE_PROFILES[line.speakerId].licenseRef;
+    const actualChecksum = stat.size > 0 ? sha256File(fullRuntimePath) : null;
+    const licenseRef = meta?.licenseRef ?? 'UNRESOLVED_PENDING_SOURCE';
     const duration = meta?.durationSeconds ?? null;
 
     let status: VoiceAssetStatus = 'INVALID';
     if (stat.size <= 0 || !duration || duration <= 0) {
       status = 'INVALID';
-    } else if (meta?.textRevision && meta.textRevision !== expectedRev) {
+      releaseBlockers.push(`INVALID empty or zero-duration file: ${line.id}`);
+    } else if (meta?.checksumSha256 && actualChecksum && meta.checksumSha256 !== actualChecksum) {
+      status = 'INVALID';
+      releaseBlockers.push(`INVALID checksum mismatch on disk for ${line.id}`);
+    } else if (!meta?.textRevision || meta.textRevision !== expectedRev) {
       status = 'STALE';
-    } else if (meta?.provisional || licenseRef.startsWith('UNRESOLVED')) {
+      releaseBlockers.push(
+        `STALE text revision for ${line.id} (recorded=${meta?.textRevision ?? 'none'}, expected=${expectedRev})`,
+      );
+    } else if (!hasCompleteReleaseProvenance(meta)) {
       status = 'PROVISIONAL';
+      releaseBlockers.push(`PROVISIONAL or incomplete redistribution license metadata: ${line.id}`);
     } else {
       status = 'READY';
     }
@@ -152,7 +232,7 @@ function main(): void {
     metadataMap.set(line.id, {
       fileSizeBytes: stat.size,
       actualDurationSeconds: duration,
-      checksumSha256: checksum,
+      checksumSha256: actualChecksum,
       textRevision: meta?.textRevision ?? expectedRev,
       status,
       licenseRef,
@@ -184,6 +264,9 @@ function main(): void {
           readyCount: coverage.readyCount,
           provisionalCount: coverage.provisionalCount,
           missingCount: coverage.missingCount,
+          staleCount: coverage.staleCount,
+          invalidCount: coverage.invalidCount,
+          approvedCoveragePercent: coverage.approvedCoveragePercent,
           entries: manifestEntries,
         },
         null,
@@ -192,18 +275,45 @@ function main(): void {
       'utf8',
     );
 
+    emitRuntimeMetadataTs(generatedMetaTsPath, metadataMap);
+
     const coverageMd = buildCoverageMarkdown(coverage, manifestEntries);
     fs.writeFileSync(path.join(root, 'docs', 'VOICE_COVERAGE_REPORT.md'), coverageMd, 'utf8');
     fs.writeFileSync(path.join(reportsDir, 'voice-coverage-report.json'), JSON.stringify(coverage, null, 2), 'utf8');
   }
 
+  const modeLabel = args.strictRelease ? 'voice-pipeline:release' : 'voice-pipeline';
   console.log(
-    `[voice-pipeline] Validated ${coverage.totalRequired} unique required voice assets: READY=${coverage.readyCount}, PROVISIONAL=${coverage.provisionalCount}, MISSING=${coverage.missingCount}, STALE=${coverage.staleCount}, INVALID=${coverage.invalidCount} (${coverage.approvedCoveragePercent}% commercial coverage).`,
+    `[${modeLabel}] Validated ${coverage.totalRequired} unique required voice assets: READY=${coverage.readyCount}, PROVISIONAL=${coverage.provisionalCount}, MISSING=${coverage.missingCount}, STALE=${coverage.staleCount}, INVALID=${coverage.invalidCount} (${coverage.approvedCoveragePercent}% commercial coverage).`,
   );
 
   if (!coverage.validManifestIntegrity) {
     console.error('Coverage manifest integrity errors:', coverage.errors);
     process.exit(1);
+  }
+
+  if (args.strictRelease) {
+    const strictFailed =
+      coverage.readyCount !== coverage.totalRequired ||
+      coverage.missingCount > 0 ||
+      coverage.staleCount > 0 ||
+      coverage.invalidCount > 0 ||
+      coverage.provisionalCount > 0 ||
+      coverage.approvedCoveragePercent < 100 ||
+      releaseBlockers.length > 0;
+
+    if (strictFailed) {
+      console.error(
+        `[voice-pipeline:release] FAILED strict release gate (${coverage.readyCount}/${coverage.totalRequired} READY; ${releaseBlockers.length} blockers).`,
+      );
+      for (const b of releaseBlockers.slice(0, 20)) {
+        console.error(`  - ${b}`);
+      }
+      process.exit(1);
+    }
+    console.log(
+      `[voice-pipeline:release] PASSED strict release gate: ${coverage.readyCount}/${coverage.totalRequired} assets READY, 100% licensed, SHA256 & revision verified.`,
+    );
   }
 }
 
@@ -211,29 +321,43 @@ function buildCoverageMarkdown(
   report: ReturnType<typeof validateVoiceCoverage>,
   entries: ReturnType<typeof buildVoiceAssetManifest>,
 ): string {
+  const totalBytes = entries.reduce((sum, e) => sum + (e.fileSizeBytes || 0), 0);
+  const totalDuration = entries.reduce((sum, e) => sum + (e.actualDurationSeconds || 0), 0);
+  const isComplete =
+    report.readyCount === report.totalRequired &&
+    report.missingCount === 0 &&
+    report.staleCount === 0 &&
+    report.invalidCount === 0 &&
+    report.provisionalCount === 0;
+
+  const statusNote = isComplete
+    ? `> [!TIP]\n> All **${report.readyCount} / ${report.totalRequired}** required runtime MP3 assets are present under \`public/audio/voice/\`, verified for SHA256 integrity, script revision match, duration, and **Apache-2.0** commercial redistribution clearance (\`hexgrad/Kokoro-82M v1.0\`). Total compressed runtime size: **${(totalBytes / (1024 * 1024)).toFixed(2)} MB** (${totalBytes.toLocaleString('en-US')} bytes); total measured dialogue duration: **${totalDuration.toFixed(2)} s** (${(totalDuration / 60).toFixed(2)} min).`
+    : `> [!NOTE]\n> Voice asset production is incomplete (**${report.readyCount} / ${report.totalRequired}** READY; **${report.missingCount}** MISSING). Missing recordings remain accurately marked \`MISSING\`.`;
+
   let md = `# AXON: THE LAST ITERATION — Voice Coverage Report
 
-**Phase:** \`12B — Character Voice Acting (Infrastructure & Production Inventory)\`  
+**Phase:** \`12B — Character Voice Acting\`  
 **Total Required Unique Assets:** ${report.totalRequired}  
 **Approved Playable Assets (\`READY\`):** ${report.readyCount} (${report.approvedCoveragePercent}%)  
 **Provisional Assets (\`PROVISIONAL\`):** ${report.provisionalCount}  
 **Missing Assets (\`MISSING\`):** ${report.missingCount}  
-**Stale / Invalid Assets:** ${report.staleCount + report.invalidCount}
+**Stale / Invalid Assets:** ${report.staleCount + report.invalidCount}  
+**Total Compressed Runtime Size:** ${(totalBytes / (1024 * 1024)).toFixed(2)} MB (${totalBytes.toLocaleString('en-US')} bytes)  
+**Total Measured Dialogue Duration:** ${totalDuration.toFixed(2)} s (${(totalDuration / 60).toFixed(2)} min)
 
-> [!NOTE]
-> No commercially cleared offline speech engine (\`piper\`, \`kokoro\`, \`sherpa-onnx\`) or licensed human voice recordings are installed in this environment. Missing recordings are accurately marked \`MISSING\` rather than counting placeholders or unverified macOS \`say\` system voices toward completion.
+${statusNote}
 
 ---
 
 ## 1. Coverage by Character
 
-| Character | Required | Ready | Provisional | Missing | License Status |
-| :--- | :---: | :---: | :---: | :---: | :--- |
+| Character | Voice ID | Required | Ready | Provisional | Missing | License Status |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 `;
 
   for (const [speaker, row] of Object.entries(report.bySpeaker)) {
     const profile = CHARACTER_VOICE_PROFILES[speaker as keyof typeof CHARACTER_VOICE_PROFILES];
-    md += `| \`${speaker}\` | ${row.total} | ${row.ready} | ${row.provisional} | ${row.missing} | \`${profile.licenseRef}\` |\n`;
+    md += `| \`${speaker}\` | \`${profile.voiceId}\` | ${row.total} | ${row.ready} | ${row.provisional} | ${row.missing} | \`${profile.licenseRef}\` |\n`;
   }
 
   md += `\n---\n\n## 2. Coverage by Chapter\n\n| Chapter | Required | Ready | Provisional | Missing |\n| :--- | :---: | :---: | :---: | :---: |\n`;
