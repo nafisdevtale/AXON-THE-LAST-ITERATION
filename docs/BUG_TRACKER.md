@@ -76,7 +76,7 @@
 ### `QA-BLOCK-01` — Live Graphical Browser Verification Pending (External Environment Blocker)
 - **Reproduction Steps:** Invoke `chrome_devtools` MCP `list_pages` against installed Google Chrome `158.0.8127.38`.
 - **Expected Behaviour:** Attach to live Chrome tab at `http://localhost:5173` / `http://localhost:4173` for live FPS, WebGL, Pointer Lock, and audio QA.
-- **Actual Behaviour:** `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort`.
+- **Actual Behaviour:** `ENOENT: ~/Library/Application Support/Google/Chrome/DevToolsActivePort`.
 - **Root Cause:** Remote debugging (`chrome://inspect/#remote-debugging`) is not enabled on the local user's Chrome instance and Playwright is not installed.
 - **Resolution Path:** User manual desktop playtest per `docs/MANUAL_PLAYTEST_GUIDE.md` OR user enables `chrome://inspect/#remote-debugging` / approves Playwright installation prior to promoting `v1.0.0-rc.1` to `v1.0.0`.
 - **Verification Status:** **OPEN (EXPLICIT RELEASE BLOCKER FOR v1.0.0)**.
