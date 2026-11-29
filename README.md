@@ -87,6 +87,57 @@ npm run release:package         # Build verified release/axon-the-last-iteration
 - **Session-Only Continuation:** `CONTINUE (SESSION ONLY)` resumes an active in-memory session within the open browser tab; cross-reload save files and cloud saves are intentionally not included.
 - **Screenshots:** Live gameplay captures will be added after manual desktop browser playtesting (`docs/MANUAL_PLAYTEST_GUIDE.md`); no fabricated screenshots are included.
 
+---
+
+## SPECIAL MECHANISM — THE DOMINO PROTOCOL
+
+- **Selected Competition Challenge:** Path A — **THE DOMINO PROTOCOL** (Path B intentionally omitted)
+- **Mechanism Name:** **THE CAUSALITY PROTOCOL** (*"Reality remembers what you change."*)
+- **Development Timeline:** Implemented cleanly after the official 3:00 PM IST reveal (work started `2026-11-29 15:47 IST`, built atop the existing `v1.0.0-rc.4` codebase with zero backdated or misrepresented baseline features).
+
+### Concept & Interconnected Systems
+Inside Chapter 02 (**Structural Foundry**, `structural-sector`), NK-07 confronts a damaged industrial power grid connecting **7 gameplay systems**:
+1. **Rendered Physical Interaction:** `FOUNDRY POWER DISTRIBUTION TERMINAL` (`causality-structural-power-terminal` at `(7.4, 0, -61.0)` — identical `[E] ACTIVATE POWER DISTRIBUTION` input).
+2. **UNRENDER & Geometry Anchors:** `anchor-ch02-causality-circuit` (`(13.2, 1.55, -55.2)` — requires `[Q]` UNRENDER Diagnostic repair of the fractured copper busbars).
+3. **Power Distribution State:** Centralized `CausalityController` tracking `circuitCondition`, `gridCondition`, `mainMachineryState`, and `backupPowerState`.
+4. **Physical Machinery:** Kinematic overhead gantry transfer shuttle (`causality-main-shuttle`) and hydraulic backup piston (`causality-backup-piston`).
+5. **Physical Rapier Barriers & Routes:** Gantry security gate (`causality-main-route-gate`) and North Maintenance Substation hatch (`causality-maintenance-hatch`).
+6. **Emergency Energy Recovery:** `unrender-causality-emergency` (`(21.5, 0, -66.2)`), sealed behind `causality-maintenance-hatch` and locked offline until Backup Power engages.
+7. **Campaign & Guardian Progression:** `AnchorInteractionSystem` blocks the upper foundry repair span (`anchor-ch02-foundry-span`), and `CampaignManager.canEnterBossArena('mason')` keeps MASON sealed until the Main Foundry Circuit is stably restored.
+
+### Causal Domino Flow
+
+```mermaid
+flowchart TD
+    A["Player presses [E] ACTIVATE POWER DISTRIBUTION<br/>(causality-structural-power-terminal in Rendered Mode)"] --> B{"Was anchor-ch02-causality-circuit<br/>repaired via UNRENDER [Q]?"}
+    B -- "Yes (REPAIRED)" --> C1["C1: Power transfers to repaired circuit<br/>(MAIN_RESTORED)"]
+    C1 --> C2["C2: Main Foundry Shuttle engages<br/>(OPERATIONAL)"]
+    C2 --> C3["C3: causality-main-route-gate disengages"]
+    C3 --> C4["C4: Main Gantry & anchor-ch02-foundry-span open"]
+    C4 --> C5["C5: Causality restoration resolved -> MASON authorized"]
+    B -- "No (FAULTY)" --> D1["C1: Power surge hits unresolved fault"]
+    D1 --> D2["C2: Breaker isolates Main Bus<br/>(ISOLATED_BACKUP, Main Gate sealed)"]
+    D2 --> D3["C3: Backup Power redirects & Backup Piston rises"]
+    D3 --> D4["C4: causality-maintenance-hatch opens<br/>& Emergency Reality Capacitor comes online"]
+    D4 --> D5["C5: Player recharges UNRENDER (2.0s), repairs fault [Q]+[E],<br/>and reactivates terminal [E] for Outcome A"]
+```
+
+### Outcomes, Persistence & Strategic Decision
+- **Outcome A (Stable Restoration):** Players with sufficient UNRENDER energy inspect & repair the fractured busbars in Diagnostic Mode first, then trigger the Power Terminal to unlock the Main Gantry Gate in one pass without detour traversal.
+- **Outcome B (Circuit Isolation & Emergency Loop):** Players with depleted/low UNRENDER energy (or hasty exploration) trip the breaker when activating the terminal with an unrepaired fault — automatically isolating Main Power while physically unsealing the North Maintenance Substation (`unrender-causality-emergency`) so NK-07 can recharge UNRENDER via real traversal, repair the fault, and return to restore Outcome A.
+- **Persistence & Idempotency:** Outcomes persist across `[Q]` reality shifts, pause/resume, leaving/re-entering Structural Foundry, and campaign checkpoints (`reconcileAfterCheckpointRestore()`). Repeated `[E]` presses cannot duplicate rewards, energy, or events, and a New Campaign (`resetNewCampaign()`) resets every barrier, circuit, and kinetic piece to standby.
+
+### Exact Gameplay Location & How to Experience Both Outcomes
+- **Location:** **Chapter 02 — Structural Foundry** (`structural-sector`, east off Guardian Chamber 02 vestibule; terminal at `(7.4, 0, -61.0)`, fault anchor at `(13.2, 1.55, -55.2)`, maintenance substation behind `(21.5, 1.9, -62.5)`).
+- **Direct Outcome A:** Enter Structural Foundry -> press `[Q]` (`UNRENDER`) -> activate `Structural Power Circuit Conduit` at `(13.2, 1.55, -55.2)` -> press `[Q]` back to Rendered Mode -> press `[E]` on `FOUNDRY POWER DISTRIBUTION TERMINAL`.
+- **Outcome B → Recovery → Outcome A:** Enter Structural Foundry -> immediately press `[E]` on `FOUNDRY POWER DISTRIBUTION TERMINAL` before repairing the circuit -> main grid isolates & north maintenance hatch opens -> enter `(21.5, 0, -66.2)` to recharge UNRENDER at the Emergency Reality Capacitor -> exit, repair `(13.2, 1.55, -55.2)` via `[Q]+[E]`, and reactivate the terminal `[E]` for full restoration.
+
+### Technical Architecture & Verification (`DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md`)
+- Core modules: `src/causality/CausalityTypes.ts`, `src/causality/CausalityConfig.ts`, `src/causality/CausalityController.ts`, `src/causality/CausalityVisualController.ts`, integrated through `TypedEventBus` (`causality:*`), `StructuralSector.ts`, `AnchorInteractionSystem.ts`, `UnrenderPowerStationManager.ts`, `CampaignManager.ts`, `AudioEventRouter.ts`, and `GameEngine.ts`.
+- Verification results and full engineering audit are documented in [DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md](./DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md). Live gameplay screenshots are omitted intentionally pending manual browser playtesting (`docs/MANUAL_PLAYTEST_GUIDE.md`).
+
+---
+
 ## Licensing & Acknowledgements
 - Runtime dependencies: **Three.js** (`MIT`) and **Rapier 3D** (`@dimforge/rapier3d-compat`, `Apache-2.0`).
 - Voice assets produced offline with **Kokoro-82M v1.0** (`Apache-2.0`); soundtrack composed and synthesized procedurally for this project.
