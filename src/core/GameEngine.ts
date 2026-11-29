@@ -875,11 +875,15 @@ export class GameEngine {
 
     this.dom.startButton.removeEventListener('click', this.handleStartClick);
     this.dom.restartButton.removeEventListener('click', this.handleRestartClick);
+    this.dom.defeatTitleButton?.removeEventListener('click', this.handleDefeatTitleClick);
     this.dom.completeRestartButton.removeEventListener('click', this.handleCompleteRestartClick);
     this.dom.completeMenuButton.removeEventListener('click', this.handleCompleteMenuClick);
     this.dom.sensitivitySlider.removeEventListener('input', this.handleSensitivityInput);
     this.dom.subtitleEnabledToggle.removeEventListener('change', this.handleSubtitleToggle);
     this.dom.subtitleSizeButton.removeEventListener('click', this.handleSubtitleSizeClick);
+    window.removeEventListener('keydown', this.handleWindowKeyDown);
+    this.uiScreenController?.dispose();
+    this.uiScreenController = null;
 
     this.audioSettingsUI?.dispose();
     this.musicManager?.dispose();
@@ -954,13 +958,17 @@ export class GameEngine {
   }
 
   private bindEvents(): void {
-    this.dom.startButton.addEventListener('click', this.handleStartClick);
+    if (!this.dom.uiScreenDom) {
+      this.dom.startButton.addEventListener('click', this.handleStartClick);
+    }
     this.dom.restartButton.addEventListener('click', this.handleRestartClick);
+    this.dom.defeatTitleButton?.addEventListener('click', this.handleDefeatTitleClick);
     this.dom.completeRestartButton.addEventListener('click', this.handleCompleteRestartClick);
     this.dom.completeMenuButton.addEventListener('click', this.handleCompleteMenuClick);
     this.dom.sensitivitySlider.addEventListener('input', this.handleSensitivityInput);
     this.dom.subtitleEnabledToggle.addEventListener('change', this.handleSubtitleToggle);
     this.dom.subtitleSizeButton.addEventListener('click', this.handleSubtitleSizeClick);
+    window.addEventListener('keydown', this.handleWindowKeyDown);
 
     this.unsubscribers.push(
       this.eventBus.on('state:changed', ({ to }) => {
@@ -1498,6 +1506,10 @@ export class GameEngine {
     this.dom.hudBossBar.classList.toggle('is-shielded', snap.shieldActive);
     this.dom.hudBoss.classList.toggle('is-paradox', snap.bossId === 'paradox');
     this.dom.hudBoss.classList.toggle('is-axon', snap.bossId === 'axon');
+    this.dom.hudBoss.classList.toggle('boss-theme-sentinel', snap.bossId === 'sentinel');
+    this.dom.hudBoss.classList.toggle('boss-theme-mason', snap.bossId === 'mason');
+    this.dom.hudBoss.classList.toggle('boss-theme-paradox', snap.bossId === 'paradox');
+    this.dom.hudBoss.classList.toggle('boss-theme-axon', snap.bossId === 'axon');
 
     const statusSuffix =
       (snap.bossId === 'paradox' || (snap.bossId === 'axon' && snap.dimensionalState)) &&
@@ -1632,19 +1644,29 @@ export class GameEngine {
         this.dom.overlay.classList.remove('hidden');
         this.dom.overlayTitle.textContent = 'AXON: THE LAST ITERATION';
         this.dom.overlaySubtitle.textContent = 'Every escape has happened before.';
-        this.dom.startButton.textContent = 'ENTER SIMULATION';
+        this.uiScreenController?.setSessionStatus(
+          this.hasStartedSession,
+          this.hasAnyCheckpoint(),
+        );
+        this.uiScreenController?.showTitleScreen();
+        if (!this.uiScreenController) {
+          this.dom.startButton.textContent = 'ENTER SIMULATION';
+        }
         break;
       case 'PLAYING':
+        this.hasStartedSession = true;
         this.dom.overlay.classList.add('hidden');
         this.dom.defeatOverlay.classList.add('hidden');
         this.dom.completeOverlay.classList.add('hidden');
         this.dom.hud.classList.remove('hidden');
-    this.dom.hudStatus.textContent = this.playerController?.isGrounded ? 'GROUNDED' : 'AIRBORNE';
-    this.updateHealthHud();
-    this.updateDashHud();
-    this.updateWeaponHud();
-    this.updateCampaignHud();
-    break;
+        this.uiScreenController?.setSessionStatus(true, this.hasAnyCheckpoint());
+        this.uiScreenController?.showGameplay();
+        this.dom.hudStatus.textContent = this.playerController?.isGrounded ? 'GROUNDED' : 'AIRBORNE';
+        this.updateHealthHud();
+        this.updateDashHud();
+        this.updateWeaponHud();
+        this.updateCampaignHud();
+        break;
       case 'PAUSED':
         this.clearStatusTimer();
         this.dom.dashFx.classList.remove('is-active');
@@ -1659,9 +1681,16 @@ export class GameEngine {
         this.dom.defeatOverlay.classList.add('hidden');
         this.dom.completeOverlay.classList.add('hidden');
         this.dom.overlay.classList.remove('hidden');
-        this.dom.overlayTitle.textContent = 'SIMULATION PAUSED';
-        this.dom.overlaySubtitle.textContent = 'Pointer lock released. Resume when ready.';
-        this.dom.startButton.textContent = 'RESUME SIMULATION';
+        this.uiScreenController?.setSessionStatus(
+          this.hasStartedSession,
+          this.hasAnyCheckpoint(),
+        );
+        this.uiScreenController?.showPauseMenu();
+        if (!this.uiScreenController) {
+          this.dom.overlayTitle.textContent = 'SIMULATION PAUSED';
+          this.dom.overlaySubtitle.textContent = 'Pointer lock released. Resume when ready.';
+          this.dom.startButton.textContent = 'RESUME SIMULATION';
+        }
         break;
       case 'DEFEATED':
         this.clearStatusTimer();
@@ -1684,6 +1713,10 @@ export class GameEngine {
             : this.campaignManager?.checkpoints.hasCheckpoint
               ? 'RESTART FROM CAMPAIGN CHECKPOINT'
               : 'RESTART SIMULATION';
+        if (this.dom.defeatHint) {
+          this.dom.defeatHint.textContent = this.computeDefeatHint();
+        }
+        this.uiScreenController?.showEndOverlay('DEFEAT');
         this.dom.defeatOverlay.classList.remove('hidden');
         break;
       case 'COMPLETED':
@@ -1701,6 +1734,7 @@ export class GameEngine {
         this.dom.hud.classList.add('hidden');
         this.dom.overlay.classList.add('hidden');
         this.dom.defeatOverlay.classList.add('hidden');
+        this.uiScreenController?.showEndOverlay('COMPLETE');
         this.dom.completeOverlay.classList.remove('hidden');
         this.endingPresentation?.start();
         break;
@@ -1709,7 +1743,7 @@ export class GameEngine {
         this.dom.hud.classList.add('hidden');
         this.dom.defeatOverlay.classList.add('hidden');
         this.dom.completeOverlay.classList.add('hidden');
-        this.dom.overlay.classList.remove('hidden');
+        this.dom.overlay.classList.add('hidden');
         break;
     }
   }
@@ -1817,20 +1851,194 @@ export class GameEngine {
   private readonly handleSensitivityInput = (): void => {
     const val = Number(this.dom.sensitivitySlider.value);
     if (!Number.isFinite(val)) return;
-    this.input.setMouseSensitivity(val);
-    this.dom.sensitivityValue.textContent = `${val.toFixed(2)}x`;
+    this.userSettings.updateControls({ mouseSensitivity: val });
   };
 
   private readonly handleSubtitleToggle = (): void => {
-    this.subtitleController?.updateSettings({
-      enabled: this.dom.subtitleEnabledToggle.checked,
+    this.userSettings.updateAccessibility({
+      subtitlesEnabled: this.dom.subtitleEnabledToggle.checked,
     });
   };
 
   private readonly handleSubtitleSizeClick = (): void => {
-    const current = this.subtitleController?.getSettings().size ?? 'STANDARD';
+    const current = this.userSettings.getSnapshot().accessibility.subtitleSize;
     const next = current === 'STANDARD' ? 'LARGE' : 'STANDARD';
-    this.subtitleController?.updateSettings({ size: next });
-    this.dom.subtitleSizeButton.textContent = `SUBTITLE SIZE: ${next}`;
+    this.userSettings.updateAccessibility({ subtitleSize: next });
   };
+
+  private readonly handleDefeatTitleClick = (): void => {
+    if (this.stateMachine.state !== 'DEFEATED') return;
+    this.audioManager?.play('ui.button.activate');
+    this.stateMachine.transition('READY');
+  };
+
+  private readonly handleWindowKeyDown = (event: KeyboardEvent): void => {
+    if (event.code !== 'Escape') return;
+    if (this.uiScreenController?.handleEscapeKey()) {
+      event.preventDefault();
+    }
+  };
+
+  private initPhase13UI(): void {
+    this.unsubscribers.push(
+      this.userSettings.subscribe((snap) => {
+        this.applyUserSettings(snap);
+      }),
+    );
+
+    if (!this.dom.uiScreenDom) return;
+    this.uiScreenController = new UIScreenController(this.dom.uiScreenDom, this.userSettings, {
+      onNewGame: () => {
+        if (this.hasStartedSession) {
+          this.resetSession();
+        }
+        this.startOrResumeGameplay();
+      },
+      onContinueSession: () => {
+        if (this.hasStartedSession) {
+          this.startOrResumeGameplay();
+        }
+      },
+      onResumeGame: () => {
+        this.startOrResumeGameplay();
+      },
+      onRestartCheckpoint: () => {
+        if (this.bossManager?.hasActiveBoss && this.restoreFromBossCheckpoint()) {
+          this.startOrResumeGameplay();
+          return;
+        }
+        if (this.restoreFromCampaignCheckpoint()) {
+          this.startOrResumeGameplay();
+          return;
+        }
+        this.resetSession();
+        this.startOrResumeGameplay();
+      },
+      onReturnToTitle: () => {
+        if (this.stateMachine.canTransition('READY')) {
+          this.stateMachine.transition('READY');
+        }
+      },
+      onRetryInit: () => {
+        window.location.reload();
+      },
+      getJournalContext: () => this.buildJournalContext(),
+      onUiClickSound: () => {
+        void this.audioManager?.initialize().then(() => {
+          this.audioManager?.play('ui.button.activate');
+        });
+      },
+    });
+  }
+
+  private startOrResumeGameplay(): void {
+    if (
+      this.stateMachine.state !== 'READY' &&
+      this.stateMachine.state !== 'PAUSED' &&
+      this.stateMachine.state !== 'DEFEATED'
+    ) {
+      return;
+    }
+    void this.audioManager?.initialize().then(() => {
+      this.audioManager?.play('ui.button.activate');
+      this.voiceAdapter?.preloadPrologue();
+      this.musicManager?.preloadStartupEssentials();
+      this.musicManager?.reconcile('gesture_unlock');
+      void this.audioManager?.resume();
+    });
+    this.input.requestPointerLock();
+  }
+
+  private applyUserSettings(snap: UserSettingsSnapshot): void {
+    this.renderSystem.applyGraphicsSettings(snap.graphics);
+    this.sceneManager.applyGraphicsSettings(snap.graphics);
+    this.combatEffects.applyGraphicsSettings(snap.graphics);
+
+    this.input.setMouseSensitivity(snap.controls.mouseSensitivity);
+    this.playerController?.setInvertY(snap.controls.invertY);
+    this.dom.sensitivitySlider.value = snap.controls.mouseSensitivity.toFixed(2);
+    this.dom.sensitivityValue.textContent = `${snap.controls.mouseSensitivity.toFixed(2)}x`;
+
+    this.dom.subtitleEnabledToggle.checked = snap.accessibility.subtitlesEnabled;
+    this.dom.subtitleSizeButton.textContent = `SUBTITLE SIZE: ${snap.accessibility.subtitleSize}`;
+    this.subtitleController?.updateSettings({
+      enabled: snap.accessibility.subtitlesEnabled,
+      size: snap.accessibility.subtitleSize,
+      highContrastBg: true,
+    });
+    this.subtitleController?.applyAccessibility({
+      opacity: snap.accessibility.subtitleOpacity,
+      highContrast: snap.accessibility.highContrast,
+    });
+
+    this.sceneManager.setReducedMotion(
+      snap.accessibility.reducedMotion || snap.accessibility.reducedCameraShake,
+    );
+    this.combatEffects.setReducedScreenFlash(snap.accessibility.reducedScreenFlash);
+
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('a11y-high-contrast', snap.accessibility.highContrast);
+      document.body.classList.toggle('a11y-reduced-motion', snap.accessibility.reducedMotion);
+      document.body.classList.toggle('a11y-reduced-flash', snap.accessibility.reducedScreenFlash);
+    }
+  }
+
+  private hasAnyCheckpoint(): boolean {
+    return Boolean(
+      this.bossManager?.checkpointManager.hasCheckpoint ||
+        this.campaignManager?.checkpoints.hasCheckpoint,
+    );
+  }
+
+  private buildJournalContext() {
+    const snap = this.campaignManager?.getProgressSnapshot();
+    const history = this.narrativeManager?.getDialogueManager().getHistory() ?? [];
+    const collectedCores = new Set(this.bossManager?.coreManager.getCollectedCores() ?? []);
+
+    return {
+      chapterLabel: snap?.activeChapterTitle ?? 'PROLOGUE — WAKE UP',
+      chapterSummary: snap?.activeCheckpointLabel
+        ? `Active Checkpoint: ${snap.activeCheckpointLabel}.`
+        : 'Containment Wing NK-07 active.',
+      objectiveTitle: snap?.activePrimaryObjective?.title ?? 'PROCEED',
+      objectiveDetail: snap?.activePrimaryObjective?.description ?? '',
+      discoveredRecords: history.map((entry) => ({
+        speaker: entry.speakerDisplayName,
+        text: entry.text,
+        chapterId: entry.chapterId,
+      })),
+      cores: [
+        {
+          id: 'sentinel-core',
+          name: 'ACCESS CORE (SENTINEL)',
+          collected: collectedCores.has('sentinel-core'),
+        },
+        {
+          id: 'mason-core',
+          name: 'STRUCTURE CORE (MASON)',
+          collected: collectedCores.has('mason-core'),
+        },
+        {
+          id: 'paradox-core',
+          name: 'CONTINUITY CORE (PARADOX)',
+          collected: collectedCores.has('paradox-core'),
+        },
+      ],
+    };
+  }
+
+  private computeDefeatHint(): string {
+    switch (this.defeatedDuringBossId) {
+      case 'sentinel':
+        return 'TIP: Activate Diagnostic Mode [Q] to locate SENTINEL shield relay anchors, press [E] to disrupt shielding, and Phase Dash [SPACE] across shockwaves.';
+      case 'mason':
+        return 'TIP: Use elevated cover when MASON reshapes arena pillars, disable structural conduits in Diagnostic Mode [Q], then target the exposed Foundry core.';
+      case 'paradox':
+        return 'TIP: Watch PARADOX dimensional alignment—match Rendered or Diagnostic Mode [Q] to strike the true entity and clear destabilized echoes.';
+      case 'axon':
+        return 'TIP: Adapt across AXON phases—switch realities [Q], synchronize all three Guardian Cores when prompted, and Phase Dash [SPACE] clear of convergence rings.';
+      default:
+        return 'TIP: Toggle Diagnostic Mode [Q] to reveal weak points and Geometry Anchors, and use Phase Dash [SPACE] to evade incoming projectiles.';
+    }
+  }
 }
