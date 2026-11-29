@@ -95,6 +95,9 @@ export class EnemyVisualFactory {
 
     let mainMesh: THREE.Mesh;
     let rotatingSegment: THREE.Object3D | null = null;
+    let secondarySegment: THREE.Object3D | null = null;
+    let leftShoulderMesh: THREE.Mesh | null = null;
+    let rightShoulderMesh: THREE.Mesh | null = null;
     let shieldMesh: THREE.Mesh | null = null;
     let weakPointMesh: THREE.Mesh | null = null;
     let diagnosticOutline: THREE.LineSegments | null = null;
@@ -114,6 +117,12 @@ export class EnemyVisualFactory {
       root.add(ringMesh);
       rotatingSegment = ringMesh;
 
+      const innerRing = new THREE.Mesh(this.assets.fragmentRingGeo, coreMat);
+      innerRing.scale.setScalar(0.74);
+      innerRing.rotation.y = Math.PI * 0.25;
+      root.add(innerRing);
+      secondarySegment = innerRing;
+
       weakPointMesh = new THREE.Mesh(this.assets.weakPointGeo, this.assets.weakPointMat);
       weakPointMesh.position.set(0, 0, 0.42);
       weakPointMesh.visible = false;
@@ -127,10 +136,12 @@ export class EnemyVisualFactory {
       const leftShoulder = new THREE.Mesh(this.assets.wardenShoulderGeo, chassisMat);
       leftShoulder.position.set(-0.74, 0.32, 0);
       mainMesh.add(leftShoulder);
+      leftShoulderMesh = leftShoulder;
 
       const rightShoulder = new THREE.Mesh(this.assets.wardenShoulderGeo, chassisMat);
       rightShoulder.position.set(0.74, 0.32, 0);
       mainMesh.add(rightShoulder);
+      rightShoulderMesh = rightShoulder;
 
       const visor = new THREE.Mesh(this.assets.weakPointGeo, coreMat);
       visor.position.set(0, 0.48, 0.48);
@@ -221,24 +232,77 @@ export class EnemyVisualFactory {
           shieldMesh.rotation.y += deltaSeconds * 0.7;
         }
 
-        // Hover/stride offset cleanly without mutating physics center
-        const bobAmp = classId === 'WARDEN' ? 0.04 : 0.1;
+        // State-aware procedural motion cleanly without mutating physics colliders
+        const bobAmp = classId === 'WARDEN' ? 0.045 : 0.11;
         const bobFreq = classId === 'WARDEN' ? 3.5 : classId === 'GLITCH_STALKER' ? 5.2 : 2.8;
-        const moveBoost = snapshot.velocitySpeed > 0.2 ? 1.5 : 1.0;
-        mainMesh.position.y = Math.sin(snapshot.timeSeconds * bobFreq * moveBoost) * bobAmp;
+        const moveBoost =
+          snapshot.state === 'CHASE' || snapshot.velocitySpeed > 0.2 ? 1.55 : 1.0;
+        const recoveryDip = snapshot.state === 'RECOVERY' ? -0.1 : 0;
+        mainMesh.position.y =
+          Math.sin(snapshot.timeSeconds * bobFreq * moveBoost) * bobAmp + recoveryDip;
+
+        // Forward pitch / lunge / recovery posture per state
+        const targetPitch =
+          snapshot.state === 'CHASE'
+            ? 0.14
+            : snapshot.state === 'ATTACK'
+              ? 0.24
+              : snapshot.state === 'TELEGRAPH' || snapshot.isCharging
+                ? -0.12 * (0.4 + snapshot.chargeProgress * 0.6)
+                : snapshot.state === 'RECOVERY'
+                  ? 0.08
+                  : 0;
+        mainMesh.rotation.x = targetPitch;
 
         if (snapshot.state === 'STAGGER') {
-          mainMesh.rotation.z = Math.sin(snapshot.timeSeconds * 24) * 0.18;
+          mainMesh.rotation.z = Math.sin(snapshot.timeSeconds * 24) * 0.2;
+        } else if (classId === 'WARDEN' && snapshot.velocitySpeed > 0.2) {
+          mainMesh.rotation.z = Math.sin(snapshot.timeSeconds * 5.2) * 0.055;
         } else {
           mainMesh.rotation.z = 0;
         }
 
-        if (rotatingSegment) {
-          const rotSpeed = snapshot.isCharging ? 6.5 : snapshot.state === 'DETECT' ? 3.4 : 1.5;
-          rotatingSegment.rotation.y += deltaSeconds * rotSpeed;
+        // Warden armored shoulder flare during telegraph/attack
+        if (leftShoulderMesh && rightShoulderMesh) {
+          const flare =
+            snapshot.state === 'TELEGRAPH' || snapshot.isCharging
+              ? 0.14 * (0.35 + snapshot.chargeProgress * 0.65)
+              : snapshot.state === 'ATTACK'
+                ? 0.18
+                : 0;
+          leftShoulderMesh.position.x = -0.74 - flare;
+          rightShoulderMesh.position.x = 0.74 + flare;
+          leftShoulderMesh.rotation.z = flare * 0.9;
+          rightShoulderMesh.rotation.z = -flare * 0.9;
         }
 
-        // Handle reality-phase translucency cleanly for Glitch Stalkers
+        if (rotatingSegment) {
+          const rotSpeed =
+            snapshot.state === 'TELEGRAPH' || snapshot.isCharging
+              ? 7.2
+              : snapshot.state === 'ATTACK'
+                ? 9.0
+                : snapshot.state === 'DETECT'
+                  ? 3.8
+                  : snapshot.state === 'RECOVERY'
+                    ? 0.7
+                    : 1.6;
+          rotatingSegment.rotation.y += deltaSeconds * rotSpeed;
+          const ringScale =
+            snapshot.state === 'TELEGRAPH' || snapshot.isCharging
+              ? 1 + snapshot.chargeProgress * 0.22
+              : snapshot.state === 'RECOVERY'
+                ? 0.88
+                : 1.0;
+          rotatingSegment.scale.setScalar(ringScale);
+        }
+
+        if (secondarySegment) {
+          secondarySegment.rotation.x -= deltaSeconds * (snapshot.isCharging ? 6.5 : 2.1);
+          secondarySegment.rotation.z += deltaSeconds * (snapshot.isCharging ? 4.2 : 1.4);
+        }
+
+        // Handle reality-phase translucency & phase micro-jitter cleanly for Glitch Stalkers
         if (classId === 'GLITCH_STALKER') {
           const phaseMatches = snapshot.phase === snapshot.activeReality;
           const baseOpacity = phaseMatches ? 0.96 : 0.24;
@@ -250,9 +314,15 @@ export class EnemyVisualFactory {
           chassisMat.wireframe = isDiag && !phaseMatches;
           coreMat.color.setHex(snapshot.phase === 'DIAGNOSTIC' ? 0x45e6ff : 0xb468ff);
           coreMat.emissive.setHex(snapshot.phase === 'DIAGNOSTIC' ? 0x45e6ff : 0xb468ff);
+          mainMesh.position.x =
+            snapshot.isDimensionalTransitioning || snapshot.isCharging
+              ? Math.sin(snapshot.timeSeconds * 42) * 0.06
+              : 0;
         } else {
+          mainMesh.position.x = 0;
           chassisMat.wireframe = isDiag && classId === 'FRAGMENT';
         }
+        root.userData.visualState = snapshot.state;
 
         if (flashRemaining > 0) {
           flashRemaining = Math.max(0, flashRemaining - deltaSeconds);
