@@ -95,6 +95,9 @@ import type { WorldRegionId } from '../world/WorldTypes';
 import { AmmoSupplyManager } from '../weapons/AmmoSupplyManager';
 import { AmmoSupplyVisuals } from '../weapons/AmmoSupplyVisuals';
 import { WeaponController } from '../weapons/WeaponController';
+import { AdaptiveQualityController } from '../performance/AdaptiveQualityController';
+import { PerformanceMonitor } from '../performance/PerformanceMonitor';
+import type { PerformanceMetricsSnapshot } from '../performance/PerformanceTypes';
 import { GameLoop } from './GameLoop';
 import { GameStateMachine } from './GameStateMachine';
 import { TimeManager } from './TimeManager';
@@ -285,6 +288,9 @@ export class GameEngine {
   private voiceAdapter: WebAudioVoiceAdapter | null = null;
   private musicManager: MusicManager | null = null;
   private readonly userSettings = new UserSettingsManager();
+  private cachedUserSettings: UserSettingsSnapshot;
+  private readonly performanceMonitor = new PerformanceMonitor();
+  private readonly adaptiveQuality = new AdaptiveQualityController();
   private readonly difficultyManager = new DifficultyManager();
   private readonly campaignTelemetry: CampaignTelemetry;
   private uiScreenController: UIScreenController | null = null;
@@ -293,6 +299,12 @@ export class GameEngine {
   private defeatedDuringBossId: BossId | null = null;
 
   private readonly unsubscribers: Array<() => void> = [];
+  private readonly hudTextCache = new WeakMap<HTMLElement, string>();
+  private readonly hudWidthCache = new WeakMap<HTMLElement, string>();
+  private readonly hudFlagCache = new WeakMap<HTMLElement, Map<string, boolean>>();
+  private physicsTimeMsAccum = 0;
+  private lastShadowPlayerX = 0;
+  private lastShadowPlayerZ = 0;
   private reticleScanAccum = 0;
   private statusTimerId: number | null = null;
   private disposed = false;
@@ -327,6 +339,7 @@ export class GameEngine {
         this.showStatusBanner('WEBGL CONTEXT RESTORED');
       },
     });
+    this.performanceMonitor.attachWebGLContext(this.renderSystem.getWebGLContext());
     this.input = new InputManager(dom.canvas, this.eventBus, Number(dom.sensitivitySlider.value) || 1.0);
 
     this.realityManager = new RealityManager({
