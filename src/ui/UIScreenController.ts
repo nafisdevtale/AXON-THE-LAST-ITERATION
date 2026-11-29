@@ -128,6 +128,7 @@ export interface UIScreenDomElements {
   readonly gfxResetBtn: HTMLButtonElement;
 
   readonly ctrlInvertYToggle: HTMLInputElement;
+  readonly ctrlToggleCrouchToggle?: HTMLInputElement;
   readonly ctrlResetBtn: HTMLButtonElement;
 
   readonly a11yOpacitySlider: HTMLInputElement;
@@ -449,6 +450,9 @@ export class UIScreenController {
     this.dom.gfxFovValue.textContent = `${snap.graphics.fov}°`;
 
     this.dom.ctrlInvertYToggle.checked = snap.controls.invertY;
+    if (this.dom.ctrlToggleCrouchToggle) {
+      this.dom.ctrlToggleCrouchToggle.checked = snap.controls.toggleCrouch;
+    }
 
     this.dom.a11yOpacitySlider.value = String(snap.accessibility.subtitleOpacity);
     this.dom.a11yOpacityValue.textContent = `${Math.round(snap.accessibility.subtitleOpacity * 100)}%`;
@@ -689,6 +693,13 @@ export class UIScreenController {
     this.dom.ctrlInvertYToggle.addEventListener('change', () => {
       this.syncSettingsControls(
         this.settings.updateControls({ invertY: this.dom.ctrlInvertYToggle.checked }),
+      );
+    });
+    this.dom.ctrlToggleCrouchToggle?.addEventListener('change', () => {
+      this.syncSettingsControls(
+        this.settings.updateControls({
+          toggleCrouch: this.dom.ctrlToggleCrouchToggle?.checked ?? false,
+        }),
       );
     });
     this.dom.ctrlResetBtn.addEventListener('click', () => {
