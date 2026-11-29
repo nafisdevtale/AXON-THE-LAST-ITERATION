@@ -367,19 +367,20 @@ export class GameEngine {
     this.loop = new GameLoop(
       {
         onFixedUpdate: (dt) => this.handleFixedUpdate(dt),
-        onRender: (_alpha, frameDelta) => this.handleRender(frameDelta),
+        onRender: (alpha, frameDelta) => this.handleRender(alpha, frameDelta),
         isPaused: () => !this.stateMachine.isPlaying(),
       },
       this.timeManager,
     );
 
+    this.cachedUserSettings = this.userSettings.getSnapshot();
     this.bindEvents();
     this.campaignTelemetry = new CampaignTelemetry(
       this.eventBus,
       this.difficultyManager.getSnapshot().activeDifficulty,
     );
     this.initPhase13UI();
-    this.applyUserSettings(this.userSettings.getSnapshot());
+    this.applyUserSettings(this.cachedUserSettings);
     this.applyDifficultySnapshot();
   }
 
@@ -396,7 +397,9 @@ export class GameEngine {
       const startRegion = this.regionRegistry.updatePlayerPosition(CAMPAIGN_INITIAL_SPAWN);
       if (startRegion.activeRegionId) {
         this.visitedRegions.add(startRegion.activeRegionId);
+        this.sceneManager.applyRegionLightingProfile(startRegion.activeRegionId, this.realityManager.mode);
       }
+      this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
 
       this.uiScreenController?.setLoadingStage('physics');
       await this.physics.init(CAMPAIGN_INITIAL_SPAWN);
@@ -952,6 +955,14 @@ export class GameEngine {
 
   getTelemetrySummary() {
     return this.campaignTelemetry.getSummary();
+  }
+
+  getPerformanceSnapshot(): PerformanceMetricsSnapshot {
+    return this.performanceMonitor.getSnapshot();
+  }
+
+  togglePerformanceOverlay(): boolean {
+    return this.performanceMonitor.toggleOverlay();
   }
 
   /**
