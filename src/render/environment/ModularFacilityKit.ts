@@ -498,9 +498,9 @@ export class ModularFacilityKit {
       });
     }
 
-    const runnerGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(1.5, 0.006, 14.6));
+    const runnerGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(1.5, 0.01, 14.6));
     const runner = new THREE.Mesh(runnerGeo, this.palette.paintedMetal);
-    runner.position.set(8.1, 0.003, -4.0);
+    runner.position.set(8.1, 0.007, -4.0);
     runner.receiveShadow = true;
     group.add(runner);
     this.registry.register({
@@ -518,12 +518,12 @@ export class ModularFacilityKit {
 
     const frontRimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(8.02, 0.14, 0.04));
     const frontRim = new THREE.Mesh(frontRimGeo, this.palette.hazardTrim);
-    frontRim.position.set(-8.0, 1.52, -7.99);
+    frontRim.position.set(-8.0, 1.52, -7.975);
     group.add(frontRim);
     this.registry.register({ object: frontRim, visibility: 'RENDERED_ONLY' });
 
     const sideRimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.04, 0.14, 6.02));
-    for (const xPos of [-12.01, -3.99]) {
+    for (const xPos of [-12.025, -3.975]) {
       const sideRim = new THREE.Mesh(sideRimGeo, this.palette.hazardTrim);
       sideRim.position.set(xPos, 1.52, -11.0);
       group.add(sideRim);
@@ -606,9 +606,9 @@ export class ModularFacilityKit {
     ];
 
     for (const lane of laneSpec) {
-      const geo = this.tracker.trackGeometry(new THREE.BoxGeometry(lane.w, 0.004, lane.d));
+      const geo = this.tracker.trackGeometry(new THREE.BoxGeometry(lane.w, 0.008, lane.d));
       const strip = new THREE.Mesh(geo, lane.mat);
-      strip.position.set(lane.x, 0.004, lane.z);
+      strip.position.set(lane.x, 0.006, lane.z);
       group.add(strip);
       this.registry.register({
         object: strip,
