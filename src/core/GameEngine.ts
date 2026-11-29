@@ -1223,6 +1223,9 @@ export class GameEngine {
     this.dom.subtitleEnabledToggle.removeEventListener('change', this.handleSubtitleToggle);
     this.dom.subtitleSizeButton.removeEventListener('click', this.handleSubtitleSizeClick);
     window.removeEventListener('keydown', this.handleWindowKeyDown);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    }
     this.uiScreenController?.dispose();
     this.uiScreenController = null;
     this.campaignTelemetry.dispose();
@@ -1256,6 +1259,7 @@ export class GameEngine {
     this.viewmodel.dispose();
     this.sceneManager.dispose();
     this.renderSystem.dispose();
+    this.performanceMonitor.dispose();
     this.eventBus.clear();
   }
 
@@ -1317,6 +1321,9 @@ export class GameEngine {
     this.dom.subtitleEnabledToggle.addEventListener('change', this.handleSubtitleToggle);
     this.dom.subtitleSizeButton.addEventListener('click', this.handleSubtitleSizeClick);
     window.addEventListener('keydown', this.handleWindowKeyDown);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    }
 
     this.unsubscribers.push(
       this.eventBus.on('state:changed', ({ to }) => {
