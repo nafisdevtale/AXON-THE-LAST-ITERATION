@@ -191,8 +191,8 @@
                 <input id="audio-ui-slider" type="range" min="0" max="100" step="1" value="55" />
                 <span id="audio-ui-value">55%</span>
               </label>
-              <label class="audio-slider-row" for="audio-dialogue-slider" title="Reserved for Phase 12B Voice Acting">
-                <span>Dialogue <small class="audio-future-tag">(12B)</small></span>
+              <label class="audio-slider-row" for="audio-dialogue-slider" title="Phase 12B Dialogue Bus (Voice assets pending licensed source)">
+                <span>Dialogue <small class="audio-future-tag">(12B Pending)</small></span>
                 <input id="audio-dialogue-slider" type="range" min="0" max="100" step="1" value="85" />
                 <span id="audio-dialogue-value">85%</span>
               </label>
@@ -204,7 +204,13 @@
             </div>
           </section>
           <div id="pause-archive-section" class="pause-archive-section hidden">
-            <div id="pause-archive-summary" class="pause-archive-summary">DISCOVERED RESEARCH ARCHIVES (0/10)</div>
+            <div class="pause-archive-header">
+              <div id="pause-archive-summary" class="pause-archive-summary">DISCOVERED RESEARCH ARCHIVES (0/10)</div>
+              <div class="pause-archive-actions">
+                <button id="archive-play-btn" type="button" class="secondary-btn compact-btn" disabled>PLAY LOG</button>
+                <button id="archive-stop-btn" type="button" class="secondary-btn compact-btn" disabled>STOP</button>
+              </div>
+            </div>
             <div class="pause-archive-grid">
               <div id="pause-archive-list" class="pause-archive-list"></div>
               <div id="pause-archive-reader" class="pause-archive-reader"></div>
