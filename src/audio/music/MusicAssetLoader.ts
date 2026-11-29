@@ -55,9 +55,9 @@ export class MusicAssetLoader {
   private useCounter = 0;
 
   public constructor(options?: {
-    readonly maxDecodedBytes?: number;
-    readonly fetchFn?: MusicFetchFn;
-    readonly decodeFn?: MusicDecodeFn;
+    readonly maxDecodedBytes?: number | undefined;
+    readonly fetchFn?: MusicFetchFn | undefined;
+    readonly decodeFn?: MusicDecodeFn | undefined;
   }) {
     this.maxDecodedBytes =
       options?.maxDecodedBytes ?? MUSIC_RESOURCE_LIMITS.maxDecodedMusicBytes;
