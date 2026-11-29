@@ -29,8 +29,8 @@ interface ActiveTranslateJob {
   readonly action: TranslateAnchorAction;
   elapsedSeconds: number;
   lastProgress: number;
-  prevPos: Vec3Tuple;
-  currPos: Vec3Tuple;
+  prevPos: { x: number; y: number; z: number };
+  currPos: { x: number; y: number; z: number };
 }
 
 function easeInOutCubic(t: number): number {
