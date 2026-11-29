@@ -170,7 +170,7 @@ export class CombatEffectsManager {
 
   /** Apply validated graphics quality settings (particle density and secondary VFX detail). */
   applyGraphicsSettings(settings: GraphicsSettingsSnapshot): void {
-    this.particleDensity = Math.max(0.25, Math.min(1.0, settings.particleDensity));
+    this.particleDensity = Math.max(0.25, Math.min(1.25, settings.particleDensity));
     this.effectsQuality = settings.effectsQuality;
   }
 
