@@ -1,4 +1,5 @@
 import type { StorageLike } from '../audio/AudioSettingsManager';
+export type { StorageLike };
 import type {
   AccessibilitySettingsSnapshot,
   ControlsSettingsSnapshot,
