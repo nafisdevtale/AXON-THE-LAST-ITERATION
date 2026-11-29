@@ -632,6 +632,33 @@ export interface EngineEventMap {
     musicGain: number;
     sfxGain: number;
   };
+  'music:stateChanged': {
+    from: string;
+    to: string;
+    cueId: string | null;
+    reason: string;
+  };
+  'music:cueStarted': {
+    cueId: string;
+    title: string;
+    bpm: number;
+    stemIds: readonly string[];
+    startAudioTime: number;
+  };
+  'music:transitionScheduled': {
+    fromCueId: string | null;
+    toCueId: string;
+    scheduledAudioTime: number;
+    beatAligned: boolean;
+  };
+  'music:transitionCompleted': {
+    cueId: string;
+    state: string;
+  };
+  'music:unavailable': {
+    cueId: string;
+    reason: 'audio_unavailable' | 'missing' | 'decode_failed' | 'stale_request';
+  };
 }
 
 export type EventListener<T> = (payload: T) => void;
