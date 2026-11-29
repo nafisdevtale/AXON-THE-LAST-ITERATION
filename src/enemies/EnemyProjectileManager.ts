@@ -27,6 +27,7 @@ export interface SpawnProjectileRequest {
   readonly lifetime: number;
   readonly radius: number;
   readonly colorHex?: number;
+  readonly requiredReality?: RealityMode | 'BOTH';
 }
 
 interface PooledProjectile {
@@ -37,6 +38,7 @@ interface PooledProjectile {
   damage: number;
   remainingLifetime: number;
   radius: number;
+  requiredReality: RealityMode | 'BOTH';
   posX: number;
   posY: number;
   posZ: number;
@@ -98,6 +100,8 @@ export class EnemyProjectileManager {
     for (let i = 0; i < maxProjectiles; i++) {
       const material = new THREE.MeshBasicMaterial({
         color: 0xff6b4a,
+        transparent: true,
+        opacity: 1.0,
       });
       const mesh = new THREE.Mesh(this.sharedGeo, material);
       mesh.visible = false;
@@ -111,6 +115,7 @@ export class EnemyProjectileManager {
         damage: 0,
         remainingLifetime: 0,
         radius: 0.14,
+        requiredReality: 'BOTH',
         posX: 0,
         posY: 0,
         posZ: 0,
@@ -146,6 +151,7 @@ export class EnemyProjectileManager {
     slot.damage = request.damage;
     slot.remainingLifetime = request.lifetime;
     slot.radius = request.radius;
+    slot.requiredReality = request.requiredReality ?? 'BOTH';
 
     slot.posX = request.origin.x;
     slot.posY = request.origin.y;
@@ -238,8 +244,10 @@ export class EnemyProjectileManager {
         playerPos.z,
       );
       const combinedRadius = hitRadius + p.radius;
+      const realityMatches = p.requiredReality === 'BOTH' || p.requiredReality === realityMode;
+      p.material.opacity = realityMatches ? 1.0 : 0.25;
 
-      if (distSq <= combinedRadius * combinedRadius) {
+      if (realityMatches && distSq <= combinedRadius * combinedRadius) {
         p.hasImpacted = true;
         combatSystem.damagePlayer(p.damage, p.ownerId, 'ENEMY_ATTACK');
         this.deactivate(p);
