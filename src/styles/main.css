@@ -1377,6 +1377,17 @@ input:focus-visible {
   transition: width 0.2s ease;
 }
 
+.loading-bar.is-indeterminate {
+  background: linear-gradient(90deg, #1d6d8c 0%, #48d7f2 50%, #1d6d8c 100%);
+  background-size: 200% 100%;
+  animation: loading-stage-sweep 1.2s linear infinite;
+}
+
+@keyframes loading-stage-sweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 /* Title Screen */
 .title-screen {
   position: relative;

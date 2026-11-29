@@ -2,52 +2,85 @@
 
 > *Every escape has happened before.*
 
-A browser-based first-person 3D science-fiction action-puzzle adventure inside the **AETHERION** simulation.
+**Version:** `v1.0.0-rc.1` (Release Candidate 1 — Automated Verification Complete; Pending Manual Desktop Browser Playtest & Public Deployment Approval)
 
-**Current Project Phase:** `Phase 00 — Production Foundation` *(Planning & Documentation Complete; Implementation Not Started)*
-
----
-
-## Project Overview
-
-- **Genre:** First-person 3D sci-fi action-puzzle adventure
-- **Platform:** Desktop Web Browsers (WebGL2 + Pointer Lock + Web Audio API)
-- **Technology Direction:** Three.js, TypeScript, Vite, WebGL, Web Audio API, Vercel deployment
-- **Core Hook:** Toggle instantaneously between **Rendered Mode** and **Diagnostic Mode (`Q`)** to expose hidden simulation geometry, manipulate **Geometry Anchors**, reveal enemy weak points, and confront the Guardians of AETHERION.
-
-### Canonical Characters
-- **NK-07** — Protagonist; experimental human consciousness inside AETHERION.
-- **EVE** — AI companion assisting NK-07 via radio.
-- **AXON** — Primary antagonist; preservationist AI governing the simulation.
-- **SENTINEL** — First Guardian (Access).
-- **MASON** — Second Guardian (Form).
-- **PARADOX** — Third Guardian (Continuity).
-- **DR. MIRA SEN** — AETHERION researcher whose archived logs reveal the simulation's truth.
+A single-player, first-person 3D science-fiction action-puzzle adventure set inside the **AETHERION** research facility, built with **Three.js**, **TypeScript**, **Rapier 3D**, **Vite**, and the **Web Audio API**.
 
 ---
 
-## Documentation Index
-
-| Document | Purpose |
-| :--- | :--- |
-| [GAME_DESIGN_DOCUMENT.md](./docs/GAME_DESIGN_DOCUMENT.md) | High-concept vision, pillars, core loop, campaign overview |
-| [TECHNICAL_ARCHITECTURE.md](./docs/TECHNICAL_ARCHITECTURE.md) | 17-subsystem TypeScript / Three.js / Web Audio architecture |
-| [STORY_BIBLE.md](./docs/STORY_BIBLE.md) | World lore, AETHERION truth, philosophical conflict, 5-part plot |
-| [CHARACTER_DESIGN.md](./docs/CHARACTER_DESIGN.md) | Canonical character profiles, arcs, visual & voice direction |
-| [GAMEPLAY_MECHANICS.md](./docs/GAMEPLAY_MECHANICS.md) | Controls, movement, dual-reality rules, anchors, combat |
-| [ENEMY_AND_BOSS_DESIGN.md](./docs/ENEMY_AND_BOSS_DESIGN.md) | Shared `EnemyBase` AI, 3 enemy classes, reusable `BossController` |
-| [AUDIO_DESIGN.md](./docs/AUDIO_DESIGN.md) | Web Audio mixer (`Music`/`SFX`/`Dialogue`), adaptive music, subtitles |
-| [LEVEL_DESIGN.md](./docs/LEVEL_DESIGN.md) | Spatial metrics, full chapter beats, Competition Sector 01 layout |
-| [ASSET_REGISTER.md](./docs/ASSET_REGISTER.md) | Tiered geometry, shader, audio, and UI asset inventory |
-| [DEVELOPMENT_ROADMAP.md](./docs/DEVELOPMENT_ROADMAP.md) | Phased execution plan & 12-hour sprint schedule |
-| [TESTING_STRATEGY.md](./docs/TESTING_STRATEGY.md) | Vitest simulation tests, Playwright smoke checks, ship gates |
-| [COMPETITION_BUILD_SCOPE.md](./docs/COMPETITION_BUILD_SCOPE.md) | Strict 12-hour vertical slice boundaries vs. full campaign |
-| [PHASE_00_COMPLETION_REPORT.md](./PHASE_00_COMPLETION_REPORT.md) | Phase 00 summary, unresolved decisions, risks, Phase 01 handoff |
+## Premise (Spoiler-Free)
+You awaken as **Subject NK-07** inside Containment Wing NK-07 with no memory of how you arrived—guided only by **EVE**, a distant voice over facility comms, and equipped with **RENDERER**, a dual-reality manipulation tool. Toggle between the physical world and its underlying structural diagnostic layer to expose concealed pathways, rewire facility geometry, uncover Dr. Mira Sen's archived logs, and confront the Guardians standing between you and the Central Core.
 
 ---
 
-## Repository Status
+## Key Features
+- **Instant Dual Reality (`Q`):** Switch atomically between **Rendered Mode** and **Diagnostic Mode** to reveal hidden routes, structural Geometry Anchors, enemy shields, and dimensional weak points.
+- **Geometry Anchors (`E`) & Environmental Puzzles:** Materialize pathways, translate load-bearing monoliths, unlock security barriers, and disable shields with full Rapier 3D collision synchronization.
+- **No-Jump Tactical Movement:** Navigate AETHERION via grounded locomotion (`WASD`), Sprint (`Shift`), ramps, anchors, and a horizontal **Phase Dash (`Space`)** granting brief hazard evasion.
+- **RENDERER Combat (`Left Click`):** Engage three autonomous mechanical enemy archetypes (`FRAGMENT`, `WARDEN`, `GLITCH_STALKER`) and four multi-phase Guardians (`SENTINEL`, `MASON`, `PARADOX`, `AXON` — 13 phases total).
+- **Complete Audio, Voice & Adaptive Soundtrack:** 134 procedural Web Audio SFX, 5 regional ambience profiles, 83 recorded character voice lines (`Kokoro-82M v1.0`, Apache-2.0; NK-07 remains silent), and 40 original procedural adaptive soundtrack stems/stingers. Players need **no** Python, FFmpeg, PyTorch, or external AI services to play.
+- **Accessibility, Graphics & Difficulty:** Four live graphics presets (`LOW`, `MEDIUM`, `HIGH`, `ULTRA`), three difficulty modes (`STORY`, `STANDARD`, `HARD`), spoiler-protected Research Journal, configurable subtitles, high-contrast UI, reduced motion, reduced screen flash, and Invert-Y.
 
-- **Phase 00 Complete:** Production blueprint authored in `docs/` and root documentation.
-- **No dependencies installed and no gameplay code written yet** (per Phase 00 scope).
-- Git operations are managed externally via **GitHub Desktop**.
+---
+
+## Controls
+| Input | Action |
+|---|---|
+| `W A S D` | Move |
+| `Mouse` | First-person look (Pointer Lock) |
+| `Shift` | Sprint |
+| `Space` | Phase Dash (no jump by design) |
+| `Left Click (LMB)` | Fire Energy Pulse (`RENDERER`) |
+| `Q` | Switch Reality (`Rendered` ↔ `Diagnostic`) |
+| `E` | Interact (Anchors, Archives, Guardian Cores, Overload) |
+| `Esc` | Pause / Close Active Modal / Release Pointer Lock |
+
+---
+
+## Browser Requirements
+- **Required:** Desktop browser with WebGL2, WebAssembly, Pointer Lock API, Web Audio API, keyboard, and mouse.
+- **Primary Target Browsers:** Google Chrome and Safari on macOS (plus Firefox and Edge on desktop). *Note: Live desktop browser matrix testing is tracked in [docs/BROWSER_COMPATIBILITY_MATRIX.md](./docs/BROWSER_COMPATIBILITY_MATRIX.md) and pending final manual playtesting prior to `v1.0.0`.*
+- **Unsupported:** Mobile/tablet touch-only browsers.
+
+---
+
+## Quick Start (Local Development, Build & Preview)
+```bash
+# 1. Install dependencies (Node.js 22+ recommended)
+npm ci
+
+# 2. Run local development server
+npm run dev
+
+# 3. Build optimized production bundle (output: dist/)
+npm run build
+
+# 4. Preview the built production app over HTTP
+npm run preview
+```
+
+## Verification & Packaging Commands
+```bash
+npm run typecheck               # Strict TypeScript check (0 errors)
+npm test                        # Run all 48 Vitest test files (118 tests)
+npm run voice:validate:release  # Validate 83/83 voice MP3s, SHA256 & licenses
+npm run music:validate:release  # Validate 40/40 music MP3s, SHA256 & alignment
+npm run release:validate-dist   # Validate dist/ & update docs/RELEASE_ASSET_MANIFEST.json
+npm run release:package         # Build verified release/axon-the-last-iteration-v1.0.0-rc.1-web.zip
+```
+
+---
+
+## Documentation
+- **Players:** [docs/PLAYER_GUIDE.md](./docs/PLAYER_GUIDE.md) • [docs/ACCESSIBILITY_GUIDE.md](./docs/ACCESSIBILITY_GUIDE.md) • [docs/GRAPHICS_SETTINGS.md](./docs/GRAPHICS_SETTINGS.md) • [docs/KNOWN_LIMITATIONS.md](./docs/KNOWN_LIMITATIONS.md)
+- **Developers & Deployment:** [docs/DEVELOPER_GUIDE.md](./docs/DEVELOPER_GUIDE.md) • [docs/DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md) • [docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md) • [docs/MANUAL_PLAYTEST_GUIDE.md](./docs/MANUAL_PLAYTEST_GUIDE.md)
+- **Audio Production & Provenance:** [docs/VOICE_PRODUCTION_WORKFLOW.md](./docs/VOICE_PRODUCTION_WORKFLOW.md) • [docs/MUSIC_PRODUCTION_WORKFLOW.md](./docs/MUSIC_PRODUCTION_WORKFLOW.md) • [docs/ASSET_LICENSING_REPORT.md](./docs/ASSET_LICENSING_REPORT.md) • [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)
+
+## Known Limitations
+- **Session-Only Continuation:** `CONTINUE (SESSION ONLY)` resumes an active in-memory session within the open browser tab; cross-reload save files and cloud saves are intentionally not included.
+- **Screenshots:** Live gameplay captures will be added after manual desktop browser playtesting (`docs/MANUAL_PLAYTEST_GUIDE.md`); no fabricated screenshots are included.
+
+## Licensing & Acknowledgements
+- Runtime dependencies: **Three.js** (`MIT`) and **Rapier 3D** (`@dimforge/rapier3d-compat`, `Apache-2.0`).
+- Voice assets produced offline with **Kokoro-82M v1.0** (`Apache-2.0`); soundtrack composed and synthesized procedurally for this project.
+- Project source-code license: Pending explicit owner selection (currently All Rights Reserved). Full notices in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

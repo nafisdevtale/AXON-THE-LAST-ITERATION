@@ -262,9 +262,21 @@ export class GameEngine {
     this.sceneManager.scene.add(this.enemyVisualFactory.group);
     this.sceneManager.scene.add(this.enemyProjectiles.group);
 
-    this.renderSystem = new RenderSystem(dom.canvas, (width, height) => {
-      this.sceneManager.setAspect(width, height);
-      this.viewmodel.setAspect(width, height);
+    this.renderSystem = new RenderSystem(dom.canvas, {
+      onResize: (width, height) => {
+        this.sceneManager.setAspect(width, height);
+        this.viewmodel.setAspect(width, height);
+      },
+      onContextLost: () => {
+        if (this.stateMachine.state === 'PLAYING') {
+          this.stateMachine.transition('PAUSED');
+        }
+        this.showStatusBanner('WEBGL CONTEXT LOST // ATTEMPTING RECOVERY...');
+      },
+      onContextRestored: () => {
+        this.applyUserSettings(this.userSettings.getSnapshot());
+        this.showStatusBanner('WEBGL CONTEXT RESTORED');
+      },
     });
     this.input = new InputManager(dom.canvas, this.eventBus, Number(dom.sensitivitySlider.value) || 1.0);
 
@@ -1916,6 +1928,10 @@ export class GameEngine {
   };
 
   private readonly handleWindowKeyDown = (event: KeyboardEvent): void => {
+    if (event.code === 'Tab' && this.uiScreenController?.getActiveSubModal() !== 'NONE') {
+      this.uiScreenController?.handleTabKey(event);
+      return;
+    }
     if (event.code !== 'Escape') return;
     if (this.uiScreenController?.handleEscapeKey()) {
       event.preventDefault();
@@ -1981,6 +1997,9 @@ export class GameEngine {
           this.showStatusBanner(`DIFFICULTY QUEUED (${difficulty}) // APPLIES AT NEXT CHECKPOINT`);
         }
       },
+      onJournalClosed: () => {
+        this.voiceAdapter?.stopCurrentVoice();
+      },
       getJournalContext: () => this.buildJournalContext(),
       onUiClickSound: () => {
         void this.audioManager?.initialize().then(() => {
@@ -1996,6 +2015,8 @@ export class GameEngine {
       snap.profile.incomingDamageMultiplier,
       snap.profile.playerDamageMultiplier,
     );
+    this.enemyManager?.setDifficultyTelegraphMultiplier(snap.profile.enemyTelegraphMultiplier);
+    this.bossManager?.setDifficultyRecoveryMultiplier(snap.profile.bossRecoveryMultiplier);
     this.campaignTelemetry.setDifficulty(snap.activeDifficulty);
     if (this.dom.uiScreenDom?.titleDifficultySelect) {
       this.dom.uiScreenDom.titleDifficultySelect.value =

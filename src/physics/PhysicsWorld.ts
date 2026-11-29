@@ -1,6 +1,23 @@
-import RAPIER from '@dimforge/rapier3d-compat';
+import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import type { RealityCollisionMode, RealityMode } from '../reality/RealityTypes';
 import type { GreyboxLabLayout, LabBoxDefinition, Vec3Tuple } from '../world/GreyboxLabLayout';
+
+type RapierModule = typeof RAPIER_NS;
+let RAPIER!: RapierModule;
+let rapierLoadPromise: Promise<RapierModule> | null = null;
+
+async function ensureRapierLoaded(): Promise<RapierModule> {
+  if (RAPIER) return RAPIER;
+  if (!rapierLoadPromise) {
+    rapierLoadPromise = import('@dimforge/rapier3d-compat').then(async (mod) => {
+      const api = mod.default;
+      await api.init();
+      RAPIER = api;
+      return api;
+    });
+  }
+  return rapierLoadPromise;
+}
 
 const GROUP_PLAYER = 0x0001;
 const GROUP_ALWAYS = 0x0002;
@@ -85,7 +102,7 @@ export interface KinematicMoveResult {
 }
 
 interface TrackedRealityCollider {
-  readonly collider: RAPIER.Collider;
+  readonly collider: RAPIER_NS.Collider;
   readonly mode: RealityCollisionMode;
   activated: boolean;
   unlocked: boolean;
@@ -93,8 +110,8 @@ interface TrackedRealityCollider {
 
 interface TrackedKinematicBox {
   readonly id: string;
-  readonly body: RAPIER.RigidBody;
-  readonly collider: RAPIER.Collider;
+  readonly body: RAPIER_NS.RigidBody;
+  readonly collider: RAPIER_NS.Collider;
   readonly halfExtents: Vec3Tuple;
   readonly rotation: { x: number; y: number; z: number; w: number };
 }
@@ -107,11 +124,11 @@ interface TrackedKinematicBox {
 export class PhysicsWorld implements CharacterPhysicsDriver {
   readonly config: PhysicsPlayerConfig;
 
-  private world: RAPIER.World | null = null;
-  private characterController: RAPIER.KinematicCharacterController | null = null;
-  private playerBody: RAPIER.RigidBody | null = null;
-  private playerCollider: RAPIER.Collider | null = null;
-  private playerQueryShape: RAPIER.Capsule | null = null;
+  private world: RAPIER_NS.World | null = null;
+  private characterController: RAPIER_NS.KinematicCharacterController | null = null;
+  private playerBody: RAPIER_NS.RigidBody | null = null;
+  private playerCollider: RAPIER_NS.Collider | null = null;
+  private playerQueryShape: RAPIER_NS.Capsule | null = null;
   private readonly realityColliders = new Map<string, TrackedRealityCollider>();
   private readonly kinematicBoxes = new Map<string, TrackedKinematicBox>();
 
@@ -138,7 +155,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
       throw new Error('Cannot initialize a disposed PhysicsWorld');
     }
 
-    await RAPIER.init();
+    await ensureRapierLoaded();
 
     const world = new RAPIER.World({ x: 0, y: -20, z: 0 });
     const controller = world.createCharacterController(this.config.characterOffset);
@@ -207,7 +224,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     box: LabBoxDefinition,
     collisionMode: RealityCollisionMode = 'ALWAYS',
     activated = true,
-  ): RAPIER.Collider {
+  ): RAPIER_NS.Collider {
     const world = this.requireWorld();
     const membership = getColliderMembership(collisionMode, activated);
     const colliderDesc = RAPIER.ColliderDesc.cuboid(
@@ -239,7 +256,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     box: LabBoxDefinition,
     collisionMode: RealityCollisionMode = 'ALWAYS',
     activated = true,
-  ): RAPIER.Collider {
+  ): RAPIER_NS.Collider {
     const world = this.requireWorld();
     const membership = getColliderMembership(collisionMode, activated);
     const bodyDesc = RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
@@ -317,7 +334,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
       targetPosition,
       tracked.rotation,
       boxShape,
-      (hitCollider) => {
+      (hitCollider: RAPIER_NS.Collider) => {
         if (hitCollider.handle === playerCollider.handle) {
           overlapsPlayer = true;
           return false;
@@ -467,7 +484,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
       { x: pos.x, y: pos.y, z: pos.z },
       IDENTITY_ROTATION,
       shape,
-      (hitCollider) => {
+      (hitCollider: RAPIER_NS.Collider) => {
         if (hitCollider.handle === tracked.collider.handle) {
           overlaps = true;
           return false;
@@ -686,7 +703,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
       center,
       IDENTITY_ROTATION,
       shape,
-      (hitCollider) => {
+      (hitCollider: RAPIER_NS.Collider) => {
         if (excludeHandles?.has(hitCollider.handle)) {
           return true;
         }
@@ -786,28 +803,28 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     this.initialized = false;
   }
 
-  private requireWorld(): RAPIER.World {
+  private requireWorld(): RAPIER_NS.World {
     if (!this.world || !this.initialized || this.disposed) {
       throw new Error('PhysicsWorld has not been initialized or was disposed');
     }
     return this.world;
   }
 
-  private requireController(): RAPIER.KinematicCharacterController {
+  private requireController(): RAPIER_NS.KinematicCharacterController {
     if (!this.characterController) {
       throw new Error('Character controller unavailable');
     }
     return this.characterController;
   }
 
-  private requirePlayerBody(): RAPIER.RigidBody {
+  private requirePlayerBody(): RAPIER_NS.RigidBody {
     if (!this.playerBody) {
       throw new Error('Player rigid body unavailable');
     }
     return this.playerBody;
   }
 
-  private requirePlayerCollider(): RAPIER.Collider {
+  private requirePlayerCollider(): RAPIER_NS.Collider {
     if (!this.playerCollider) {
       throw new Error('Player collider unavailable');
     }

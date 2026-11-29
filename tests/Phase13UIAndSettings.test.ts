@@ -389,7 +389,8 @@ describe('Phase 13 — UserSettingsManager, Graphics/Controls/Accessibility & UI
       expect(ui.getActiveMode()).toBe('LOADING');
       ui.setLoadingStage('physics');
       expect(raw.loadingStageText!.textContent).toBe(LOADING_STAGE_MAP.physics.label);
-      expect(raw.loadingPercent!.textContent).toBe('35%');
+      expect(raw.loadingPercent!.textContent).toBe('STAGE 3/5 (EST. 60%)');
+      expect(raw.loadingBar!.classList.contains('is-indeterminate')).toBe(true);
 
       ui.showLoadingError('Simulated WebGL error');
       expect(raw.loadingError!.classList.contains('hidden')).toBe(false);

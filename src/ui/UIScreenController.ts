@@ -11,16 +11,66 @@ import type { UserSettingsManager } from './UserSettingsManager';
 export interface LoadingStageInfo {
   readonly id: LoadingStageId;
   readonly label: string;
-  readonly percent: number;
+  readonly stageIndex: number;
+  readonly totalStages: number;
+  readonly estimatedPercent: number;
+  readonly isComplete: boolean;
 }
 
+/**
+ * Honest stage-based initialization descriptors (Phase 16 Section 7).
+ * Intermediate values represent discrete engine stages, not measured byte transfers;
+ * 100% is displayed only once all required initialization completes.
+ */
 export const LOADING_STAGE_MAP: Readonly<Record<LoadingStageId, LoadingStageInfo>> = {
-  core: { id: 'core', label: 'INITIALIZING CORE ENGINE', percent: 15 },
-  physics: { id: 'physics', label: 'COMPILING RAPIER 3D PHYSICS', percent: 35 },
-  environment: { id: 'environment', label: 'CONSTRUCTING AETHERION FACILITY', percent: 60 },
-  audio: { id: 'audio', label: 'REGISTERING AUDIO & VOICE MANIFESTS', percent: 80 },
-  campaign: { id: 'campaign', label: 'STABILIZING SUBJECT NK-07', percent: 95 },
-  ready: { id: 'ready', label: 'SIMULATION READY', percent: 100 },
+  core: {
+    id: 'core',
+    label: 'STAGE 1/5 — INITIALIZING CORE ENGINE',
+    stageIndex: 1,
+    totalStages: 5,
+    estimatedPercent: 20,
+    isComplete: false,
+  },
+  environment: {
+    id: 'environment',
+    label: 'STAGE 2/5 — CONSTRUCTING AETHERION FACILITY',
+    stageIndex: 2,
+    totalStages: 5,
+    estimatedPercent: 40,
+    isComplete: false,
+  },
+  physics: {
+    id: 'physics',
+    label: 'STAGE 3/5 — COMPILING RAPIER 3D PHYSICS',
+    stageIndex: 3,
+    totalStages: 5,
+    estimatedPercent: 60,
+    isComplete: false,
+  },
+  audio: {
+    id: 'audio',
+    label: 'STAGE 4/5 — REGISTERING AUDIO & VOICE MANIFESTS',
+    stageIndex: 4,
+    totalStages: 5,
+    estimatedPercent: 80,
+    isComplete: false,
+  },
+  campaign: {
+    id: 'campaign',
+    label: 'STAGE 5/5 — STABILIZING SUBJECT NK-07',
+    stageIndex: 5,
+    totalStages: 5,
+    estimatedPercent: 95,
+    isComplete: false,
+  },
+  ready: {
+    id: 'ready',
+    label: 'SIMULATION READY',
+    stageIndex: 5,
+    totalStages: 5,
+    estimatedPercent: 100,
+    isComplete: true,
+  },
 };
 
 export interface UIScreenCallbacks {
@@ -31,6 +81,7 @@ export interface UIScreenCallbacks {
   readonly onReturnToTitle: () => void;
   readonly onRetryInit: () => void;
   readonly onDifficultyChange?: (difficulty: 'STORY' | 'STANDARD' | 'HARD') => void;
+  readonly onJournalClosed?: () => void;
   readonly getJournalContext: () => JournalContextData;
   readonly onUiClickSound?: () => void;
 }
@@ -132,6 +183,7 @@ export class UIScreenController {
   private hasActiveSession = false;
   private hasCheckpoint = false;
   private pendingConfirmAction: (() => void) | null = null;
+  private returnFocusElement: HTMLElement | null = null;
   private disposed = false;
 
   public constructor(
@@ -167,12 +219,15 @@ export class UIScreenController {
   public setLoadingStage(stage: LoadingStageId): void {
     const info = LOADING_STAGE_MAP[stage];
     this.dom.loadingStageText.textContent = info.label;
-    this.dom.loadingBar.style.width = `${info.percent}%`;
-    this.dom.loadingPercent.textContent = `${info.percent}%`;
+    this.dom.loadingBar.style.width = `${info.estimatedPercent}%`;
+    this.dom.loadingBar.classList.toggle('is-indeterminate', !info.isComplete);
+    this.dom.loadingPercent.textContent = info.isComplete
+      ? '100% READY'
+      : `STAGE ${info.stageIndex}/${info.totalStages} (EST. ${info.estimatedPercent}%)`;
     this.dom.loadingError.classList.add('hidden');
     this.dom.loadingRetryBtn.classList.add('hidden');
 
-    if (stage === 'ready') {
+    if (info.isComplete) {
       this.dom.loadingOverlay.classList.add('hidden');
       this.showTitleScreen();
     } else {
@@ -184,7 +239,9 @@ export class UIScreenController {
   public showLoadingError(message: string): void {
     this.activeMode = 'LOADING';
     this.dom.loadingOverlay.classList.remove('hidden');
+    this.dom.loadingBar.classList.remove('is-indeterminate');
     this.dom.loadingStageText.textContent = 'INITIALIZATION ERROR';
+    this.dom.loadingPercent.textContent = 'FAILED';
     this.dom.loadingError.textContent = message;
     this.dom.loadingError.classList.remove('hidden');
     this.dom.loadingRetryBtn.classList.remove('hidden');
@@ -236,8 +293,9 @@ export class UIScreenController {
     this.dom.pauseScreen.classList.add('hidden');
   }
 
-  public openSettings(tab: SettingsTabId = 'AUDIO'): void {
-    this.closeSubModal();
+  public openSettings(tab: SettingsTabId = 'AUDIO', triggerEl?: HTMLElement | null): void {
+    this.captureReturnFocus(triggerEl);
+    this.closeSubModal(false);
     this.activeSubModal = 'SETTINGS';
     this.selectSettingsTab(tab);
     this.syncSettingsControls(this.settings.getSnapshot());
@@ -245,8 +303,9 @@ export class UIScreenController {
     this.focusSafe(this.dom.settingsCloseBtn);
   }
 
-  public openJournal(tab: JournalTabId = 'ARCHIVES'): void {
-    this.closeSubModal();
+  public openJournal(tab: JournalTabId = 'ARCHIVES', triggerEl?: HTMLElement | null): void {
+    this.captureReturnFocus(triggerEl);
+    this.closeSubModal(false);
     this.activeSubModal = 'JOURNAL';
     this.refreshJournalData();
     this.selectJournalTab(tab);
@@ -254,22 +313,30 @@ export class UIScreenController {
     this.focusSafe(this.dom.journalCloseBtn);
   }
 
-  public openHowToPlay(): void {
-    this.closeSubModal();
+  public openHowToPlay(triggerEl?: HTMLElement | null): void {
+    this.captureReturnFocus(triggerEl);
+    this.closeSubModal(false);
     this.activeSubModal = 'HOW_TO_PLAY';
     this.dom.howToPlayModal.classList.remove('hidden');
     this.focusSafe(this.dom.howToPlayCloseBtn);
   }
 
-  public openStandaloneCredits(): void {
-    this.closeSubModal();
+  public openStandaloneCredits(triggerEl?: HTMLElement | null): void {
+    this.captureReturnFocus(triggerEl);
+    this.closeSubModal(false);
     this.activeSubModal = 'CREDITS';
     this.dom.standaloneCreditsModal.classList.remove('hidden');
     this.focusSafe(this.dom.standaloneCreditsCloseBtn);
   }
 
-  public openConfirm(title: string, body: string, onAccept: () => void): void {
-    this.closeSubModal();
+  public openConfirm(
+    title: string,
+    body: string,
+    onAccept: () => void,
+    triggerEl?: HTMLElement | null,
+  ): void {
+    this.captureReturnFocus(triggerEl);
+    this.closeSubModal(false);
     this.activeSubModal = 'CONFIRM';
     this.pendingConfirmAction = onAccept;
     this.dom.confirmTitle.textContent = title;
@@ -278,8 +345,9 @@ export class UIScreenController {
     this.focusSafe(this.dom.confirmCancelBtn);
   }
 
-  public closeSubModal(): boolean {
+  public closeSubModal(restoreFocus = true): boolean {
     if (this.activeSubModal === 'NONE') return false;
+    const wasJournal = this.activeSubModal === 'JOURNAL';
     this.activeSubModal = 'NONE';
     this.pendingConfirmAction = null;
     this.dom.settingsModal.classList.add('hidden');
@@ -287,16 +355,84 @@ export class UIScreenController {
     this.dom.howToPlayModal.classList.add('hidden');
     this.dom.standaloneCreditsModal.classList.add('hidden');
     this.dom.confirmModal.classList.add('hidden');
+    if (wasJournal) {
+      this.callbacks.onJournalClosed?.();
+    }
+    if (restoreFocus && this.returnFocusElement) {
+      const target = this.returnFocusElement;
+      this.returnFocusElement = null;
+      this.focusSafe(target);
+    }
     return true;
   }
 
   /** Handle Escape key cleanly inside open modals before gameplay pause toggling. */
   public handleEscapeKey(): boolean {
     if (this.activeSubModal !== 'NONE') {
-      this.closeSubModal();
+      this.closeSubModal(true);
       return true;
     }
     return false;
+  }
+
+  /** Trap keyboard Tab / Shift+Tab navigation inside the active modal dialog. */
+  public handleTabKey(event: KeyboardEvent): boolean {
+    const modalRoot = this.getActiveModalElement();
+    if (!modalRoot || typeof modalRoot.querySelectorAll !== 'function') return false;
+    const focusables = Array.from(
+      modalRoot.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => !el.classList.contains('hidden') && !el.closest?.('.hidden'));
+
+    if (focusables.length === 0) return false;
+    const first = focusables[0]!;
+    const last = focusables[focusables.length - 1]!;
+    const active = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+
+    if (event.shiftKey && (active === first || !modalRoot.contains?.(active))) {
+      event.preventDefault();
+      this.focusSafe(last);
+      return true;
+    }
+    if (!event.shiftKey && (active === last || !modalRoot.contains?.(active))) {
+      event.preventDefault();
+      this.focusSafe(first);
+      return true;
+    }
+    return false;
+  }
+
+  private getActiveModalElement(): HTMLElement | null {
+    switch (this.activeSubModal) {
+      case 'SETTINGS':
+        return this.dom.settingsModal;
+      case 'JOURNAL':
+        return this.dom.journalModal;
+      case 'HOW_TO_PLAY':
+        return this.dom.howToPlayModal;
+      case 'CREDITS':
+        return this.dom.standaloneCreditsModal;
+      case 'CONFIRM':
+        return this.dom.confirmModal;
+      default:
+        return null;
+    }
+  }
+
+  private captureReturnFocus(triggerEl?: HTMLElement | null): void {
+    if (this.activeSubModal !== 'NONE') return;
+    if (triggerEl) {
+      this.returnFocusElement = triggerEl;
+      return;
+    }
+    if (
+      typeof document !== 'undefined' &&
+      typeof HTMLElement !== 'undefined' &&
+      document.activeElement instanceof HTMLElement
+    ) {
+      this.returnFocusElement = document.activeElement;
+    }
   }
 
   public syncSettingsControls(snap: UserSettingsSnapshot): void {
@@ -442,15 +578,15 @@ export class UIScreenController {
     });
     this.dom.titleSettingsBtn.addEventListener('click', () => {
       click();
-      this.openSettings('AUDIO');
+      this.openSettings('AUDIO', this.dom.titleSettingsBtn);
     });
     this.dom.titleHowToPlayBtn.addEventListener('click', () => {
       click();
-      this.openHowToPlay();
+      this.openHowToPlay(this.dom.titleHowToPlayBtn);
     });
     this.dom.titleCreditsBtn.addEventListener('click', () => {
       click();
-      this.openStandaloneCredits();
+      this.openStandaloneCredits(this.dom.titleCreditsBtn);
     });
     this.dom.titleDifficultySelect?.addEventListener('change', () => {
       const val = this.dom.titleDifficultySelect?.value;
@@ -476,15 +612,15 @@ export class UIScreenController {
     });
     this.dom.pauseSettingsBtn.addEventListener('click', () => {
       click();
-      this.openSettings('AUDIO');
+      this.openSettings('AUDIO', this.dom.pauseSettingsBtn);
     });
     this.dom.pauseJournalBtn.addEventListener('click', () => {
       click();
-      this.openJournal('ARCHIVES');
+      this.openJournal('ARCHIVES', this.dom.pauseJournalBtn);
     });
     this.dom.pauseHowToPlayBtn.addEventListener('click', () => {
       click();
-      this.openHowToPlay();
+      this.openHowToPlay(this.dom.pauseHowToPlayBtn);
     });
     this.dom.pauseTitleBtn.addEventListener('click', () => {
       click();
@@ -492,6 +628,7 @@ export class UIScreenController {
         'RETURN TO TITLE SCREEN?',
         'Your active simulation remains resumable via CONTINUE (SESSION ONLY) until you start a New Game or close the tab.',
         () => this.callbacks.onReturnToTitle(),
+        this.dom.pauseTitleBtn,
       );
     });
 
