@@ -152,6 +152,7 @@ describe('Phase 22 — OUT OF BOUNDS: THE DOMINO PROTOCOL / THE CAUSALITY PROTOC
     const visuals = new CausalityVisualController();
     const causality = new CausalityController({
       physics,
+      raycaster: physics,
       eventBus: bus,
       visualDriver: visuals,
       objectDriver: NOOP_VISUAL,
@@ -222,6 +223,11 @@ describe('Phase 22 — OUT OF BOUNDS: THE DOMINO PROTOCOL / THE CAUSALITY PROTOC
     expect(unrender.toggle().switched).toBe(true);
     emittedOrder.length = 0;
 
+    // Terminal LOS check: wall blocks targeting from behind north foundry wall (z = -63.5 -> -61.0)
+    const wallOrigin = { x: 7.4, y: 1.5, z: -63.5 };
+    const wallLook = aimAt(wallOrigin, { x: 7.4, y: 1.15, z: -61.0 });
+    expect(causality.updateTarget({ position: wallOrigin, ...wallLook }, reality.mode, true, false)).toBeNull();
+
     const termView = cameraAtTerminal();
     controller.resetTo(termView.pos, termView.cam.yaw);
     const targeted = causality.updateTarget(termView.cam, reality.mode, true, false);
@@ -231,8 +237,15 @@ describe('Phase 22 — OUT OF BOUNDS: THE DOMINO PROTOCOL / THE CAUSALITY PROTOC
     const res = causality.activatePowerDistribution(reality.mode, true, false);
     expect(res.triggered).toBe(true);
     expect(res.outcome).toBe('STABLE_RESTORATION');
+    // Gate remains locked while transfer shuttle is still moving into dock!
+    expect(causality.isMainRouteAccessible).toBe(false);
 
-    // TEST C: Verified causal event chain order (5 connected consequences)
+    // Step kinematic shuttle smoothly to operational dock -> finalizes route authorization & objective
+    for (let i = 0; i < 90; i++) {
+      causality.update(FIXED_DT);
+    }
+
+    // TEST C: Verified causal event chain order (5 connected consequences synchronized with shuttle)
     expect(emittedOrder).toEqual([
       'causality:terminalActivated',
       'causality:powerTransferred',
@@ -241,11 +254,6 @@ describe('Phase 22 — OUT OF BOUNDS: THE DOMINO PROTOCOL / THE CAUSALITY PROTOC
       'causality:routeChanged',
       'causality:objectiveResolved',
     ]);
-
-    // Step kinematic shuttle smoothly to operational dock
-    for (let i = 0; i < 90; i++) {
-      causality.update(FIXED_DT);
-    }
 
     const snap = causality.getSnapshot();
     expect(snap.circuitCondition).toBe('REPAIRED');
@@ -418,6 +426,9 @@ describe('Phase 22 — OUT OF BOUNDS: THE DOMINO PROTOCOL / THE CAUSALITY PROTOC
     const recoveredA = causality.activatePowerDistribution(reality.mode, true, false);
     expect(recoveredA.triggered).toBe(true);
     expect(recoveredA.outcome).toBe('STABLE_RESTORATION');
+    for (let i = 0; i < 90; i++) {
+      causality.update(FIXED_DT);
+    }
     expect(causality.isMainRouteAccessible).toBe(true);
     expect(campaign.canEnterBossArena('mason')).toBe(true);
 
