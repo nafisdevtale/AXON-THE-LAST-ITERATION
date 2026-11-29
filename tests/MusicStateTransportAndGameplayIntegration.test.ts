@@ -18,11 +18,11 @@ function createMockAudioContext() {
   const createdSources: Array<{
     buffer: AudioBackendBufferLike | null;
     loop: boolean;
-    loopStart?: number;
-    loopEnd?: number;
-    startedAt?: number;
-    startedOffset?: number;
-    stoppedAt?: number;
+    loopStart?: number | undefined;
+    loopEnd?: number | undefined;
+    startedAt?: number | undefined;
+    startedOffset?: number | undefined;
+    stoppedAt?: number | undefined;
     stopped: boolean;
     playbackRate: { value: number };
     onended: (() => void) | null;
@@ -279,7 +279,7 @@ describe('Phase 12C MusicStateController, Beat Transport & Gameplay Integration'
     const mockCtx = createMockAudioContext();
     const audio = new AudioManager({
       eventBus: bus,
-      backendFactory: () => mockCtx,
+      backendFactory: { createContext: () => mockCtx },
     });
     await audio.initialize();
 
@@ -350,7 +350,11 @@ describe('Phase 12C MusicStateController, Beat Transport & Gameplay Integration'
 
     // Core Overload -> Ending -> Credits works cleanly after COMPLETED
     bus.emit('coreOverload:completed', { bossId: 'axon' });
-    bus.emit('game:completed', { reason: 'core-overload' });
+    bus.emit('game:completed', {
+      bossId: 'axon',
+      collectedCores: ['sentinel-core', 'mason-core', 'paradox-core'],
+      iterationComplete: true,
+    });
     await new Promise((r) => setTimeout(r, 15));
     expect(music.getCurrentState()).toBe('ENDING');
     expect(music.getActiveCueId()).toBe('end_every_escape');
