@@ -56,6 +56,7 @@ export const GRAPHICS_PRESET_CONFIGS: Readonly<
 export const DEFAULT_CONTROLS_SETTINGS: ControlsSettingsSnapshot = {
   mouseSensitivity: 1.0,
   invertY: false,
+  toggleCrouch: false,
 };
 
 export const DEFAULT_ACCESSIBILITY_SETTINGS: AccessibilitySettingsSnapshot = {
@@ -194,6 +195,8 @@ export class UserSettingsManager {
           ).toFixed(2),
         ),
         invertY: typeof partial.invertY === 'boolean' ? partial.invertY : cur.invertY,
+        toggleCrouch:
+          typeof partial.toggleCrouch === 'boolean' ? partial.toggleCrouch : cur.toggleCrouch,
       },
     };
     this.saveAndNotify();
@@ -305,6 +308,7 @@ export class UserSettingsManager {
         controls: {
           mouseSensitivity: Number(clamp(c.mouseSensitivity ?? 1.0, 0.2, 2.5, 1.0).toFixed(2)),
           invertY: typeof c.invertY === 'boolean' ? c.invertY : false,
+          toggleCrouch: typeof c.toggleCrouch === 'boolean' ? c.toggleCrouch : false,
         },
         accessibility: {
           subtitlesEnabled: typeof a.subtitlesEnabled === 'boolean' ? a.subtitlesEnabled : true,

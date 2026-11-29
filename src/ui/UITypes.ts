@@ -41,6 +41,7 @@ export interface GraphicsSettingsSnapshot {
 export interface ControlsSettingsSnapshot {
   readonly mouseSensitivity: number;
   readonly invertY: boolean;
+  readonly toggleCrouch: boolean;
 }
 
 export interface AccessibilitySettingsSnapshot {

@@ -41,6 +41,11 @@ import type {
 } from '../audio/AudioTypes';
 import type { Vec3Tuple } from '../world/GreyboxLabLayout';
 import type { CampaignChapterId, WorldAmbienceCue, WorldRegionId } from '../world/WorldTypes';
+import type {
+  WeaponId,
+  WeaponReloadCancelReason,
+  WeaponState,
+} from '../weapons/WeaponTypes';
 
 export type GameState = 'BOOT' | 'READY' | 'PLAYING' | 'PAUSED' | 'DEFEATED' | 'COMPLETED' | 'ERROR';
 
@@ -65,6 +70,57 @@ export interface EngineEventMap {
   'player:grounded': { grounded: boolean };
   'player:jumped': { takeoffVelocityY: number; coyoteUsed: boolean };
   'player:landed': { impactSpeed: number; heavy: boolean };
+  'player:crouchChanged': { crouched: boolean };
+  'player:standBlocked': { reason: string };
+  'weapon:fired': {
+    weaponId: WeaponId;
+    magazineRemaining: number;
+    reserveRemaining: number;
+    isAiming: boolean;
+    impactPoint: Vec3Tuple;
+    hitTargetId: string | null;
+  };
+  'weapon:empty': { weaponId: WeaponId; reserveRemaining: number };
+  'weapon:reloadStarted': {
+    weaponId: WeaponId;
+    durationSeconds: number;
+    magazine: number;
+    reserve: number;
+  };
+  'weapon:reloadCompleted': {
+    weaponId: WeaponId;
+    loadedRounds: number;
+    magazine: number;
+    reserve: number;
+  };
+  'weapon:reloadCancelled': { weaponId: WeaponId; reason: WeaponReloadCancelReason };
+  'weapon:switched': { fromWeaponId: WeaponId; toWeaponId: WeaponId };
+  'weapon:unlocked': {
+    weaponId: WeaponId;
+    displayName: string;
+    source: 'ARMORY_CLAIM' | 'SENTINEL_FALLBACK' | 'CHECKPOINT';
+  };
+  'weapon:ammoChanged': {
+    weaponId: WeaponId;
+    magazine: number;
+    magazineCapacity: number;
+    reserve: number;
+    maxReserve: number;
+  };
+  'weapon:aimChanged': { weaponId: WeaponId; aiming: boolean };
+  'weapon:stateChanged': { weaponId: WeaponId; from: WeaponState; to: WeaponState };
+  'ammo:pickedUp': {
+    stationId: string;
+    stationName: string;
+    handgunAdded: number;
+    rifleAdded: number;
+  };
+  'terminal:activated': {
+    terminalId: string;
+    displayName: string;
+    regionId: WorldRegionId;
+    effectDescription: string;
+  };
   'healing:started': { chargesRemaining: number; maxCharges: number; durationSeconds: number };
   'healing:completed': {
     restoredHealth: number;

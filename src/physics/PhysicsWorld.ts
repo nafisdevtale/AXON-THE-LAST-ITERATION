@@ -55,7 +55,9 @@ function getColliderMembership(mode: RealityCollisionMode, activated: boolean): 
 export interface PhysicsPlayerConfig {
   readonly capsuleRadius: number;
   readonly capsuleHalfHeight: number;
+  readonly crouchCapsuleHalfHeight: number;
   readonly eyeOffsetFromCenter: number;
+  readonly crouchEyeOffsetFromCenter: number;
   readonly characterOffset: number;
   readonly autostepMaxHeight: number;
   readonly autostepMinWidth: number;
@@ -66,8 +68,10 @@ export interface PhysicsPlayerConfig {
 
 export const DEFAULT_PHYSICS_PLAYER_CONFIG: PhysicsPlayerConfig = {
   capsuleRadius: 0.35,
-  capsuleHalfHeight: 0.55, // Total height = 2 * 0.55 + 2 * 0.35 = 1.80 m
-  eyeOffsetFromCenter: 0.7, // Center at 0.90 m + 0.70 m = 1.60 m standing eye height
+  capsuleHalfHeight: 0.55, // Standing total height = 2 * 0.55 + 2 * 0.35 = 1.80 m
+  crouchCapsuleHalfHeight: 0.22, // Crouched total height = 2 * 0.22 + 2 * 0.35 = 1.14 m (63.3% standing)
+  eyeOffsetFromCenter: 0.7, // Standing center 0.90 m + 0.70 m = 1.60 m eye height
+  crouchEyeOffsetFromCenter: 0.34, // Crouched center 0.57 m + 0.34 m = 0.91 m eye height
   characterOffset: 0.02,
   autostepMaxHeight: 0.35,
   autostepMinWidth: 0.25,
@@ -87,6 +91,10 @@ export interface CharacterPhysicsDriver {
   movePlayer(desiredTranslation: Vec3Tuple): CharacterMoveResult;
   getPlayerPosition(): Vec3Tuple;
   setPlayerPosition(position: Vec3Tuple): void;
+  setPlayerCrouched?(crouched: boolean): boolean;
+  canPlayerStand?(): boolean;
+  getActiveCapsuleHalfHeight?(): number;
+  getActiveEyeOffsetFromCenter?(): number;
   readonly config: PhysicsPlayerConfig;
 }
 
@@ -130,10 +138,13 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
   private playerBody: RAPIER_NS.RigidBody | null = null;
   private playerCollider: RAPIER_NS.Collider | null = null;
   private playerQueryShape: RAPIER_NS.Capsule | null = null;
+  private standingQueryShape: RAPIER_NS.Capsule | null = null;
+  private crouchedQueryShape: RAPIER_NS.Capsule | null = null;
   private readonly realityColliders = new Map<string, TrackedRealityCollider>();
   private readonly kinematicBoxes = new Map<string, TrackedKinematicBox>();
 
   private activeReality: RealityMode = 'RENDERED';
+  private playerCrouched = false;
   private initialized = false;
   private disposed = false;
 
@@ -192,10 +203,16 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     this.characterController = controller;
     this.playerBody = playerBody;
     this.playerCollider = playerCollider;
-    this.playerQueryShape = new RAPIER.Capsule(
+    this.standingQueryShape = new RAPIER.Capsule(
       this.config.capsuleHalfHeight,
       this.config.capsuleRadius,
     );
+    this.crouchedQueryShape = new RAPIER.Capsule(
+      this.config.crouchCapsuleHalfHeight,
+      this.config.capsuleRadius,
+    );
+    this.playerQueryShape = this.standingQueryShape;
+    this.playerCrouched = false;
     this.initialized = true;
   }
 
@@ -414,7 +431,7 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     if (!this.world || !this.playerBody || !this.initialized || this.disposed) return false;
     const pPos = this.playerBody.translation();
     const pRad = this.config.capsuleRadius + 0.05;
-    const pHalfY = this.config.capsuleHalfHeight + pRad;
+    const pHalfY = this.getActiveCapsuleHalfHeight() + pRad;
     const hx = size.x * 0.5 + pRad;
     const hy = size.y * 0.5 + pHalfY;
     const hz = size.z * 0.5 + pRad;
@@ -785,6 +802,104 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     };
   }
 
+  get isPlayerCrouched(): boolean {
+    return this.playerCrouched;
+  }
+
+  getActiveCapsuleHalfHeight(): number {
+    return this.playerCrouched
+      ? this.config.crouchCapsuleHalfHeight
+      : this.config.capsuleHalfHeight;
+  }
+
+  getActiveEyeOffsetFromCenter(): number {
+    return this.playerCrouched
+      ? this.config.crouchEyeOffsetFromCenter
+      : this.config.eyeOffsetFromCenter;
+  }
+
+  /**
+   * Perform a native Rapier overhead clearance test to verify whether NK-07
+   * can safely stand up without clipping or embedding into low geometry in the
+   * currently active reality.
+   */
+  canPlayerStand(): boolean {
+    if (!this.playerCrouched) return true;
+    const world = this.requireWorld();
+    const playerBody = this.requirePlayerBody();
+    const playerCollider = this.requirePlayerCollider();
+    const standingShape = this.standingQueryShape;
+    if (!standingShape) return true;
+
+    const pos = playerBody.translation();
+    const heightDelta =
+      this.config.capsuleHalfHeight - this.config.crouchCapsuleHalfHeight;
+    // Slight inward horizontal margin prevents false blocks when brushing a vertical wall while crouched
+    const probeShape = new RAPIER.Capsule(
+      Math.max(0.05, this.config.capsuleHalfHeight - 0.02),
+      Math.max(0.1, this.config.capsuleRadius - 0.03),
+    );
+    const hit = world.intersectionWithShape(
+      { x: pos.x, y: pos.y + heightDelta, z: pos.z },
+      IDENTITY_ROTATION,
+      probeShape,
+      undefined,
+      packCollisionGroups(GROUP_PLAYER, getRealityFilterMask(this.activeReality)),
+      playerCollider,
+    );
+    return hit === null;
+  }
+
+  /**
+   * Dynamically adjust NK-07's Rapier capsule collider height between standing (1.80 m)
+   * and crouched (1.14 m) while keeping feet anchored cleanly on the floor surface.
+   * Rejects standing up if overhead clearance is blocked.
+   */
+  setPlayerCrouched(nextCrouched: boolean): boolean {
+    if (nextCrouched === this.playerCrouched) {
+      return true;
+    }
+    if (!nextCrouched && !this.canPlayerStand()) {
+      return false;
+    }
+
+    const world = this.requireWorld();
+    const playerBody = this.requirePlayerBody();
+    const prevCollider = this.requirePlayerCollider();
+    const pos = playerBody.translation();
+    const heightDelta =
+      this.config.capsuleHalfHeight - this.config.crouchCapsuleHalfHeight;
+
+    // Shift body center so capsule bottom (feet) stays at exact same floor Y
+    const nextY = nextCrouched ? pos.y - heightDelta : pos.y + heightDelta;
+    const nextHalfHeight = nextCrouched
+      ? this.config.crouchCapsuleHalfHeight
+      : this.config.capsuleHalfHeight;
+
+    world.removeCollider(prevCollider, false);
+
+    const activeGroups = packCollisionGroups(
+      GROUP_PLAYER,
+      getRealityFilterMask(this.activeReality),
+    );
+    const nextColliderDesc = RAPIER.ColliderDesc.capsule(
+      nextHalfHeight,
+      this.config.capsuleRadius,
+    ).setCollisionGroups(activeGroups);
+    this.playerCollider = world.createCollider(nextColliderDesc, playerBody);
+
+    const nextPos = { x: pos.x, y: nextY, z: pos.z };
+    playerBody.setTranslation(nextPos, true);
+    playerBody.setNextKinematicTranslation(nextPos);
+
+    this.playerCrouched = nextCrouched;
+    this.playerQueryShape = nextCrouched
+      ? this.crouchedQueryShape
+      : this.standingQueryShape;
+    world.step();
+    return true;
+  }
+
   getPlayerPosition(): Vec3Tuple {
     const body = this.requirePlayerBody();
     const pos = body.translation();
@@ -807,6 +922,9 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     this.realityColliders.clear();
     this.kinematicBoxes.clear();
     this.playerQueryShape = null;
+    this.standingQueryShape = null;
+    this.crouchedQueryShape = null;
+    this.playerCrouched = false;
 
     if (this.world && this.characterController) {
       this.world.removeCharacterController(this.characterController);

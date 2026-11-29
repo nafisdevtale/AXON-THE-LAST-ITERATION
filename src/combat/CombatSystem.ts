@@ -9,6 +9,7 @@ import type { CombatTarget, DamageCategory, DamageResult } from './CombatTypes';
 import { EnergyPulseAbility } from './EnergyPulseAbility';
 import { HealthComponent } from './HealthComponent';
 import { TrainingTarget } from './TrainingTarget';
+import type { WeaponShotSpec } from '../weapons/WeaponTypes';
 
 interface ShieldAnchorTarget extends CombatTarget {
   disableShieldFromAnchor(anchorId: string): boolean;
@@ -196,6 +197,82 @@ export class CombatSystem {
       impactPoint,
       isWeakPoint: binding.isWeakPoint,
       weakPointMultiplier: this.energyPulse.config.weakPointMultiplier,
+    });
+
+    this.eventBus?.emit('combat:hit', damageResult);
+    return { fired: true, impactPoint, damageResult };
+  }
+
+  /**
+   * Execute an authoritative weapon shot through the unified CombatSystem,
+   * DamageSystem, and Rapier hitscan raycast (no parallel combat engine).
+   * Preserves all reality vulnerability policies, shields, weak points,
+   * difficulty multipliers, and combat hit/miss events.
+   */
+  fireWeaponShot(
+    camera: CameraRayInput,
+    currentReality: RealityMode,
+    gate: { readonly isPlaying: boolean; readonly isPointerLocked: boolean },
+    shot: WeaponShotSpec,
+  ): EnergyPulseFireStatus {
+    if (!gate.isPlaying || !gate.isPointerLocked || this.playerHealth.isDefeated) {
+      return { fired: false };
+    }
+
+    const yaw = camera.yaw + (shot.yawOffsetRad ?? 0);
+    const pitch = Math.max(
+      -(85 * Math.PI) / 180,
+      Math.min((85 * Math.PI) / 180, camera.pitch + (shot.pitchOffsetRad ?? 0)),
+    );
+    const direction = computeViewForward(yaw, pitch);
+    const maxRange = Math.max(1, shot.maxRange);
+    const hit = this.physics.castCombatRay
+      ? this.physics.castCombatRay(camera.position, direction, maxRange, currentReality)
+      : this.physics.castRay(camera.position, direction, maxRange, currentReality);
+
+    const impactPoint: Vec3Tuple = hit
+      ? hit.hitPoint
+      : {
+          x: camera.position.x + direction.x * maxRange,
+          y: camera.position.y + direction.y * maxRange,
+          z: camera.position.z + direction.z * maxRange,
+        };
+
+    const binding = hit ? this.registry.getBindingByColliderHandle(hit.colliderHandle) : undefined;
+    const hitTarget = binding ? this.registry.getById(binding.targetId) : undefined;
+
+    this.eventBus?.emit('combat:pulseFired', {
+      origin: { ...camera.position },
+      direction,
+      impactPoint,
+      hitTargetId: hitTarget?.id ?? null,
+      reality: currentReality,
+    });
+
+    if (!hitTarget || !binding) {
+      this.eventBus?.emit('combat:miss', {
+        impactPoint,
+        hitGeometry: hit !== null,
+      });
+      if (hit !== null) {
+        this.eventBus?.emit('audio:cue', { cue: 'combat:impact' });
+      }
+      return { fired: true, impactPoint };
+    }
+
+    const scaledDamage = Math.max(
+      1,
+      Math.round(shot.baseDamage * this.playerDamageMultiplier),
+    );
+    const damageResult = this.damageSystem.resolveAndApply({
+      sourceId: `nk-07:${shot.weaponId}`,
+      targetId: hitTarget.id,
+      baseDamage: scaledDamage,
+      category: 'ENERGY_PULSE',
+      currentReality,
+      impactPoint,
+      isWeakPoint: binding.isWeakPoint,
+      weakPointMultiplier: shot.weakPointMultiplier,
     });
 
     this.eventBus?.emit('combat:hit', damageResult);

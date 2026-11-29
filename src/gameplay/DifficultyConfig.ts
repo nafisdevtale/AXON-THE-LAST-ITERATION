@@ -9,6 +9,7 @@ export interface DifficultyProfile {
   readonly enemyTelegraphMultiplier: number;
   readonly bossRecoveryMultiplier: number;
   readonly healAmountPerCharge: number;
+  readonly ammoReserveMultiplier: number;
   readonly preservesCanonicalMechanics: true;
   readonly preservesBossPhaseCounts: true;
   readonly preservesPuzzleSolutions: true;
@@ -34,6 +35,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<DifficultyId, DifficultyProfil
     enemyTelegraphMultiplier: 1.25,
     bossRecoveryMultiplier: 1.2,
     healAmountPerCharge: 40,
+    ammoReserveMultiplier: 1.25,
     preservesCanonicalMechanics: true,
     preservesBossPhaseCounts: true,
     preservesPuzzleSolutions: true,
@@ -47,6 +49,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<DifficultyId, DifficultyProfil
     enemyTelegraphMultiplier: 1.0,
     bossRecoveryMultiplier: 1.0,
     healAmountPerCharge: 35,
+    ammoReserveMultiplier: 1.0,
     preservesCanonicalMechanics: true,
     preservesBossPhaseCounts: true,
     preservesPuzzleSolutions: true,
@@ -60,6 +63,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<DifficultyId, DifficultyProfil
     enemyTelegraphMultiplier: 0.9,
     bossRecoveryMultiplier: 0.88,
     healAmountPerCharge: 30,
+    ammoReserveMultiplier: 0.85,
     preservesCanonicalMechanics: true,
     preservesBossPhaseCounts: true,
     preservesPuzzleSolutions: true,
