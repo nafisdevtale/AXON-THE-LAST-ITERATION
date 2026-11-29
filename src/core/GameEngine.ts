@@ -1089,6 +1089,13 @@ export class GameEngine {
     this.sceneManager.applyRealityMode('RENDERED', false);
     this.playerController.resetTo(ck.safePlayerPosition, ck.safePlayerYaw);
     this.regionRegistry?.updatePlayerPosition(ck.safePlayerPosition);
+    if (this.regionRegistry) {
+      const ckRegion = this.regionRegistry.getActiveRegionId();
+      if (ckRegion) {
+        this.sceneManager.applyRegionLightingProfile(ckRegion, 'RENDERED');
+      }
+      this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
+    }
     this.defeatedDuringBossId = null;
     this.archivePresentation?.closeHudCard();
     this.narrativeManager?.resetForBossCheckpoint(ck.bossId);
@@ -1157,6 +1164,13 @@ export class GameEngine {
     this.sceneManager.applyRealityMode('RENDERED', false);
     this.playerController.resetTo(ck.safePosition, ck.safeYawRad);
     this.regionRegistry?.updatePlayerPosition(ck.safePosition);
+    if (this.regionRegistry) {
+      const ckRegion = this.regionRegistry.getActiveRegionId();
+      if (ckRegion) {
+        this.sceneManager.applyRegionLightingProfile(ckRegion, 'RENDERED');
+      }
+      this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
+    }
     this.defeatedDuringBossId = null;
     this.archivePresentation?.closeHudCard();
     this.audioManager?.resetForCampaignCheckpoint(
