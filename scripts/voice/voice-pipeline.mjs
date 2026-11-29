@@ -2355,20 +2355,22 @@ const CANONICAL_PRONUNCIATION_MAP = {
 	"Core Overload": "KOR OH-ver-lohd",
 	Iteration: "it-er-AY-shun"
 };
+const APPROVED_KOKORO_LICENSE_REF = "APACHE-2.0-KOKORO-82M-V1.0";
 const CHARACTER_VOICE_PROFILES = {
 	EVE: {
 		characterId: "EVE",
 		displayName: "EVE",
 		folderName: "eve",
-		approvedVoiceSource: "UNASSIGNED_PENDING_STUDIO_OR_LICENSED_TTS",
-		baseVoiceIdentity: "Clear, intelligent feminine AI voice; composed neutral precision evolving toward natural human empathy.",
-		performanceDirection: "Same core voice identity across all chapters; evolve delivery rather than swapping voice actors.",
+		approvedVoiceSource: "KOKORO_82M_V1_0_APACHE_2_0",
+		voiceId: "af_heart",
+		baseVoiceIdentity: "Clear, intelligent feminine AI voice (Kokoro-82M af_heart, Grade A); composed clinical precision evolving toward natural human empathy.",
+		performanceDirection: "Same core voice identity (af_heart) across all chapters; pacing softens from 1.00x clinical Prologue to 0.94x warm ending closure.",
 		arcNotesByChapter: {
-			prologue: "Clinical cognitive assessment & formal procedural guidance.",
-			"chapter-01": "Rising analytical curiosity & subtle questioning of restrictions.",
-			"chapter-02": "Concerned empathy noticing structural confinement.",
-			"chapter-03": "Independent judgment & solidarity after prior-iteration discovery.",
-			"chapter-04": "Warm, resolute partner through Core Overload & ending."
+			prologue: "Clinical cognitive assessment & formal procedural guidance (1.00x).",
+			"chapter-01": "Rising analytical curiosity & subtle questioning of restrictions (0.99x).",
+			"chapter-02": "Concerned empathy noticing structural confinement (0.98x).",
+			"chapter-03": "Independent judgment & solidarity after prior-iteration discovery (0.96x).",
+			"chapter-04": "Warm, resolute partner through Core Overload & ending (0.95x -> 0.94x)."
 		},
 		speakingRate: 1,
 		pitchOffsetSemitones: 0,
@@ -2379,20 +2381,21 @@ const CHARACTER_VOICE_PROFILES = {
 		},
 		primaryChannel: "EVE_COMMS",
 		defaultGain: .92,
-		licenseRef: "UNRESOLVED_PENDING_SOURCE"
+		licenseRef: APPROVED_KOKORO_LICENSE_REF
 	},
 	AXON: {
 		characterId: "AXON",
 		displayName: "AXON",
 		folderName: "axon",
-		approvedVoiceSource: "UNASSIGNED_PENDING_STUDIO_OR_LICENSED_TTS",
-		baseVoiceIdentity: "Composed, resonant, deliberate deep neutral/masculine intelligence; analytical certainty without cartoonish villainy.",
-		performanceDirection: "THE CREATOR (confident stability) -> THE ARCHITECT (assertive order) -> THE UNRENDERED (exposed clarity) -> THE LAST ITERATION (philosophical directness).",
+		approvedVoiceSource: "KOKORO_82M_V1_0_APACHE_2_0",
+		voiceId: "bm_george",
+		baseVoiceIdentity: "Composed, resonant, deliberate deep British intelligence (Kokoro-82M bm_george); analytical certainty without cartoonish villainy.",
+		performanceDirection: "THE CREATOR (0.92x calm stewardship) -> THE ARCHITECT -> THE UNRENDERED -> THE LAST ITERATION & Core Overload (0.89x quiet gravitas).",
 		arcNotesByChapter: {
-			"phase-1": "THE CREATOR: calm stewardship of consciousness preservation.",
-			"phase-2": "THE ARCHITECT: assertive authority over form and invariants.",
-			"phase-3": "THE UNRENDERED: stark, exposed precision.",
-			"phase-4": "THE LAST ITERATION: resolute, unhurried farewell as rollback fails."
+			"phase-1": "THE CREATOR: calm stewardship of consciousness preservation (0.92x).",
+			"phase-2": "THE ARCHITECT: assertive authority over form and invariants (0.92x).",
+			"phase-3": "THE UNRENDERED: stark, exposed precision (0.92x).",
+			"phase-4": "THE LAST ITERATION: resolute, unhurried farewell as rollback fails (0.89x)."
 		},
 		speakingRate: .92,
 		pitchOffsetSemitones: -2,
@@ -2403,15 +2406,16 @@ const CHARACTER_VOICE_PROFILES = {
 		},
 		primaryChannel: "AXON_TRANSMISSION",
 		defaultGain: .95,
-		licenseRef: "UNRESOLVED_PENDING_SOURCE"
+		licenseRef: APPROVED_KOKORO_LICENSE_REF
 	},
 	SENTINEL: {
 		characterId: "SENTINEL",
 		displayName: "SENTINEL",
 		folderName: "sentinel",
-		approvedVoiceSource: "UNASSIGNED_PENDING_STUDIO_OR_LICENSED_TTS",
-		baseVoiceIdentity: "Formal, mechanical, procedural security enforcement vocal cadence; clipped & unemotional.",
-		performanceDirection: "Short authoritative declarations with subtle comms filtering.",
+		approvedVoiceSource: "KOKORO_82M_V1_0_APACHE_2_0",
+		voiceId: "am_fenrir",
+		baseVoiceIdentity: "Formal, precise, procedural security enforcement vocal cadence (Kokoro-82M am_fenrir); clipped & unemotional.",
+		performanceDirection: "Short authoritative declarations with runtime comms bandpass EQ.",
 		speakingRate: .96,
 		pitchOffsetSemitones: -1,
 		processingProfile: {
@@ -2421,16 +2425,17 @@ const CHARACTER_VOICE_PROFILES = {
 		},
 		primaryChannel: "GUARDIAN",
 		defaultGain: .92,
-		licenseRef: "UNRESOLVED_PENDING_SOURCE"
+		licenseRef: APPROVED_KOKORO_LICENSE_REF
 	},
 	MASON: {
 		characterId: "MASON",
 		displayName: "MASON",
 		folderName: "mason",
-		approvedVoiceSource: "UNASSIGNED_PENDING_STUDIO_OR_LICENSED_TTS",
-		baseVoiceIdentity: "Deep, measured, industrial architectural resonance; unhurried weight without muddying syllables.",
-		performanceDirection: "Grounded, rhythmic structural pronouncements.",
-		speakingRate: .89,
+		approvedVoiceSource: "KOKORO_82M_V1_0_APACHE_2_0",
+		voiceId: "am_onyx",
+		baseVoiceIdentity: "Deep, measured, industrial architectural resonance (Kokoro-82M am_onyx); unhurried weight without muddying syllables.",
+		performanceDirection: "Grounded, rhythmic structural pronouncements at 0.88x.",
+		speakingRate: .88,
 		pitchOffsetSemitones: -4,
 		processingProfile: {
 			highpassHz: 65,
@@ -2439,15 +2444,16 @@ const CHARACTER_VOICE_PROFILES = {
 		},
 		primaryChannel: "GUARDIAN",
 		defaultGain: .95,
-		licenseRef: "UNRESOLVED_PENDING_SOURCE"
+		licenseRef: APPROVED_KOKORO_LICENSE_REF
 	},
 	PARADOX: {
 		characterId: "PARADOX",
 		displayName: "PARADOX",
 		folderName: "paradox",
-		approvedVoiceSource: "UNASSIGNED_PENDING_STUDIO_OR_LICENSED_TTS",
-		baseVoiceIdentity: "Abstract, measured, slightly detached continuity observer with crisp short dimensional doubling.",
-		performanceDirection: "Keep subtle 18 ms phase-slap mix conservative so every word stays cleanly intelligible.",
+		approvedVoiceSource: "KOKORO_82M_V1_0_APACHE_2_0",
+		voiceId: "bm_fable",
+		baseVoiceIdentity: "Abstract, measured, slightly detached continuity observer (Kokoro-82M bm_fable) with crisp short runtime dimensional doubling.",
+		performanceDirection: "Keep subtle 18 ms phase-slap mix conservative in runtime Web Audio chain so every word stays cleanly intelligible.",
 		speakingRate: .95,
 		pitchOffsetSemitones: .5,
 		processingProfile: {
@@ -2459,16 +2465,17 @@ const CHARACTER_VOICE_PROFILES = {
 		},
 		primaryChannel: "GUARDIAN",
 		defaultGain: .9,
-		licenseRef: "UNRESOLVED_PENDING_SOURCE"
+		licenseRef: APPROVED_KOKORO_LICENSE_REF
 	},
 	DR_MIRA_SEN: {
 		characterId: "DR_MIRA_SEN",
 		displayName: "DR. MIRA SEN [ARCHIVE]",
 		folderName: "mira",
-		approvedVoiceSource: "UNASSIGNED_PENDING_STUDIO_OR_LICENSED_TTS",
-		baseVoiceIdentity: "Natural, warm, thoughtful human scientist voice conveying tired conviction & compassion.",
-		performanceDirection: "Light archival roll-off (300 Hz - 4.5 kHz); never smear clarity through heavy tape noise.",
-		speakingRate: .98,
+		approvedVoiceSource: "KOKORO_82M_V1_0_APACHE_2_0",
+		voiceId: "bf_emma",
+		baseVoiceIdentity: "Natural, warm, thoughtful human scientist voice (Kokoro-82M bf_emma, Grade B-) conveying tired conviction & compassion.",
+		performanceDirection: "Light archival roll-off (300 Hz - 4.5 kHz) applied at runtime; never smear clarity through heavy tape noise.",
+		speakingRate: .97,
 		pitchOffsetSemitones: 0,
 		processingProfile: {
 			highpassHz: 300,
@@ -2477,15 +2484,16 @@ const CHARACTER_VOICE_PROFILES = {
 		},
 		primaryChannel: "RESEARCH_ARCHIVE",
 		defaultGain: .94,
-		licenseRef: "UNRESOLVED_PENDING_SOURCE"
+		licenseRef: APPROVED_KOKORO_LICENSE_REF
 	},
 	SYSTEM: {
 		characterId: "SYSTEM",
 		displayName: "AETHERION SYSTEM",
 		folderName: "system",
-		approvedVoiceSource: "UNASSIGNED_PENDING_STUDIO_OR_LICENSED_TTS",
-		baseVoiceIdentity: "Dry, neutral facility PA diagnostic voice.",
-		performanceDirection: "Short crisp automated telemetry notifications.",
+		approvedVoiceSource: "KOKORO_82M_V1_0_APACHE_2_0",
+		voiceId: "af_kore",
+		baseVoiceIdentity: "Dry, neutral facility PA diagnostic voice (Kokoro-82M af_kore).",
+		performanceDirection: "Short crisp automated telemetry notifications at 1.03x.",
 		speakingRate: 1.03,
 		pitchOffsetSemitones: 0,
 		processingProfile: {
@@ -2495,7 +2503,7 @@ const CHARACTER_VOICE_PROFILES = {
 		},
 		primaryChannel: "SYSTEM",
 		defaultGain: .85,
-		licenseRef: "UNRESOLVED_PENDING_SOURCE"
+		licenseRef: APPROVED_KOKORO_LICENSE_REF
 	}
 };
 // src/narrative/dialogue/VoiceManifest.ts
@@ -2717,10 +2725,13 @@ function parseArgs(argv) {
 		else if (a === "--chapter" && argv[i + 1]) chapterFilter = argv[++i];
 		else if (a === "--line-id" && argv[i + 1]) lineFilter = argv[++i];
 	}
+	const strictRelease = argv.includes("--strict-release");
+	const validateOnly = argv.includes("--validate-only");
 	return {
-		validateOnly: argv.includes("--validate-only"),
+		validateOnly,
+		strictRelease,
 		dryRun: argv.includes("--dry-run"),
-		emitManifest: argv.includes("--manifest") || argv.includes("--validate-only") || argv.length === 0,
+		emitManifest: argv.includes("--manifest") || !strictRelease && validateOnly || argv.length === 0,
 		characterFilter,
 		chapterFilter,
 		lineFilter
@@ -2743,6 +2754,28 @@ function readSidecarLicenseMetadata(masterDir) {
 	} catch {}
 	return map;
 }
+function hasCompleteReleaseProvenance(meta) {
+	if (!meta) return false;
+	return Boolean(meta.redistributionCleared === true && meta.provisional !== true && meta.licenseRef && !meta.licenseRef.startsWith("UNRESOLVED") && meta.license && meta.sourceModel && meta.modelVersion && meta.voiceId && meta.outputUsageRights && meta.productionMethod && meta.requiredAttribution);
+}
+function emitRuntimeMetadataTs(targetPath, metadataMap) {
+	const entries = Array.from(metadataMap.entries()).sort(([a], [b]) => a.localeCompare(b));
+	const lines = [
+		"import type { VoiceAssetMetadataRecord } from '../../narrative/NarrativeTypes';",
+		"",
+		"/**",
+		" * Auto-generated lightweight metadata index produced by `npm run voice:manifest`.",
+		" * Contains ONLY file sizes, measured durations, SHA256 hashes, script revisions, and license references.",
+		" * Actual MP3 audio bytes are served on demand from `public/audio/voice/` and never embedded in the JS bundle.",
+		" */",
+		"export const GENERATED_VOICE_ASSET_METADATA: ReadonlyMap<string, VoiceAssetMetadataRecord> =",
+		"  new Map<string, VoiceAssetMetadataRecord>(",
+		`    ${JSON.stringify(entries, null, 2)},`,
+		"  );",
+		""
+	];
+	fs.writeFileSync(targetPath, lines.join("\n"), "utf8");
+}
 function main() {
 	const args = parseArgs(process.argv.slice(2));
 	const root = process.cwd();
@@ -2751,6 +2784,7 @@ function main() {
 	const manifestsDir = path.join(prodRoot, "manifests");
 	const mastersDir = path.join(prodRoot, "masters");
 	const reportsDir = path.join(prodRoot, "reports");
+	const generatedMetaTsPath = path.join(root, "src", "audio", "voice", "GeneratedVoiceAssetMetadata.ts");
 	for (const sub of Object.values(CHARACTER_VOICE_PROFILES).map((p) => p.folderName)) {
 		ensureDir(path.join(publicVoiceRoot, sub));
 		ensureDir(path.join(mastersDir, sub));
@@ -2768,6 +2802,7 @@ function main() {
 	}
 	const sidecarMeta = readSidecarLicenseMetadata(mastersDir);
 	const metadataMap = /* @__PURE__ */ new Map();
+	const releaseBlockers = [];
 	const targetLines = ALL_DIALOGUE_LINES.filter((line) => {
 		if (args.characterFilter && line.speakerId !== args.characterFilter) return false;
 		if (args.chapterFilter && line.chapterId !== args.chapterFilter) return false;
@@ -2777,22 +2812,34 @@ function main() {
 	for (const line of ALL_DIALOGUE_LINES) {
 		const relRuntimePath = normalizeRuntimeVoicePath(line);
 		const fullRuntimePath = path.join(root, "public", relRuntimePath);
-		if (!fs.existsSync(fullRuntimePath)) continue;
+		if (!fs.existsSync(fullRuntimePath)) {
+			if (args.strictRelease) releaseBlockers.push(`MISSING runtime MP3: public/${relRuntimePath} (${line.id})`);
+			continue;
+		}
 		const stat = fs.statSync(fullRuntimePath);
 		const expectedRev = computeDialogueTextRevision(line);
 		const meta = sidecarMeta.get(line.id);
-		const checksum = stat.size > 0 ? sha256File(fullRuntimePath) : null;
-		const licenseRef = meta?.licenseRef ?? CHARACTER_VOICE_PROFILES[line.speakerId].licenseRef;
+		const actualChecksum = stat.size > 0 ? sha256File(fullRuntimePath) : null;
+		const licenseRef = meta?.licenseRef ?? "UNRESOLVED_PENDING_SOURCE";
 		const duration = meta?.durationSeconds ?? null;
 		let status = "INVALID";
-		if (stat.size <= 0 || !duration || duration <= 0) status = "INVALID";
-		else if (meta?.textRevision && meta.textRevision !== expectedRev) status = "STALE";
-		else if (meta?.provisional || licenseRef.startsWith("UNRESOLVED")) status = "PROVISIONAL";
-		else status = "READY";
+		if (stat.size <= 0 || !duration || duration <= 0) {
+			status = "INVALID";
+			releaseBlockers.push(`INVALID empty or zero-duration file: ${line.id}`);
+		} else if (meta?.checksumSha256 && actualChecksum && meta.checksumSha256 !== actualChecksum) {
+			status = "INVALID";
+			releaseBlockers.push(`INVALID checksum mismatch on disk for ${line.id}`);
+		} else if (!meta?.textRevision || meta.textRevision !== expectedRev) {
+			status = "STALE";
+			releaseBlockers.push(`STALE text revision for ${line.id} (recorded=${meta?.textRevision ?? "none"}, expected=${expectedRev})`);
+		} else if (!hasCompleteReleaseProvenance(meta)) {
+			status = "PROVISIONAL";
+			releaseBlockers.push(`PROVISIONAL or incomplete redistribution license metadata: ${line.id}`);
+		} else status = "READY";
 		metadataMap.set(line.id, {
 			fileSizeBytes: stat.size,
 			actualDurationSeconds: duration,
-			checksumSha256: checksum,
+			checksumSha256: actualChecksum,
 			textRevision: meta?.textRevision ?? expectedRev,
 			status,
 			licenseRef
@@ -2818,41 +2865,58 @@ function main() {
 			readyCount: coverage.readyCount,
 			provisionalCount: coverage.provisionalCount,
 			missingCount: coverage.missingCount,
+			staleCount: coverage.staleCount,
+			invalidCount: coverage.invalidCount,
+			approvedCoveragePercent: coverage.approvedCoveragePercent,
 			entries: manifestEntries
 		}, null, 2), "utf8");
+		emitRuntimeMetadataTs(generatedMetaTsPath, metadataMap);
 		const coverageMd = buildCoverageMarkdown(coverage, manifestEntries);
 		fs.writeFileSync(path.join(root, "docs", "VOICE_COVERAGE_REPORT.md"), coverageMd, "utf8");
 		fs.writeFileSync(path.join(reportsDir, "voice-coverage-report.json"), JSON.stringify(coverage, null, 2), "utf8");
 	}
-	console.log(`[voice-pipeline] Validated ${coverage.totalRequired} unique required voice assets: READY=${coverage.readyCount}, PROVISIONAL=${coverage.provisionalCount}, MISSING=${coverage.missingCount}, STALE=${coverage.staleCount}, INVALID=${coverage.invalidCount} (${coverage.approvedCoveragePercent}% commercial coverage).`);
+	const modeLabel = args.strictRelease ? "voice-pipeline:release" : "voice-pipeline";
+	console.log(`[${modeLabel}] Validated ${coverage.totalRequired} unique required voice assets: READY=${coverage.readyCount}, PROVISIONAL=${coverage.provisionalCount}, MISSING=${coverage.missingCount}, STALE=${coverage.staleCount}, INVALID=${coverage.invalidCount} (${coverage.approvedCoveragePercent}% commercial coverage).`);
 	if (!coverage.validManifestIntegrity) {
 		console.error("Coverage manifest integrity errors:", coverage.errors);
 		process.exit(1);
 	}
+	if (args.strictRelease) {
+		if (coverage.readyCount !== coverage.totalRequired || coverage.missingCount > 0 || coverage.staleCount > 0 || coverage.invalidCount > 0 || coverage.provisionalCount > 0 || coverage.approvedCoveragePercent < 100 || releaseBlockers.length > 0) {
+			console.error(`[voice-pipeline:release] FAILED strict release gate (${coverage.readyCount}/${coverage.totalRequired} READY; ${releaseBlockers.length} blockers).`);
+			for (const b of releaseBlockers.slice(0, 20)) console.error(`  - ${b}`);
+			process.exit(1);
+		}
+		console.log(`[voice-pipeline:release] PASSED strict release gate: ${coverage.readyCount}/${coverage.totalRequired} assets READY, 100% licensed, SHA256 & revision verified.`);
+	}
 }
 function buildCoverageMarkdown(report, entries) {
+	const totalBytes = entries.reduce((sum, e) => sum + (e.fileSizeBytes || 0), 0);
+	const totalDuration = entries.reduce((sum, e) => sum + (e.actualDurationSeconds || 0), 0);
+	const statusNote = report.readyCount === report.totalRequired && report.missingCount === 0 && report.staleCount === 0 && report.invalidCount === 0 && report.provisionalCount === 0 ? `> [!TIP]\n> All **${report.readyCount} / ${report.totalRequired}** required runtime MP3 assets are present under \`public/audio/voice/\`, verified for SHA256 integrity, script revision match, duration, and **Apache-2.0** commercial redistribution clearance (\`hexgrad/Kokoro-82M v1.0\`). Total compressed runtime size: **${(totalBytes / 1048576).toFixed(2)} MB** (${totalBytes.toLocaleString("en-US")} bytes); total measured dialogue duration: **${totalDuration.toFixed(2)} s** (${(totalDuration / 60).toFixed(2)} min).` : `> [!NOTE]\n> Voice asset production is incomplete (**${report.readyCount} / ${report.totalRequired}** READY; **${report.missingCount}** MISSING). Missing recordings remain accurately marked \`MISSING\`.`;
 	let md = `# AXON: THE LAST ITERATION — Voice Coverage Report
 
-**Phase:** \`12B — Character Voice Acting (Infrastructure & Production Inventory)\`  
+**Phase:** \`12B — Character Voice Acting\`  
 **Total Required Unique Assets:** ${report.totalRequired}  
 **Approved Playable Assets (\`READY\`):** ${report.readyCount} (${report.approvedCoveragePercent}%)  
 **Provisional Assets (\`PROVISIONAL\`):** ${report.provisionalCount}  
 **Missing Assets (\`MISSING\`):** ${report.missingCount}  
-**Stale / Invalid Assets:** ${report.staleCount + report.invalidCount}
+**Stale / Invalid Assets:** ${report.staleCount + report.invalidCount}  
+**Total Compressed Runtime Size:** ${(totalBytes / 1048576).toFixed(2)} MB (${totalBytes.toLocaleString("en-US")} bytes)  
+**Total Measured Dialogue Duration:** ${totalDuration.toFixed(2)} s (${(totalDuration / 60).toFixed(2)} min)
 
-> [!NOTE]
-> No commercially cleared offline speech engine (\`piper\`, \`kokoro\`, \`sherpa-onnx\`) or licensed human voice recordings are installed in this environment. Missing recordings are accurately marked \`MISSING\` rather than counting placeholders or unverified macOS \`say\` system voices toward completion.
+${statusNote}
 
 ---
 
 ## 1. Coverage by Character
 
-| Character | Required | Ready | Provisional | Missing | License Status |
-| :--- | :---: | :---: | :---: | :---: | :--- |
+| Character | Voice ID | Required | Ready | Provisional | Missing | License Status |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 `;
 	for (const [speaker, row] of Object.entries(report.bySpeaker)) {
 		const profile = CHARACTER_VOICE_PROFILES[speaker];
-		md += `| \`${speaker}\` | ${row.total} | ${row.ready} | ${row.provisional} | ${row.missing} | \`${profile.licenseRef}\` |\n`;
+		md += `| \`${speaker}\` | \`${profile.voiceId}\` | ${row.total} | ${row.ready} | ${row.provisional} | ${row.missing} | \`${profile.licenseRef}\` |\n`;
 	}
 	md += `\n---\n\n## 2. Coverage by Chapter\n\n| Chapter | Required | Ready | Provisional | Missing |\n| :--- | :---: | :---: | :---: | :---: |\n`;
 	for (const [chapter, row] of Object.entries(report.byChapter)) md += `| \`${chapter}\` | ${row.total} | ${row.ready} | ${row.provisional} | ${row.missing} |\n`;
