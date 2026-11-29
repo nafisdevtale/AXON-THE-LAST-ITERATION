@@ -252,35 +252,39 @@ RUNTIME_EQ_PROFILES = {
 }
 
 
+PRONUNCIATION_TABLE: list[tuple[str, str]] = [
+    (r"\bAETHERION\b", "[AETHERION](/ɛθˈɪɹiən/)"),
+    (r"\bAXON[’']s\b", "[AXON’s](/ˈæksɑnz/)"),
+    (r"\bAXON\b", "[AXON](/ˈæksɑn/)"),
+    (r"\bNK-07\b", "[NK](/ˌɛnkˈA/) zero seven"),
+    (r"\bNK\b", "[NK](/ˌɛnkˈA/)"),
+    (r"\bEVE[’']s\b", "[EVE’s](/ˈivz/)"),
+    (r"\bEVE\b", "[EVE](/ˈiv/)"),
+    (r"\bDr\.\s+Mira\s+Sen\b", "Doctor [Mira](/mˈiɹə/) [Sen](/sˈɛn/)"),
+    (r"\bDr\.\s+Sen\b", "Doctor [Sen](/sˈɛn/)"),
+    (r"\bMira\s+Sen\b", "[Mira](/mˈiɹə/) [Sen](/sˈɛn/)"),
+    (r"\bMira\b", "[Mira](/mˈiɹə/)"),
+    (r"\bRENDERER[’']s\b", "[RENDERER’s](/ɹˈɛndəɹɚz/)"),
+    (r"\bRENDERER\b", "[RENDERER](/ɹˈɛndəɹɚ/)"),
+    (r"\bSENTINEL[’']s\b", "[SENTINEL’s](/sˈɛntɪnəlz/)"),
+    (r"\bSENTINEL\b", "[SENTINEL](/sˈɛntɪnəl/)"),
+    (r"\bMASON[’']s\b", "[MASON’s](/mˈAsənz/)"),
+    (r"\bMASON\b", "[MASON](/mˈAsən/)"),
+    (r"\bPARADOX\b", "[PARADOX](/pˈɛɹədɑks/)"),
+]
+COMBINED_PRONUNCIATION_RE = re.compile(
+    "|".join(f"(?P<p{i}>{pat})" for i, (pat, _rep) in enumerate(PRONUNCIATION_TABLE))
+)
+
+
 def apply_pronunciation_overrides(text: str) -> str:
     """Apply canonical pronunciation IPA/expansion ONLY to TTS input without altering script text."""
-    out = text
     # Strip square-bracket keycap markers like [Q] so Misaki does not parse them as phoneme links
-    out = re.sub(r"\[([A-Za-z0-9]+)\]", r"\1", out)
-    # Canonical names & sci-fi terminology mapped strictly to Kokoro config.json vocab symbols
-    replacements = [
-        (r"\bAETHERION\b", "[AETHERION](/ɛθˈɪɹiən/)"),
-        (r"\bAXON[’']s\b", "[AXON’s](/ˈæksɑnz/)"),
-        (r"\bAXON\b", "[AXON](/ˈæksɑn/)"),
-        (r"\bNK-07\b", "[NK](/ˌɛnkˈA/) zero seven"),
-        (r"\bNK\b", "[NK](/ˌɛnkˈA/)"),
-        (r"\bEVE[’']s\b", "[EVE’s](/ˈivz/)"),
-        (r"\bEVE\b", "[EVE](/ˈiv/)"),
-        (r"\bDr\.\s+Mira\s+Sen\b", "Doctor [Mira](/mˈiɹə/) [Sen](/sˈɛn/)"),
-        (r"\bDr\.\s+Sen\b", "Doctor [Sen](/sˈɛn/)"),
-        (r"\bMira\s+Sen\b", "[Mira](/mˈiɹə/) [Sen](/sˈɛn/)"),
-        (r"\bMira\b", "[Mira](/mˈiɹə/)"),
-        (r"\bRENDERER[’']s\b", "[RENDERER’s](/ɹˈɛndəɹɚz/)"),
-        (r"\bRENDERER\b", "[RENDERER](/ɹˈɛndəɹɚ/)"),
-        (r"\bSENTINEL[’']s\b", "[SENTINEL’s](/sˈɛntɪnəlz/)"),
-        (r"\bSENTINEL\b", "[SENTINEL](/sˈɛntɪnəl/)"),
-        (r"\bMASON[’']s\b", "[MASON’s](/mˈAsənz/)"),
-        (r"\bMASON\b", "[MASON](/mˈAsən/)"),
-        (r"\bPARADOX\b", "[PARADOX](/pˈɛɹədɑks/)"),
-    ]
-    for pattern, repl in replacements:
-        out = re.sub(pattern, repl, out)
-    return out
+    cleaned = re.sub(r"\[([A-Za-z0-9]+)\]", r"\1", text)
+    return COMBINED_PRONUNCIATION_RE.sub(
+        lambda m: PRONUNCIATION_TABLE[int(m.lastgroup[1:])][1],
+        cleaned,
+    )
 
 
 def sha256_file(path: Path) -> str:
