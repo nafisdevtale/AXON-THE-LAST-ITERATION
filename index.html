@@ -36,9 +36,47 @@
           <div id="hud-puzzle" class="hud-puzzle">CALIBRATION SEQUENCE 01 // 0/3</div>
           <div id="hud-combat" class="hud-puzzle">COMBAT SECTOR 01 // 0/3 TARGETS</div>
           <div id="hud-encounter" class="hud-puzzle hidden">ENCOUNTER // ACTIVE</div>
+          <div id="hud-cores" class="hud-puzzle">GUARDIAN CORES // 0/3</div>
+        </div>
+
+        <div id="hud-campaign" class="hud-top-right">
+          <div id="hud-campaign-chapter" class="hud-campaign-chapter">PROLOGUE — WAKE UP</div>
+          <div class="hud-campaign-label">PRIMARY OBJECTIVE</div>
+          <div id="hud-campaign-objective" class="hud-campaign-objective">AWAKEN</div>
+          <div id="hud-campaign-detail" class="hud-campaign-detail">Initialize inside Containment Cell NK-07.</div>
+          <div id="hud-campaign-optional" class="hud-campaign-optional">OPTIONAL: 0/3</div>
+          <div id="hud-campaign-checkpoint" class="hud-campaign-checkpoint">CHECKPOINT: Containment Cell NK-07</div>
+        </div>
+
+        <div id="hud-chapter-banner" class="hud-chapter-banner hidden" role="status">
+          <div id="hud-chapter-banner-eyebrow" class="hud-chapter-banner-eyebrow">PROLOGUE</div>
+          <div id="hud-chapter-banner-title" class="hud-chapter-banner-title">WAKE UP</div>
+          <div id="hud-chapter-banner-sub" class="hud-chapter-banner-sub">CONTAINMENT WING NK-07</div>
+        </div>
+
+        <div id="hud-tutorial" class="hud-tutorial hidden" role="status">
+          <div id="hud-tutorial-title" class="hud-tutorial-title">LOCOMOTION</div>
+          <div id="hud-tutorial-prompt" class="hud-tutorial-prompt">Move with [WASD]</div>
         </div>
 
         <div id="hud-warning" class="hud-warning hidden" role="status"></div>
+        <div id="hud-boss" class="hud-boss hidden" role="status">
+          <div class="hud-boss-top">
+            <div>
+              <div id="hud-boss-name" class="hud-boss-name">SENTINEL</div>
+              <div id="hud-boss-title" class="hud-boss-title">GUARDIAN OF ACCESS</div>
+            </div>
+            <div id="hud-boss-phase" class="hud-boss-phase">PHASE 1 // ACCESS DENIED</div>
+          </div>
+          <div class="hud-boss-track">
+            <div id="hud-boss-bar" class="hud-boss-bar"></div>
+          </div>
+          <div class="hud-boss-footer">
+            <span id="hud-boss-hp">600 / 600 HP</span>
+            <span id="hud-boss-status" class="hud-boss-status">STRUCTURAL SHIELD ACTIVE</span>
+          </div>
+          <div id="hud-boss-objective" class="hud-boss-objective hidden"></div>
+        </div>
         <div id="hud-target" class="hud-target hidden" role="status">
           <div class="hud-target-header">
             <span id="hud-target-name">ENTITY</span>
@@ -117,6 +155,18 @@
           <h1>SUBJECT NK-07 NEUTRALIZED</h1>
           <p class="subtitle">Every escape has happened before.</p>
           <button id="restart-btn" type="button" class="primary-btn">RESTART SIMULATION</button>
+        </div>
+      </div>
+
+      <div id="complete-overlay" class="overlay hidden">
+        <div class="overlay-card complete-card">
+          <p class="eyebrow complete-eyebrow">AETHERION // ITERATION COMPLETE</p>
+          <h1>AXON DEACTIVATED</h1>
+          <p class="subtitle">Core continuity stabilized. Consciousness preserved beyond the loop.</p>
+          <div class="complete-actions">
+            <button id="complete-restart-btn" type="button" class="primary-btn">RESTART SIMULATION</button>
+            <button id="complete-menu-btn" type="button" class="secondary-btn">RETURN TO START</button>
+          </div>
         </div>
       </div>
     </div>
