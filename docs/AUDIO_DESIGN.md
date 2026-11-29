@@ -89,3 +89,15 @@ For the 12-hour sprint, the `AudioEngine` implements the full 3-bus mixer (`Musi
 
 ### Remaining Open Decisions
 1. **`[UNRESOLVED]` Pre-rendered Music Stems vs. Procedural Web Audio Sequencer:** Stems offer richer timbre (at ~3–6 MB asset cost), whereas procedural synthesis gives instant load times and zero licensing risk.
+
+
+---
+
+## 6. Phase 12A Implemented Audio Architecture `[CONFIRMED]`
+
+Phase 12A extends the Phase 00 3-bus concept into an operational 6-channel Web Audio topology inside `src/audio/`:
+
+- **Mixer Topology (`AudioMixer.ts`):** `MASTER` (`0.65`) governing `SFX` (`0.75`), `AMBIENCE` (`0.45`), `UI` (`0.55`), plus reserved buses `DIALOGUE` (`0.85`, Phase 12B) and `MUSIC` (`0.50`, Phase 12C), routed into a conservative `-6 dB` threshold `DynamicsCompressorNode` peak limiter. `SFX` and `AMBIENCE` pass through a reality filter transitioning smoothly between `RENDERED` (`lowpass 19.5 kHz`) and `DIAGNOSTIC` (`highpass 260 Hz`) without coloring `DIALOGUE` or `UI`.
+- **Sound Generation & Caching (`ProceduralSoundFactory.ts`, `AudioBufferCache.ts`):** 134 original procedural sounds generated mathematically into reusable single-channel `AudioBuffer`s with smooth envelopes, crossfaded loop boundaries, single-use `AudioBufferSourceNode` disposal, and lazy synthesis for non-startup sounds.
+- **Spatial & Ambience Subsystems (`SpatialAudioManager.ts`, `AudioOcclusionController.ts`, `AmbienceManager.ts`):** First-person `AudioListener` camera transform sync, `HRTF`/`equalpower` distance attenuation, throttled (`120 ms`) Rapier occlusion raycasts across active reality geometry, and 5 regional ambience profiles with `1.5 s` idempotent crossfading.
+- **Persistence & Controls (`AudioSettingsManager.ts`, `AudioSettingsUIController.ts`):** Validated `0–100%` sliders, mute, and reset persisted cleanly in `localStorage` under `axon.audio.settings.v1`.
