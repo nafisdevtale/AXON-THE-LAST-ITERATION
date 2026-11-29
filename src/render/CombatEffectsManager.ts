@@ -52,10 +52,10 @@ export interface CombatEffectsPoolStats {
   readonly reducedFlash: boolean;
 }
 
-const BEAM_POOL_SIZE = 6;
-const BURST_POOL_SIZE = 12;
-const SHARD_POOL_SIZE = 24;
-const RING_POOL_SIZE = 8;
+const BEAM_POOL_SIZE = 4;
+const BURST_POOL_SIZE = 8;
+const SHARD_POOL_SIZE = 14;
+const RING_POOL_SIZE = 6;
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 
 /**
