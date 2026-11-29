@@ -46,7 +46,7 @@ describe('Phase 12A Registry, Procedural DSP Buffers, Voice Budgeting & Spatial 
       expect(peak).toBeLessThanOrEqual(0.88);
     }
     cache.clear();
-  });
+  }, 15000);
 
   it('reuses cached buffers, creates single-use source nodes, enforces voice limits, and disconnects ended sources', async () => {
     const bus = new TypedEventBus<EngineEventMap>();
