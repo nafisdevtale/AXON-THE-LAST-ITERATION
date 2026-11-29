@@ -2717,17 +2717,18 @@ export class GameEngine {
         this.weaponController?.aim.forceRelease(this.weaponController.activeWeaponId);
         this.sceneManager.setAimFovDelta(0);
         this.input.setTransientSensitivityMultiplier(1.0);
-        this.dom.hudScopeOverlay?.classList.add('hidden');
-        this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
+        if (this.dom.hudScopeOverlay) this.setHudFlag(this.dom.hudScopeOverlay, 'hidden', true);
+        this.setHudFlag(this.dom.hudReticle, 'is-aiming', false);
+        this.setHudFlag(this.dom.hudReticle, 'is-scoped', false);
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
         this.unrenderPowerStationManager?.cancelChannel('PAUSED');
-        this.dom.hudTarget.classList.add('hidden');
-        this.dom.hudPrompt.classList.add('hidden');
+        this.setHudFlag(this.dom.hudTarget, 'hidden', true);
+        this.setHudFlag(this.dom.hudPrompt, 'hidden', true);
         this.dom.hudWarning.classList.add('hidden');
-        this.dom.hudChapterBanner.classList.add('hidden');
-        this.dom.hudTutorial.classList.add('hidden');
+        this.setHudFlag(this.dom.hudChapterBanner, 'hidden', true);
+        this.setHudFlag(this.dom.hudTutorial, 'hidden', true);
         this.dom.hud.classList.add('hidden');
         this.dom.defeatOverlay.classList.add('hidden');
         this.dom.completeOverlay.classList.add('hidden');
@@ -2750,19 +2751,20 @@ export class GameEngine {
         this.weaponController?.aim.forceRelease(this.weaponController.activeWeaponId);
         this.sceneManager.setAimFovDelta(0);
         this.input.setTransientSensitivityMultiplier(1.0);
-        this.dom.hudScopeOverlay?.classList.add('hidden');
-        this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
+        if (this.dom.hudScopeOverlay) this.setHudFlag(this.dom.hudScopeOverlay, 'hidden', true);
+        this.setHudFlag(this.dom.hudReticle, 'is-aiming', false);
+        this.setHudFlag(this.dom.hudReticle, 'is-scoped', false);
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
         this.unrenderPowerStationManager?.cancelChannel('DEFEATED');
         this.input.clearState();
-        this.dom.hudTarget.classList.add('hidden');
-        this.dom.hudBoss.classList.add('hidden');
-        this.dom.hudPrompt.classList.add('hidden');
+        this.setHudFlag(this.dom.hudTarget, 'hidden', true);
+        this.setHudFlag(this.dom.hudBoss, 'hidden', true);
+        this.setHudFlag(this.dom.hudPrompt, 'hidden', true);
         this.dom.hudWarning.classList.add('hidden');
-        this.dom.hudChapterBanner.classList.add('hidden');
-        this.dom.hudTutorial.classList.add('hidden');
+        this.setHudFlag(this.dom.hudChapterBanner, 'hidden', true);
+        this.setHudFlag(this.dom.hudTutorial, 'hidden', true);
         this.dom.hud.classList.add('hidden');
         this.dom.overlay.classList.add('hidden');
         this.dom.completeOverlay.classList.add('hidden');
@@ -2784,19 +2786,20 @@ export class GameEngine {
         this.weaponController?.aim.forceRelease(this.weaponController.activeWeaponId);
         this.sceneManager.setAimFovDelta(0);
         this.input.setTransientSensitivityMultiplier(1.0);
-        this.dom.hudScopeOverlay?.classList.add('hidden');
-        this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
+        if (this.dom.hudScopeOverlay) this.setHudFlag(this.dom.hudScopeOverlay, 'hidden', true);
+        this.setHudFlag(this.dom.hudReticle, 'is-aiming', false);
+        this.setHudFlag(this.dom.hudReticle, 'is-scoped', false);
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
         this.unrenderPowerStationManager?.cancelChannel('COMPLETED');
         this.input.clearState();
-        this.dom.hudTarget.classList.add('hidden');
-        this.dom.hudBoss.classList.add('hidden');
-        this.dom.hudPrompt.classList.add('hidden');
+        this.setHudFlag(this.dom.hudTarget, 'hidden', true);
+        this.setHudFlag(this.dom.hudBoss, 'hidden', true);
+        this.setHudFlag(this.dom.hudPrompt, 'hidden', true);
         this.dom.hudWarning.classList.add('hidden');
-        this.dom.hudChapterBanner.classList.add('hidden');
-        this.dom.hudTutorial.classList.add('hidden');
+        this.setHudFlag(this.dom.hudChapterBanner, 'hidden', true);
+        this.setHudFlag(this.dom.hudTutorial, 'hidden', true);
         this.dom.hud.classList.add('hidden');
         this.dom.overlay.classList.add('hidden');
         this.dom.defeatOverlay.classList.add('hidden');
@@ -2818,53 +2821,68 @@ export class GameEngine {
     const snap = this.campaignManager?.getProgressSnapshot();
     if (!snap) return;
 
-    this.dom.hudCampaignChapter.textContent = snap.activeChapterTitle ?? 'CAMPAIGN COMPLETED';
+    this.setHudText(this.dom.hudCampaignChapter, snap.activeChapterTitle ?? 'CAMPAIGN COMPLETED');
 
     if (snap.activePrimaryObjective) {
       const progressSuffix =
         snap.activePrimaryObjective.total > 1
           ? ` (${snap.activePrimaryObjective.progress}/${snap.activePrimaryObjective.total})`
           : '';
-      this.dom.hudCampaignObjective.textContent = `${snap.activePrimaryObjective.title}${progressSuffix}`;
-      this.dom.hudCampaignDetail.textContent = snap.activePrimaryObjective.description;
+      this.setHudText(
+        this.dom.hudCampaignObjective,
+        `${snap.activePrimaryObjective.title}${progressSuffix}`,
+      );
+      this.setHudText(this.dom.hudCampaignDetail, snap.activePrimaryObjective.description);
     } else {
-      this.dom.hudCampaignObjective.textContent =
-        snap.state === 'COMPLETED' ? 'ITERATION COMPLETE' : 'PROCEED';
-      this.dom.hudCampaignDetail.textContent =
+      this.setHudText(
+        this.dom.hudCampaignObjective,
+        snap.state === 'COMPLETED' ? 'ITERATION COMPLETE' : 'PROCEED',
+      );
+      this.setHudText(
+        this.dom.hudCampaignDetail,
         snap.state === 'COMPLETED'
           ? 'Core continuity stabilized.'
-          : 'Awaiting next sector objective.';
+          : 'Awaiting next sector objective.',
+      );
     }
 
-    const chapterOptCompleted = snap.activeOptionalObjectives.filter(
-      (o) => o.state === 'COMPLETED',
-    ).length;
+    let chapterOptCompleted = 0;
     const chapterOptTotal = snap.activeOptionalObjectives.length;
-    this.dom.hudCampaignOptional.textContent =
+    for (let i = 0; i < chapterOptTotal; i++) {
+      if (snap.activeOptionalObjectives[i]!.state === 'COMPLETED') {
+        chapterOptCompleted += 1;
+      }
+    }
+    this.setHudText(
+      this.dom.hudCampaignOptional,
       chapterOptTotal > 0
         ? `OPTIONAL OBJECTIVES: ${chapterOptCompleted}/${chapterOptTotal}`
-        : `OPTIONAL OBJECTIVES: ${snap.optionalCompletedCount}/${snap.optionalTotalCount}`;
-    this.dom.hudCampaignCheckpoint.textContent = snap.activeCheckpointLabel
-      ? `CHECKPOINT: ${snap.activeCheckpointLabel}`
-      : 'CHECKPOINT: NONE';
+        : `OPTIONAL OBJECTIVES: ${snap.optionalCompletedCount}/${snap.optionalTotalCount}`,
+    );
+    this.setHudText(
+      this.dom.hudCampaignCheckpoint,
+      snap.activeCheckpointLabel
+        ? `CHECKPOINT: ${snap.activeCheckpointLabel}`
+        : 'CHECKPOINT: NONE',
+    );
 
     const banner = snap.activeChapterPresentation;
     if (banner && this.stateMachine.isPlaying()) {
-      this.dom.hudChapterBannerEyebrow.textContent = banner.headerLabel;
-      this.dom.hudChapterBannerTitle.textContent = banner.title;
-      this.dom.hudChapterBannerSub.textContent = banner.subtitle;
-      this.dom.hudChapterBanner.classList.remove('hidden');
+      this.setHudText(this.dom.hudChapterBannerEyebrow, banner.headerLabel);
+      this.setHudText(this.dom.hudChapterBannerTitle, banner.title);
+      this.setHudText(this.dom.hudChapterBannerSub, banner.subtitle);
+      this.setHudFlag(this.dom.hudChapterBanner, 'hidden', false);
     } else {
-      this.dom.hudChapterBanner.classList.add('hidden');
+      this.setHudFlag(this.dom.hudChapterBanner, 'hidden', true);
     }
 
     const tutorial = snap.activeTutorial;
     if (tutorial && this.stateMachine.isPlaying()) {
-      this.dom.hudTutorialTitle.textContent = tutorial.title;
-      this.dom.hudTutorialPrompt.textContent = tutorial.prompt;
-      this.dom.hudTutorial.classList.remove('hidden');
+      this.setHudText(this.dom.hudTutorialTitle, tutorial.title);
+      this.setHudText(this.dom.hudTutorialPrompt, tutorial.prompt);
+      this.setHudFlag(this.dom.hudTutorial, 'hidden', false);
     } else {
-      this.dom.hudTutorial.classList.add('hidden');
+      this.setHudFlag(this.dom.hudTutorial, 'hidden', true);
     }
   }
 
