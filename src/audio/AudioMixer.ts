@@ -46,6 +46,7 @@ export class AudioMixer {
   private peakLimiter: AudioBackendCompressorLike | null = null;
   private realityFilter: AudioBackendBiquadFilterLike | null = null;
   private realityBypassGain: AudioBackendGainNodeLike | null = null;
+  private sfxDuckerGain: AudioBackendGainNodeLike | null = null;
   private ambienceDuckerGain: AudioBackendGainNodeLike | null = null;
   private musicDuckerGain: AudioBackendGainNodeLike | null = null;
 
@@ -78,6 +79,9 @@ export class AudioMixer {
     this.realityBypassGain = ctx.createGain();
     this.realityBypassGain.gain.value = 1.0;
 
+    this.sfxDuckerGain = ctx.createGain();
+    this.sfxDuckerGain.gain.value = 1.0;
+
     this.ambienceDuckerGain = ctx.createGain();
     this.ambienceDuckerGain.gain.value = 1.0;
 
@@ -89,12 +93,13 @@ export class AudioMixer {
     }
 
     // Signal graph:
-    // SFX ──▶ realityFilter ──▶ masterGain ──▶ peakLimiter ──▶ destination
+    // SFX ──▶ sfxDucker ──▶ realityFilter ──▶ masterGain ──▶ peakLimiter ──▶ destination
     // AMBIENCE ──▶ ambienceDucker ──▶ realityFilter ──▶ masterGain
     // DIALOGUE ──▶ masterGain (unaffected by realityFilter)
     // MUSIC ──▶ musicDucker ──▶ masterGain (pre-wired for Phase 12C)
     // UI ──▶ masterGain (unaffected by realityFilter)
-    this.busGains.get('SFX')!.connect(this.realityFilter);
+    this.busGains.get('SFX')!.connect(this.sfxDuckerGain);
+    this.sfxDuckerGain.connect(this.realityFilter);
     this.busGains.get('AMBIENCE')!.connect(this.ambienceDuckerGain);
     this.ambienceDuckerGain.connect(this.realityFilter);
     this.realityFilter.connect(this.masterGain);
@@ -190,20 +195,38 @@ export class AudioMixer {
     return this.currentReality;
   }
 
-  public setDialogueDucking(active: boolean): void {
+  public setDialogueDucking(
+    active: boolean,
+    gains = { ambience: 0.5, music: 0.4, sfx: 0.71 },
+    rampSeconds?: number,
+  ): void {
     this.dialogueDuckActive = active;
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
+    const tc = rampSeconds ?? (active ? 0.045 : 0.14);
     if (this.ambienceDuckerGain) {
       smoothSetGain(
         this.ambienceDuckerGain.gain,
-        active ? 0.72 : 1.0,
+        active ? gains.ambience : 1.0,
         now,
-        0.08,
+        tc,
       );
     }
     if (this.musicDuckerGain) {
-      smoothSetGain(this.musicDuckerGain.gain, active ? 0.65 : 1.0, now, 0.08);
+      smoothSetGain(
+        this.musicDuckerGain.gain,
+        active ? gains.music : 1.0,
+        now,
+        tc,
+      );
+    }
+    if (this.sfxDuckerGain) {
+      smoothSetGain(
+        this.sfxDuckerGain.gain,
+        active ? gains.sfx : 1.0,
+        now,
+        tc,
+      );
     }
   }
 
@@ -216,6 +239,7 @@ export class AudioMixer {
       node.disconnect();
     }
     this.busGains.clear();
+    this.sfxDuckerGain?.disconnect();
     this.ambienceDuckerGain?.disconnect();
     this.musicDuckerGain?.disconnect();
     this.realityFilter?.disconnect();
@@ -223,6 +247,7 @@ export class AudioMixer {
     this.masterGain?.disconnect();
     this.peakLimiter?.disconnect();
 
+    this.sfxDuckerGain = null;
     this.ambienceDuckerGain = null;
     this.musicDuckerGain = null;
     this.realityFilter = null;
