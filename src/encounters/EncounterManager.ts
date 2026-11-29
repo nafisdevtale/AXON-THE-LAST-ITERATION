@@ -164,6 +164,30 @@ export class EncounterManager {
     this.eventBus?.emit('encounter:reset', { encounterId });
   }
 
+  /** Reset only unfinished (`ACTIVE`) encounters on non-boss checkpoint recovery, keeping completed ones. */
+  resetActiveEncounters(): void {
+    this.projectiles.clearAll();
+    for (const record of this.encounters.values()) {
+      if (record.state === 'ACTIVE') {
+        this.enemyManager.removeEnemiesByEncounter(record.definition.id);
+        record.state = 'INACTIVE';
+        record.spawnedIds.clear();
+        record.defeatedIds.clear();
+        this.eventBus?.emit('encounter:reset', { encounterId: record.definition.id });
+      }
+    }
+  }
+
+  getCompletedEncounterIds(): readonly string[] {
+    const completed: string[] = [];
+    for (const record of this.encounters.values()) {
+      if (record.state === 'COMPLETED') {
+        completed.push(record.definition.id);
+      }
+    }
+    return completed;
+  }
+
   resetAll(): void {
     this.projectiles.clearAll();
     this.enemyManager.clearAll();
