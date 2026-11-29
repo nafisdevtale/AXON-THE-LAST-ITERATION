@@ -57,6 +57,8 @@ export class CombatSystem {
   private readonly calibrationTargetIds = new Set<string>();
   private readonly destroyedCalibrationIds = new Set<string>();
   private calibrationCompleted = false;
+  private incomingDamageMultiplier = 1.0;
+  private playerDamageMultiplier = 1.0;
 
   constructor(
     physics: CombatPhysicsDriver,
@@ -97,6 +99,22 @@ export class CombatSystem {
     return {
       destroyed: this.destroyedCalibrationIds.size,
       total: this.calibrationTargetIds.size,
+    };
+  }
+
+  /** Configure Phase 15 difficulty damage multipliers without modifying canonical rules. */
+  setDifficultyScaling(incomingDamageMultiplier: number, playerDamageMultiplier: number): void {
+    this.incomingDamageMultiplier = Math.max(0.25, Math.min(2.5, incomingDamageMultiplier));
+    this.playerDamageMultiplier = Math.max(0.5, Math.min(2.5, playerDamageMultiplier));
+  }
+
+  getDifficultyScaling(): {
+    readonly incomingDamageMultiplier: number;
+    readonly playerDamageMultiplier: number;
+  } {
+    return {
+      incomingDamageMultiplier: this.incomingDamageMultiplier,
+      playerDamageMultiplier: this.playerDamageMultiplier,
     };
   }
 
@@ -165,10 +183,14 @@ export class CombatSystem {
       return { fired: true, impactPoint };
     }
 
+    const scaledPulseDamage = Math.max(
+      1,
+      Math.round(this.energyPulse.config.baseDamage * this.playerDamageMultiplier),
+    );
     const damageResult = this.damageSystem.resolveAndApply({
       sourceId: 'nk-07',
       targetId: hitTarget.id,
-      baseDamage: this.energyPulse.config.baseDamage,
+      baseDamage: scaledPulseDamage,
       category: 'ENERGY_PULSE',
       currentReality,
       impactPoint,
@@ -207,7 +229,8 @@ export class CombatSystem {
       return { applied: 0, defeated: false, blockedByImmunity: true };
     }
 
-    const applied = this.playerHealth.applyDamage(amount);
+    const scaledAmount = Math.max(1, Math.round(amount * this.incomingDamageMultiplier));
+    const applied = this.playerHealth.applyDamage(scaledAmount);
     const defeated = this.playerHealth.isDefeated;
 
     if (applied > 0) {
