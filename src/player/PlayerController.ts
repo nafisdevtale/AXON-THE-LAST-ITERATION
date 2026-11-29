@@ -48,6 +48,7 @@ export class PlayerController {
 
   private yaw = 0;
   private pitch = 0;
+  private invertY = false;
   private velocity: Vec3Tuple = { x: 0, y: 0, z: 0 };
   private grounded = false;
   private sprinting = false;
@@ -92,10 +93,19 @@ export class PlayerController {
     return { ...this.currentPosition };
   }
 
+  get isInvertY(): boolean {
+    return this.invertY;
+  }
+
+  setInvertY(invert: boolean): void {
+    this.invertY = invert;
+  }
+
   /** Apply pointer-lock mouse deltas to yaw/pitch with vertical pitch clamping. */
   applyLookDelta(delta: LookDelta): void {
     this.yaw -= delta.x;
-    const nextPitch = this.pitch - delta.y;
+    const pitchDelta = this.invertY ? -delta.y : delta.y;
+    const nextPitch = this.pitch - pitchDelta;
     this.pitch = Math.max(-this.config.maxPitchRad, Math.min(this.config.maxPitchRad, nextPitch));
   }
 
