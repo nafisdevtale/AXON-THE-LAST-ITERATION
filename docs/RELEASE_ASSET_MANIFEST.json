@@ -1,19 +1,19 @@
 {
   "project": "AXON: THE LAST ITERATION",
-  "version": "1.0.0-rc.1",
-  "releaseTag": "v1.0.0-rc.1",
-  "generatedAt": "2026-11-29T06:35:54.154Z",
+  "version": "1.0.0-rc.2",
+  "releaseTag": "v1.0.0-rc.2",
+  "generatedAt": "2026-11-29T07:48:01.492Z",
   "distributionDirectory": "dist",
   "totalDistFiles": 130,
-  "totalDistBytes": 49881263,
+  "totalDistBytes": 49910630,
   "categorySummary": {
-    "css": {
-      "count": 1,
-      "bytes": 26394
-    },
     "javascript": {
       "count": 3,
-      "bytes": 5687418
+      "bytes": 5715520
+    },
+    "css": {
+      "count": 1,
+      "bytes": 26990
     },
     "music_audio": {
       "count": 40,
@@ -29,7 +29,7 @@
     },
     "html": {
       "count": 1,
-      "bytes": 33407
+      "bytes": 34076
     }
   },
   "voiceAssetsVerified": 83,
@@ -44,16 +44,16 @@
   ],
   "files": [
     {
-      "path": "assets/index-CLaY6pH0.css",
-      "sizeBytes": 26394,
-      "sha256": "b08867bd2287141ccb589075473a7650f36b0bef9fcf404183a33db420c6bbdd",
-      "category": "css"
+      "path": "assets/index-ltnHEcRX.js",
+      "sizeBytes": 834443,
+      "sha256": "7a0b1f600d9034678a5259bbb1ea46a7d49ebb57da93d5d253496ae43387a419",
+      "category": "javascript"
     },
     {
-      "path": "assets/index-D-yshJVk.js",
-      "sizeBytes": 806235,
-      "sha256": "9f0977575903287b20cf5aa8a082ff00ed31a2015a35f2b810ba2c342f48cf8a",
-      "category": "javascript"
+      "path": "assets/index-QZRF1UF8.css",
+      "sizeBytes": 26990,
+      "sha256": "eeff493c428b4d830703a4ffc71ea02e642ac80cb9ee0755dc4fbc16dfd44111",
+      "category": "css"
     },
     {
       "path": "assets/vendor-rapier-BZ8nwG1N.js",
@@ -62,9 +62,9 @@
       "category": "javascript"
     },
     {
-      "path": "assets/vendor-three-DW_Az9A1.js",
-      "sizeBytes": 548364,
-      "sha256": "19d7dd7d94c7e247709e225f4fa40a643f93b2032e4e77e06aeb842f115c3554",
+      "path": "assets/vendor-three-C01JCYNd.js",
+      "sizeBytes": 548258,
+      "sha256": "eea2660c2de156b219bf9d79001c2623ffb8f8f5c36c1d39184b286e0fce6616",
       "category": "javascript"
     },
     {
@@ -813,14 +813,14 @@
     },
     {
       "path": "index.html",
-      "sizeBytes": 33407,
-      "sha256": "4059ed9d657aea461fe57ac3bfc3101e1e6fee4d32be4d6a4d81e9fc51348955",
+      "sizeBytes": 34076,
+      "sha256": "7265f2fa26108f5649c5760e2f080e5f0873cbf8ecb770c3d04816f24ac3d262",
       "category": "html"
     },
     {
       "path": "social-preview.svg",
       "sizeBytes": 1469,
-      "sha256": "18abb002d65fd40ecf4336161fa88ac16b54cd876652df40d7bb5a1136cc7b86",
+      "sha256": "a3fab7556fbef919a54c3384f1c99611ddc550f17654042f4a802e9ad2e77921",
       "category": "visual_asset"
     }
   ]

@@ -109,7 +109,25 @@ export class AudioEventRouter {
         this.audio.play('reality.shift.rejected');
       }),
 
-      // Phase Dash
+      // Phase Dash, Jumping & Vitality Recovery
+      this.eventBus.on('player:jumped', () => {
+        this.audio.play('player.jump', { ownerId: 'player' });
+      }),
+      this.eventBus.on('player:landed', ({ heavy }) => {
+        this.audio.play(heavy ? 'player.land.heavy' : 'player.land.soft', { ownerId: 'player' });
+      }),
+      this.eventBus.on('healing:started', () => {
+        this.audio.play('healing.start', { ownerId: 'player' });
+      }),
+      this.eventBus.on('healing:completed', () => {
+        this.audio.play('healing.complete', { ownerId: 'player' });
+      }),
+      this.eventBus.on('healing:interrupted', () => {
+        this.audio.play('healing.interrupt', { ownerId: 'player' });
+      }),
+      this.eventBus.on('healing:stationRefilled', () => {
+        this.audio.play('healing.station.refill', { ownerId: 'player' });
+      }),
       this.eventBus.on('dash:started', () => {
         this.audio.play('player.dash.start', { ownerId: 'player' });
         this.audio.startLoop('dash:active', 'player.dash.active', { ownerId: 'player' });

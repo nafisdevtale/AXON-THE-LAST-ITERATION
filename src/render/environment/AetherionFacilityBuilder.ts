@@ -91,7 +91,7 @@ export function buildAetherionFacility(
     borderMesh.name = ez.name;
     borderMesh.position.set(ez.x, 0.01, ez.z);
     root.add(borderMesh);
-    realityRegistry.register({ object: borderMesh, visibility: 'BOTH' });
+    realityRegistry.register({ object: borderMesh, visibility: 'DIAGNOSTIC_ONLY' });
   }
 
   const animatedHandle: AnimatedFacilityHandle = buildFacilityDetails(

@@ -2,24 +2,25 @@
 
 > *Every escape has happened before.*
 
-**Version:** `v1.0.0-rc.1` (Release Candidate 1 — Automated Verification Complete; Pending Manual Desktop Browser Playtest & Public Deployment Approval)
+**Version:** `v1.0.0-rc.2` (Release Candidate 2 — Gameplay Expansion & Visual Refinement Verified; Pending Manual Desktop Browser Playtest & Public Deployment Approval)
 
 A single-player, first-person 3D science-fiction action-puzzle adventure set inside the **AETHERION** research facility, built with **Three.js**, **TypeScript**, **Rapier 3D**, **Vite**, and the **Web Audio API**.
 
 ---
 
 ## Premise (Spoiler-Free)
-You awaken as **Subject NK-07** inside Containment Wing NK-07 with no memory of how you arrived—guided only by **EVE**, a distant voice over facility comms, and equipped with **RENDERER**, a dual-reality manipulation tool. Toggle between the physical world and its underlying structural diagnostic layer to expose concealed pathways, rewire facility geometry, uncover Dr. Mira Sen's archived logs, and confront the Guardians standing between you and the Central Core.
+You awaken as **Subject NK-07** inside Containment Wing NK-07 with no memory of how you arrived—guided only by **EVE**, a distant voice over facility comms, and equipped with **RENDERER**, a dual-reality manipulation tool. Toggle between the bright realistic physical facility and its underlying structural diagnostic layer to expose concealed pathways, rewire facility geometry, uncover Dr. Mira Sen's archived logs, and confront the Guardians standing between you and the Central Core.
 
 ---
 
 ## Key Features
-- **Instant Dual Reality (`Q`):** Switch atomically between **Rendered Mode** and **Diagnostic Mode** to reveal hidden routes, structural Geometry Anchors, enemy shields, and dimensional weak points.
+- **Instant Dual Reality (`Q`):** Switch atomically between bright, grounded **Rendered Mode** (realistic industrial ceramic, concrete, steel, and titanium sector identities) and dark analytical **Diagnostic Mode** to reveal hidden routes, Geometry Anchors, enemy shields, and dimensional weak points.
 - **Geometry Anchors (`E`) & Environmental Puzzles:** Materialize pathways, translate load-bearing monoliths, unlock security barriers, and disable shields with full Rapier 3D collision synchronization.
-- **No-Jump Tactical Movement:** Navigate AETHERION via grounded locomotion (`WASD`), Sprint (`Shift`), ramps, anchors, and a horizontal **Phase Dash (`Space`)** granting brief hazard evasion.
+- **Physics-Based Jumping (`Space`) & Phase Dash (`F`):** Navigate AETHERION via grounded locomotion (`WASD`), Sprint (`Shift`), calibrated physics jumping (`Space`, `~1.1 m` with coyote time and input buffering), and horizontal **Phase Dash (`F`)** granting brief hazard evasion while preserving puzzle integrity.
+- **Vitality Recovery (`H`) & Sector Recovery Stations (`E`):** Suit-integrated healing (`3` charges, `1.0 s` interruptible channel, `5.0 s` cooldown; `40 / 35 / 30 HP` across `STORY / STANDARD / HARD`; passive regeneration disabled) refilled at five collision-free AETHERION Recovery Stations across all sectors.
 - **RENDERER Combat (`Left Click`):** Engage three autonomous mechanical enemy archetypes (`FRAGMENT`, `WARDEN`, `GLITCH_STALKER`) and four multi-phase Guardians (`SENTINEL`, `MASON`, `PARADOX`, `AXON` — 13 phases total).
-- **Complete Audio, Voice & Adaptive Soundtrack:** 134 procedural Web Audio SFX, 5 regional ambience profiles, 83 recorded character voice lines (`Kokoro-82M v1.0`, Apache-2.0; NK-07 remains silent), and 40 original procedural adaptive soundtrack stems/stingers. Players need **no** Python, FFmpeg, PyTorch, or external AI services to play.
-- **Accessibility, Graphics & Difficulty:** Four live graphics presets (`LOW`, `MEDIUM`, `HIGH`, `ULTRA`), three difficulty modes (`STORY`, `STANDARD`, `HARD`), spoiler-protected Research Journal, configurable subtitles, high-contrast UI, reduced motion, reduced screen flash, and Invert-Y.
+- **Complete Audio, Voice & Adaptive Soundtrack:** 141 procedural Web Audio SFX, 5 regional ambience profiles, 83 recorded character voice lines (`Kokoro-82M v1.0`, Apache-2.0; NK-07 remains silent), and 40 original procedural adaptive soundtrack stems/stingers. Players need **no** Python, FFmpeg, PyTorch, or external AI services to play.
+- **Accessibility, Graphics & Difficulty:** Four live graphics presets (`LOW`, `MEDIUM`, `HIGH`, `ULTRA`), three difficulty modes (`STORY`, `STANDARD`, `HARD`), spoiler-protected Research Journal, configurable subtitles, high-contrast UI, reduced motion, reduced camera shake, reduced screen flash, and Invert-Y.
 
 ---
 
@@ -29,10 +30,12 @@ You awaken as **Subject NK-07** inside Containment Wing NK-07 with no memory of 
 | `W A S D` | Move |
 | `Mouse` | First-person look (Pointer Lock) |
 | `Shift` | Sprint |
-| `Space` | Phase Dash (no jump by design) |
+| `Space` | Jump (`~1.1 m`, coyote time + buffer) |
+| `F` | Phase Dash (horizontal evasion + brief immunity) |
+| `H` | Vitality Recovery (heal channel, `3` charges) |
 | `Left Click (LMB)` | Fire Energy Pulse (`RENDERER`) |
 | `Q` | Switch Reality (`Rendered` ↔ `Diagnostic`) |
-| `E` | Interact (Anchors, Archives, Guardian Cores, Overload) |
+| `E` | Interact (Anchors, Recovery Stations, Archives, Guardian Cores, Overload) |
 | `Esc` | Pause / Close Active Modal / Release Pointer Lock |
 
 ---
@@ -62,11 +65,11 @@ npm run preview
 ## Verification & Packaging Commands
 ```bash
 npm run typecheck               # Strict TypeScript check (0 errors)
-npm test                        # Run all 48 Vitest test files (118 tests)
+npm test                        # Run all 49 Vitest test files (125 tests)
 npm run voice:validate:release  # Validate 83/83 voice MP3s, SHA256 & licenses
 npm run music:validate:release  # Validate 40/40 music MP3s, SHA256 & alignment
 npm run release:validate-dist   # Validate dist/ & update docs/RELEASE_ASSET_MANIFEST.json
-npm run release:package         # Build verified release/axon-the-last-iteration-v1.0.0-rc.1-web.zip
+npm run release:package         # Build verified release/axon-the-last-iteration-v1.0.0-rc.2-web.zip
 ```
 
 ---

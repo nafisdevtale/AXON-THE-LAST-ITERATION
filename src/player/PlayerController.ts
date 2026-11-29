@@ -4,6 +4,8 @@ import type { CharacterPhysicsDriver } from '../physics/PhysicsWorld';
 import type { Vec3Tuple } from '../world/GreyboxLabLayout';
 import type { LookDelta, MovementAxes } from './InputManager';
 
+export type PlayerJumpState = 'GROUNDED' | 'ASCENDING' | 'AIRBORNE' | 'LANDING';
+
 export interface PlayerMovementConfig {
   readonly maxSpeed: number;
   readonly sprintSpeedMultiplier: number;
@@ -14,6 +16,12 @@ export interface PlayerMovementConfig {
   readonly groundedDownBias: number;
   readonly maxFallSpeed: number;
   readonly maxPitchRad: number;
+  readonly jumpHeight: number;
+  readonly airControlFactor: number;
+  readonly airMaxHorizontalSpeed: number;
+  readonly coyoteTimeSeconds: number;
+  readonly jumpBufferSeconds: number;
+  readonly landingDurationSeconds: number;
 }
 
 export const DEFAULT_PLAYER_MOVEMENT_CONFIG: PlayerMovementConfig = {
@@ -25,6 +33,12 @@ export const DEFAULT_PLAYER_MOVEMENT_CONFIG: PlayerMovementConfig = {
   groundedDownBias: 0,
   maxFallSpeed: -30.0,
   maxPitchRad: (85 * Math.PI) / 180,
+  jumpHeight: 1.1,
+  airControlFactor: 0.4,
+  airMaxHorizontalSpeed: 7.4,
+  coyoteTimeSeconds: 0.1,
+  jumpBufferSeconds: 0.12,
+  landingDurationSeconds: 0.14,
 };
 
 export interface PlayerCameraPose {
@@ -35,7 +49,8 @@ export interface PlayerCameraPose {
 
 /**
  * Pure TypeScript first-person controller for NK-07.
- * Computes accelerated/damped walk & Shift-sprint movement, Space Phase Dash
+ * Computes accelerated/damped walk & Shift-sprint movement, Space physics jumping
+ * (with coyote time, input buffering, air control, and ceiling detection), F Phase Dash
  * displacement, gravity, and clamped mouse look, delegating collision resolution
  * to Rapier's KinematicCharacterController.
  */
@@ -53,6 +68,14 @@ export class PlayerController {
   private grounded = false;
   private sprinting = false;
   private currentPosition: Vec3Tuple;
+
+  private currentJumpState: PlayerJumpState = 'GROUNDED';
+  private coyoteTimeRemaining = 0;
+  private jumpBufferRemaining = 0;
+  private landingTimer = 0;
+  private landingIntensity = 0;
+  private jumpedInCurrentAirborne = false;
+  private maxFallSpeedBeforeLand = 0;
 
   constructor(
     physics: CharacterPhysicsDriver,
@@ -73,8 +96,25 @@ export class PlayerController {
     return this.grounded;
   }
 
+  get jumpState(): PlayerJumpState {
+    return this.currentJumpState;
+  }
+
+  get derivedJumpVelocity(): number {
+    return Math.sqrt(2 * Math.abs(this.config.gravity) * this.config.jumpHeight);
+  }
+
+  /** Normalized [0..1] smooth landing compression impulse for subtle camera/viewmodel dip. */
+  get landingCompression(): number {
+    if (this.landingTimer <= 0 || this.config.landingDurationSeconds <= 0) {
+      return 0;
+    }
+    const progress = this.landingTimer / this.config.landingDurationSeconds;
+    return Math.sin(progress * Math.PI) * this.landingIntensity;
+  }
+
   get isSprinting(): boolean {
-    return this.sprinting && !this.phaseDash.isActive;
+    return this.sprinting && !this.phaseDash.isActive && this.grounded;
   }
 
   get isDashing(): boolean {
@@ -123,28 +163,75 @@ export class PlayerController {
   }
 
   /**
+   * Queue a single physics jump (Space). Supports 100 ms coyote time and 120 ms pre-landing
+   * input buffering, while rejecting double-jumps, paused inputs, and mid-dash jumps.
+   */
+  requestJump(isPlaying = true): boolean {
+    if (!isPlaying || this.phaseDash.isActive) {
+      return false;
+    }
+
+    const canJumpNow =
+      this.grounded || (this.coyoteTimeRemaining > 0 && !this.jumpedInCurrentAirborne);
+    if (canJumpNow) {
+      this.jumpBufferRemaining = this.config.jumpBufferSeconds;
+      return true;
+    }
+
+    // Reject mid-air double jumps during ascent; allow short pre-landing buffer only while descending.
+    if (this.velocity.y <= 0 && !this.grounded) {
+      this.jumpBufferRemaining = this.config.jumpBufferSeconds;
+      return true;
+    }
+
+    return false;
+  }
+
+  /** Clear transient buffered inputs (e.g. when pausing or losing focus). */
+  clearTransientInputs(): void {
+    this.jumpBufferRemaining = 0;
+  }
+
+  /**
    * Trigger Phase Dash in the current WASD direction if present,
    * or straight forward along camera yaw when idle.
+   * Rejects mid-jump and deep-airborne dashes so Jump + Phase Dash cannot skip puzzle chasms.
    */
   triggerPhaseDash(axes: MovementAxes, isPlaying = true): boolean {
+    if (this.jumpedInCurrentAirborne || (!this.grounded && this.velocity.y < -1.5)) {
+      return false;
+    }
     const hasMovementInput = axes.forward !== 0 || axes.right !== 0;
     const dashDir = hasMovementInput
       ? this.computeHorizontalWishDirection(axes)
       : this.computeHorizontalWishDirection({ forward: 1, right: 0 });
-    return this.phaseDash.tryActivate(dashDir, isPlaying);
+    const activated = this.phaseDash.tryActivate(dashDir, isPlaying);
+    if (activated) {
+      this.jumpBufferRemaining = 0;
+    }
+    return activated;
   }
 
-  /** Advance grounded movement/sprint, Phase Dash, gravity, and Rapier collision by one fixed step. */
+  /** Advance movement, sprint, physics jump, Phase Dash, gravity, and Rapier collision by one fixed step. */
   step(fixedDt: number, axes: MovementAxes, sprintHeld = false): void {
     const wishDir = this.computeHorizontalWishDirection(axes);
     const hasInput = wishDir.x !== 0 || wishDir.z !== 0;
+    const wasGrounded = this.grounded;
 
-    let vy = this.grounded
-      ? this.config.groundedDownBias
-      : Math.max(this.config.maxFallSpeed, this.velocity.y + this.config.gravity * fixedDt);
+    if (this.landingTimer > 0) {
+      this.landingTimer = Math.max(0, this.landingTimer - fixedDt);
+      if (this.landingTimer === 0) {
+        this.landingIntensity = 0;
+      }
+    }
 
     if (this.phaseDash.isActive) {
       this.sprinting = false;
+      this.jumpBufferRemaining = 0;
+      let vy = this.grounded
+        ? this.config.groundedDownBias
+        : Math.max(this.config.maxFallSpeed, this.velocity.y + this.config.gravity * fixedDt);
+
       const dashStep = this.phaseDash.computeStepDisplacement(fixedDt);
       const result = this.physics.movePlayer({
         x: dashStep.displacement.x,
@@ -160,8 +247,17 @@ export class PlayerController {
 
       if (result.grounded) {
         vy = 0;
+        this.coyoteTimeRemaining = this.config.coyoteTimeSeconds;
+        this.jumpedInCurrentAirborne = false;
+        this.maxFallSpeedBeforeLand = 0;
+      } else {
+        this.coyoteTimeRemaining = 0;
+        if (vy < 0) {
+          this.maxFallSpeedBeforeLand = Math.max(this.maxFallSpeedBeforeLand, -vy);
+        }
       }
       this.updateGroundedState(result.grounded);
+      this.currentJumpState = result.grounded ? 'GROUNDED' : 'AIRBORNE';
 
       // Exit dash at normal movement speed ceiling rather than carrying dash speed or stacking sprint.
       const exitSpeed = fixedDt > 0 ? Math.min(this.config.maxSpeed, actualXZ / fixedDt) : 0;
@@ -180,25 +276,88 @@ export class PlayerController {
       return;
     }
 
-    // Advance cooldown timer when not dashing
+    // Advance dash cooldown timer when not dashing
     this.phaseDash.update(fixedDt);
 
-    this.sprinting = sprintHeld && hasInput;
-    const activeMaxSpeed =
-      this.config.maxSpeed * (this.sprinting ? this.config.sprintSpeedMultiplier : 1.0);
+    // Evaluate jump launch from grounded or coyote window using buffered Space input.
+    let launchedJump = false;
+    let vyStart: number;
+    let vyEnd: number;
+    let dy: number;
+
+    const canLaunchJump =
+      this.jumpBufferRemaining > 0 &&
+      (this.grounded || (this.coyoteTimeRemaining > 0 && !this.jumpedInCurrentAirborne));
+
+    if (canLaunchJump) {
+      const fromCoyote = !this.grounded && this.coyoteTimeRemaining > 0;
+      launchedJump = true;
+      this.jumpedInCurrentAirborne = true;
+      this.coyoteTimeRemaining = 0;
+      this.jumpBufferRemaining = 0;
+      this.landingTimer = 0;
+      this.landingIntensity = 0;
+      this.maxFallSpeedBeforeLand = 0;
+
+      vyStart = this.derivedJumpVelocity;
+      vyEnd = Math.max(this.config.maxFallSpeed, vyStart + this.config.gravity * fixedDt);
+      dy = (vyStart + vyEnd) * 0.5 * fixedDt;
+
+      this.eventBus?.emit('player:jumped', {
+        takeoffVelocityY: vyStart,
+        coyoteUsed: fromCoyote,
+      });
+    } else if (this.grounded) {
+      vyStart = this.config.groundedDownBias;
+      vyEnd = this.config.groundedDownBias;
+      dy = vyEnd * fixedDt;
+    } else {
+      vyStart = this.velocity.y;
+      vyEnd = Math.max(this.config.maxFallSpeed, vyStart + this.config.gravity * fixedDt);
+      dy = (vyStart + vyEnd) * 0.5 * fixedDt;
+      if (vyEnd < 0) {
+        this.maxFallSpeedBeforeLand = Math.max(this.maxFallSpeedBeforeLand, -vyEnd);
+      }
+    }
+
+    // Decay unused jump buffer cleanly.
+    if (this.jumpBufferRemaining > 0) {
+      this.jumpBufferRemaining = Math.max(0, this.jumpBufferRemaining - fixedDt);
+    }
+
+    const isAirborneStep = launchedJump || !this.grounded;
+    this.sprinting = sprintHeld && hasInput && !isAirborneStep;
 
     let vx = this.velocity.x;
     let vz = this.velocity.z;
 
+    if (launchedJump) {
+      // Cap horizontal takeoff speed so sprint-jumping never clears 6m-7m mandatory puzzle chasms.
+      const horizSpeed = Math.hypot(vx, vz);
+      if (horizSpeed > this.config.airMaxHorizontalSpeed) {
+        const scale = this.config.airMaxHorizontalSpeed / horizSpeed;
+        vx *= scale;
+        vz *= scale;
+      }
+    }
+
+    const activeMaxSpeed = isAirborneStep
+      ? this.config.airMaxHorizontalSpeed
+      : this.config.maxSpeed * (this.sprinting ? this.config.sprintSpeedMultiplier : 1.0);
+    const activeAcceleration = isAirborneStep
+      ? this.config.acceleration * this.config.airControlFactor
+      : this.config.acceleration;
+
     if (hasInput) {
       const targetVx = wishDir.x * activeMaxSpeed;
       const targetVz = wishDir.z * activeMaxSpeed;
-      const maxDelta = this.config.acceleration * fixedDt;
+      const maxDelta = activeAcceleration * fixedDt;
 
       vx = moveToward(vx, targetVx, maxDelta);
       vz = moveToward(vz, targetVz, maxDelta);
     } else {
-      const decay = Math.exp(-this.config.damping * fixedDt);
+      const activeDamping = isAirborneStep ? this.config.damping * 0.25 : this.config.damping;
+      const decay = Math.exp(-activeDamping * fixedDt);
       vx *= decay;
       vz *= decay;
 
@@ -210,7 +369,7 @@ export class PlayerController {
 
     const desiredTranslation: Vec3Tuple = {
       x: vx * fixedDt,
-      y: vy * fixedDt,
+      y: dy,
       z: vz * fixedDt,
     };
 
@@ -228,21 +387,57 @@ export class PlayerController {
       vz = actualVz;
     }
 
+    if (result.hitCeiling && vyEnd > 0) {
+      vyEnd = 0;
+    }
+
     if (result.grounded) {
-      vy = 0;
+      vyEnd = 0;
+      if (!wasGrounded && (this.maxFallSpeedBeforeLand >= 1.8 || this.jumpedInCurrentAirborne)) {
+        const impactSpeed = Math.max(this.maxFallSpeedBeforeLand, 1.8);
+        this.landingTimer = this.config.landingDurationSeconds;
+        this.landingIntensity = Math.min(1, impactSpeed / 9.5);
+        this.eventBus?.emit('player:landed', {
+          impactSpeed,
+          heavy: impactSpeed >= 7.5,
+        });
+      }
+      this.jumpedInCurrentAirborne = false;
+      this.maxFallSpeedBeforeLand = 0;
+      this.coyoteTimeRemaining = this.config.coyoteTimeSeconds;
+    } else if (wasGrounded && !launchedJump) {
+      // Stepped off a ledge naturally: keep full coyote window for 100 ms.
+      this.coyoteTimeRemaining = this.config.coyoteTimeSeconds;
+    } else if (!launchedJump) {
+      this.coyoteTimeRemaining = Math.max(0, this.coyoteTimeRemaining - fixedDt);
     }
 
     this.updateGroundedState(result.grounded);
-    this.velocity = { x: vx, y: vy, z: vz };
+    if (result.grounded) {
+      this.currentJumpState = this.landingTimer > 0 ? 'LANDING' : 'GROUNDED';
+    } else if (vyEnd > 0.15) {
+      this.currentJumpState = 'ASCENDING';
+    } else {
+      this.currentJumpState = 'AIRBORNE';
+    }
+
+    this.velocity = { x: vx, y: vyEnd, z: vz };
   }
 
-  /** Reset velocity, dash ability state, and move player cleanly to a spawn/checkpoint position. */
+  /** Reset velocity, jump/dash state, and move player cleanly to a spawn/checkpoint position. */
   resetTo(position: Vec3Tuple, yawRad = 0): void {
     this.velocity = { x: 0, y: 0, z: 0 };
     this.yaw = yawRad;
     this.pitch = 0;
     this.grounded = false;
     this.sprinting = false;
+    this.currentJumpState = 'GROUNDED';
+    this.coyoteTimeRemaining = 0;
+    this.jumpBufferRemaining = 0;
+    this.landingTimer = 0;
+    this.landingIntensity = 0;
+    this.jumpedInCurrentAirborne = false;
+    this.maxFallSpeedBeforeLand = 0;
     this.phaseDash.reset();
     this.physics.setPlayerPosition(position);
     this.currentPosition = this.physics.getPlayerPosition();

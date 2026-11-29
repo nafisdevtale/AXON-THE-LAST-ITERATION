@@ -42,7 +42,7 @@ export const CAMPAIGN_TUTORIAL_DEFINITIONS: readonly CampaignTutorialDefinition[
     id: 'tut-wasd-look',
     chapterId: 'prologue',
     title: 'LOCOMOTION & OPTICAL CALIBRATION',
-    prompt: 'Move with [WASD] and look around with [MOUSE] to exit Containment Cell NK-07.',
+    prompt: 'Move with [WASD], look with [MOUSE], and jump with [SPACE] to exit Containment Cell NK-07.',
     completionAction: 'MOVEMENT_AND_LOOK',
   },
   {
@@ -69,8 +69,8 @@ export const CAMPAIGN_TUTORIAL_DEFINITIONS: readonly CampaignTutorialDefinition[
   {
     id: 'tut-sprint-dash',
     chapterId: 'chapter-01',
-    title: 'KINETIC EVASION',
-    prompt: 'Hold [SHIFT] to Sprint and press [SPACE] for Phase Dash with brief evasion immunity.',
+    title: 'KINETIC EVASION & VITALITY RECOVERY',
+    prompt: 'Hold [SHIFT] to Sprint, press [F] to Phase Dash, [SPACE] to Jump, and [H] to channel Vitality Recovery (refill at [E] Recovery Stations).',
     completionAction: 'SPRINT_OR_DASH',
   },
   {

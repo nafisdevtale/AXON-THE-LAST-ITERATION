@@ -1,9 +1,9 @@
 # AXON: THE LAST ITERATION — Sound Effects Catalog
 
-**Phase:** `12A — Audio Engine and Sound Design`  
-**Registered Sound Definitions:** 134  
+**Phase:** `12A + v1.0.0-rc.2 Gameplay Expansion`  
+**Registered Sound Definitions:** 141  
 **Regional Ambience Profiles:** 5  
-**Estimated Buffer Footprint (@ 44.1 kHz Mono Float32):** 16969.9 KB (16.57 MB)
+**Estimated Buffer Footprint (@ 44.1 kHz Mono Float32):** ~17.3 MB (including 7 jump/landing/healing definitions)
 
 ---
 
@@ -25,6 +25,13 @@
 | `player.health.low` | `PLAYER` | `SFX` | health:changed (< 25 HP threshold crossing) | No | No | 0.36s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
 | `player.health.defeat` | `PLAYER` | `SFX` | combat:playerDefeated | No | No | 0.72s | `PLAYER` | `5` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
 | `player.checkpoint.restore` | `PLAYER` | `SFX` | checkpoint restore health & stabilization | No | No | 0.42s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
+| `player.jump` | `PLAYER` | `SFX` | player:jumped grounded/coyote takeoff | No | No | 0.14s | `PLAYER` | `3` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
+| `player.land.soft` | `PLAYER` | `SFX` | player:landed standard landing impact | No | No | 0.13s | `PLAYER` | `3` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
+| `player.land.heavy` | `PLAYER` | `SFX` | player:landed heavy drop impact | No | No | 0.18s | `PLAYER` | `3` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
+| `healing.start` | `PLAYER` | `SFX` | healing:started suit stabilization channel | No | No | 0.32s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
+| `healing.complete` | `PLAYER` | `SFX` | healing:completed vitality restored | No | No | 0.38s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
+| `healing.interrupt` | `PLAYER` | `SFX` | healing:interrupted by damage or Phase Dash | No | No | 0.20s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
+| `healing.station.refill` | `PLAYER` | `SFX` | healing:stationRefilled Recovery Station charge refill | No | No | 0.48s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
 | `reality.shift.diagnostic` | `REALITY` | `SFX` | reality:changed (to DIAGNOSTIC) | No | No | 0.24s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
 | `reality.shift.rendered` | `REALITY` | `SFX` | reality:changed (to RENDERED) | No | No | 0.22s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |
 | `reality.shift.rejected` | `REALITY` | `SFX` | reality:transitionRejected | No | No | 0.24s | `PLAYER` | `4` | `ORIGINAL_PROCEDURAL_SYNTHESIS` |

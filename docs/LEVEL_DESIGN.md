@@ -8,7 +8,7 @@
 
 ## 1. Environmental Design Principles `[PROPOSED]`
 
-1. **Dual-Reality Legibility:** Every space must read cleanly in **Rendered Mode** as believable high-concept sci-fi architecture (clean brutalist slabs, dark carbon alloys, emissive strips) and transform instantaneously in **Diagnostic Mode (`Q`)** into high-contrast cyan/amber structural wireframes with unmistakable anchor conduit lines.
+1. **Dual-Reality Legibility (`v1.0.0-rc.2`):** Every space reads cleanly in **Rendered Mode** as bright, grounded futuristic industrial architecture (white ceramic labs in Awakening/Core, light laboratory composites in Research, poured concrete & cast steel in Structural Foundry, titanium-slate with restrained violet focal accents in Dimensional Wing) and transforms instantaneously in **Diagnostic Mode (`Q`)** into dark high-contrast cyan/amber structural wireframes, zone perimeters, and anchor conduit lines.
 2. **Sightline-Driven Onboarding:** Instead of heavy text walls, place locked access gates, suspended chasms, and glowing conduit cables directly along the player's natural forward sightline so pressing `Q` feels like an intuitive discovery.
 3. **Guardian Sector Template `[CONFIRMED]`:** Every Guardian chapter follows a six-beat spatial rhythm:
    1. **Exploration** (entry threshold & atmospheric framing)
@@ -117,3 +117,15 @@ Each sector connects to a structured chapter lifecycle managed by `CampaignManag
 3. **`chapter-02` (`structural-sector`)**: Objectives `C2-01..C2-07` + `C2-OPT-01`; requires `sentinel-core`, `puzzle-ch02-structural` (`anchor-ch02-foundry-span` + `structural-diagnostic-span`), and `encounter-ch02-structural-security` (`FRAGMENT` + `WARDEN`) before authorizing `mason-entrance-gate`, defeating `MASON`, and collecting `mason-core`.
 4. **`chapter-03` (`dimensional-sector`)**: Objectives `C3-01..C3-07` + `C3-OPT-01`; requires `sentinel-core` + `mason-core`, `puzzle-ch03-continuity` (`anchor-ch03-continuity-stabilizer`), and `encounter-ch03-dimensional-security` (`2 × GLITCH_STALKER`) before authorizing `paradox-entrance-gate`, defeating `PARADOX`, and collecting `paradox-core`.
 5. **`chapter-04` (`central-core-sector`)**: Objectives `C4-01..C4-08` + `C4-OPT-01`; requires 3-core authorization, `puzzle-ch04-core-access` (`anchor-ch04-conduit-override`), and `encounter-ch04-central-security` (`FRAGMENT + WARDEN + GLITCH_STALKER`) before authorizing `axon-entrance-gate`, clearing all 4 `AXON` phases, completing `AxonCoreSynchronization`, and finishing `Core Overload`.
+
+---
+
+## 7. Post-RC (`v1.0.0-rc.2`) Jumping Safety & AETHERION Recovery Station Placement `[IMPLEMENTED]`
+
+- **Jump-Safe Gate & Chasm Verification:** Calibrated `1.1 m` jumping (`Space`) with `7.4 m/s` airborne speed cap and disabled mid-jump Phase Dash (`F`) was verified in Rapier 3D against locked Guardian gates (`4.0 m` under lintels), `calibration-gate-barrier` (`3.4 m`), and the `6.0 m` Calibration Sequence 01 chasm (`demo-inactive-platform`). Mandatory Geometry Anchor puzzles remain strictly required.
+- **Five Collision-Free AETHERION Recovery Stations (`[E]`, locked during active Guardian fights):**
+  1. `station-awakening-exit` — Awakening Sector Emergency Exit Corridor `(-12.4, 0, 23.8)`
+  2. `station-research-hub` — Research Sector Central Lab pre-SENTINEL `(3.4, 0, -16.8)`
+  3. `station-structural-hub` — Structural Foundry Vestibule pre-MASON `(6.2, 0, -55.4)`
+  4. `station-dimensional-hub` — Dimensional Wing Vestibule pre-PARADOX `(-6.2, 0, -94.6)`
+  5. `station-central-vestibule` — Core Access Atrium pre-AXON `(6.2, 0, -136.0)`

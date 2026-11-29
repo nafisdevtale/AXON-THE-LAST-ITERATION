@@ -46,9 +46,12 @@ const SECTOR_RIB_POSITIONS: readonly { readonly x: number; readonly y: number; r
 ];
 
 /**
- * Coordinates instanced architectural framing columns, sector decorative props,
- * sector zone perimeter markings, and directional CanvasTexture signage across all
- * five AETHERION chapters.
+ * Coordinates instanced architectural framing columns, grounded overhead skylight
+ * light-bay assemblies, sector decorative props, Diagnostic-only zone perimeters,
+ * and directional CanvasTexture signage across all five AETHERION sectors.
+ *
+ * Floating rotating neon rings and constant emissive pulsing have been removed in
+ * favor of physically grounded industrial architecture.
  */
 export function buildSectorEnvironment(
   root: THREE.Group,
@@ -84,7 +87,7 @@ export function buildSectorEnvironment(
     diagnosticMaterial: diagnosticMaterials.darkSurface,
   });
 
-  // 2. Expansion wing floor zone perimeter markings
+  // 2. Expansion wing floor zone perimeter markings (Diagnostic analytical overlay only)
   const wingZones = [
     { name: 'aetherion-awakening-sector-zone', x: -7.5, z: 31.0, w: 24.5, d: 19.5, mat: diagnosticMaterials.outlineCyan },
     { name: 'aetherion-structural-foundry-zone', x: 15.6, z: -58.2, w: 23.0, d: 7.4, mat: diagnosticMaterials.amberMarkerLine },
@@ -98,10 +101,10 @@ export function buildSectorEnvironment(
     borderMesh.name = wz.name;
     borderMesh.position.set(wz.x, 0.01, wz.z);
     root.add(borderMesh);
-    realityRegistry.register({ object: borderMesh, visibility: 'BOTH' });
+    realityRegistry.register({ object: borderMesh, visibility: 'DIAGNOSTIC_ONLY' });
   }
 
-  // 3. Instanced sector decorative props (floating shards, workstations, racks, pylons)
+  // 3. Instanced sector decorative props (workstations, racks, structural gantries, glass windows)
   const propHandle: PropFactoryHandle = buildSectorDecorativeProps(
     root,
     worldBundle.decorativeProps,
@@ -121,74 +124,49 @@ export function buildSectorEnvironment(
     realityRegistry,
   );
 
-  // 5. Phase 14 lightweight animated kinetic landmarks (zero colliders/physics impact)
-  const landmarkRingGeo = tracker.trackGeometry(new THREE.TorusGeometry(1.65, 0.045, 8, 28));
-  const landmarkCoreGeo = tracker.trackGeometry(new THREE.OctahedronGeometry(0.28, 0));
-  const animatedLandmarks: Array<{
-    ring: THREE.Mesh;
-    core: THREE.Mesh;
-    baseY: number;
-    spinSpeed: number;
-    phaseOffset: number;
-  }> = [];
-
-  const landmarkSpecs = [
-    { name: 'kinetic-awakening-halo', x: -7.5, y: 4.55, z: 31.0, mat: materials.emissiveCyan, speed: 0.55 },
-    { name: 'kinetic-foundry-rotor', x: 15.6, y: 4.65, z: -58.2, mat: materials.emissiveAmber, speed: -0.72 },
-    { name: 'kinetic-dimensional-ring', x: -15.6, y: 4.65, z: -97.4, mat: materials.emissiveBlue, speed: 0.95 },
-    { name: 'kinetic-core-crown', x: 0, y: 5.55, z: -161.0, mat: materials.emissiveCyan, speed: 0.68 },
+  // 5. Physically grounded static overhead architectural ceiling light bays & trusses
+  //    (replaces artificial floating neon rings with believable industrial lighting hardware)
+  const trussFrameGeo = tracker.trackGeometry(new THREE.BoxGeometry(5.6, 0.24, 1.4));
+  const diffuserPanelGeo = tracker.trackGeometry(new THREE.BoxGeometry(4.8, 0.08, 0.85));
+  const baySpecs = [
+    { name: 'arch-bay-awakening-skylight', x: -7.5, y: 5.55, z: 31.0, ry: 0 },
+    { name: 'arch-bay-foundry-gantry', x: 15.6, y: 5.55, z: -58.2, ry: 0 },
+    { name: 'arch-bay-dimensional-truss', x: -15.6, y: 5.55, z: -97.4, ry: 0 },
+    { name: 'arch-bay-central-core-canopy', x: 0, y: 5.85, z: -161.0, ry: 0 },
   ] as const;
 
-  for (let i = 0; i < landmarkSpecs.length; i++) {
-    const spec = landmarkSpecs[i]!;
-    const ring = new THREE.Mesh(landmarkRingGeo, spec.mat);
-    ring.name = spec.name;
-    ring.position.set(spec.x, spec.y, spec.z);
-    ring.rotation.x = Math.PI * 0.42;
-    root.add(ring);
+  for (const spec of baySpecs) {
+    const bayGroup = new THREE.Group();
+    bayGroup.name = spec.name;
+    bayGroup.position.set(spec.x, spec.y, spec.z);
+    bayGroup.rotation.y = spec.ry;
 
-    const core = new THREE.Mesh(landmarkCoreGeo, spec.mat);
-    core.position.set(spec.x, spec.y, spec.z);
-    root.add(core);
+    const frame = new THREE.Mesh(trussFrameGeo, materials.darkStructuralBeam);
+    bayGroup.add(frame);
 
+    const diffuser = new THREE.Mesh(diffuserPanelGeo, materials.ceilingLightFixture);
+    diffuser.position.y = -0.14;
+    bayGroup.add(diffuser);
+
+    root.add(bayGroup);
     realityRegistry.register({
-      object: ring,
+      object: frame,
       visibility: 'BOTH',
-      diagnosticMaterial: diagnosticMaterials.amberMarkerCore,
+      diagnosticMaterial: diagnosticMaterials.wireframeBlue,
     });
     realityRegistry.register({
-      object: core,
+      object: diffuser,
       visibility: 'BOTH',
-      diagnosticMaterial: diagnosticMaterials.amberMarkerCore,
-    });
-
-    animatedLandmarks.push({
-      ring,
-      core,
-      baseY: spec.y,
-      spinSpeed: spec.speed,
-      phaseOffset: i * 1.35,
+      diagnosticMaterial: diagnosticMaterials.wireframeCyan,
     });
   }
 
-  let envTime = 0;
-
   return {
-    propCount: propHandle.propCount + animatedLandmarks.length * 2,
+    propCount: propHandle.propCount + baySpecs.length * 2,
     signCount: signHandle.signCount,
     structuralColumnCount: SECTOR_RIB_POSITIONS.length,
     update(deltaSeconds: number): void {
       propHandle.update(deltaSeconds);
-      const dt = Math.min(0.1, Math.max(0, deltaSeconds));
-      envTime += dt;
-      for (const lm of animatedLandmarks) {
-        lm.ring.rotation.z += lm.spinSpeed * dt;
-        lm.ring.rotation.y += lm.spinSpeed * 0.4 * dt;
-        lm.core.rotation.y -= lm.spinSpeed * 1.4 * dt;
-        lm.core.position.y = lm.baseY + Math.sin(envTime * 1.8 + lm.phaseOffset) * 0.14;
-      }
-      materials.emissiveCyan.emissiveIntensity = 1.38 + Math.sin(envTime * 2.0) * 0.14;
-      materials.emissiveAmber.emissiveIntensity = 1.28 + Math.cos(envTime * 1.7) * 0.14;
     },
     dispose(): void {
       instancedCols.dispose();

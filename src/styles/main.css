@@ -130,25 +130,25 @@ body,
   background: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(68, 224, 255, 0.14) 48%,
-    rgba(120, 238, 255, 0.34) 50%,
-    rgba(68, 224, 255, 0.12) 52%,
+    rgba(110, 212, 238, 0.08) 49%,
+    rgba(150, 232, 250, 0.2) 50%,
+    rgba(110, 212, 238, 0.07) 51%,
     transparent 100%
   );
   transform: translateY(-100%);
 }
 
 .reality-scan-fx.is-sweeping {
-  animation: reality-scan-sweep 0.22s ease-out forwards;
+  animation: reality-scan-sweep 0.19s ease-out forwards;
 }
 
 .reality-scan-fx.is-rejected {
-  animation: reality-reject-flash 0.22s ease-out forwards;
+  animation: reality-reject-flash 0.2s ease-out forwards;
 }
 
 @keyframes reality-scan-sweep {
   0% {
-    opacity: 0.9;
+    opacity: 0.72;
     transform: translateY(-65%);
   }
   100% {
@@ -159,14 +159,14 @@ body,
 
 @keyframes reality-reject-flash {
   0% {
-    opacity: 0.65;
+    opacity: 0.45;
     transform: translateY(0);
-    background: radial-gradient(circle at center, transparent 55%, rgba(255, 168, 32, 0.32) 100%);
+    background: radial-gradient(circle at center, transparent 62%, rgba(235, 162, 52, 0.22) 100%);
   }
   100% {
     opacity: 0;
     transform: translateY(0);
-    background: radial-gradient(circle at center, transparent 60%, rgba(255, 168, 32, 0) 100%);
+    background: radial-gradient(circle at center, transparent 68%, rgba(235, 162, 52, 0) 100%);
   }
 }
 
@@ -228,9 +228,9 @@ body,
   pointer-events: none;
   background: radial-gradient(
     ellipse at center,
-    transparent 52%,
-    rgba(48, 214, 255, 0.24) 85%,
-    rgba(94, 234, 255, 0.42) 100%
+    transparent 64%,
+    rgba(140, 210, 236, 0.12) 88%,
+    rgba(168, 224, 244, 0.2) 100%
   );
   transition: opacity 0.14s ease-out;
 }
@@ -242,9 +242,9 @@ body,
 
 .dash-streak {
   position: absolute;
-  width: 170px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(120, 240, 255, 0.85), transparent);
+  width: 120px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(180, 228, 245, 0.45), transparent);
 }
 
 .dash-streak-tl {
@@ -333,18 +333,18 @@ body,
   pointer-events: none;
   background: radial-gradient(
     ellipse at center,
-    transparent 55%,
-    rgba(255, 48, 48, 0.38) 100%
+    transparent 64%,
+    rgba(220, 56, 56, 0.26) 100%
   );
 }
 
 .damage-fx.is-hit {
-  animation: damage-flash 0.28s ease-out forwards;
+  animation: damage-flash 0.24s ease-out forwards;
 }
 
 @keyframes damage-flash {
   0% {
-    opacity: 0.9;
+    opacity: 0.78;
   }
   100% {
     opacity: 0;
@@ -404,6 +404,52 @@ body,
 
 .hud-dash-bar.is-cooldown {
   background: linear-gradient(90deg, #d98218, #ffb830);
+}
+
+.hud-healing-card {
+  border-color: rgba(84, 212, 173, 0.38);
+}
+
+.hud-healing-card.is-healing {
+  border-color: rgba(112, 236, 196, 0.82);
+}
+
+.hud-healing-card.is-depleted {
+  border-color: rgba(214, 108, 108, 0.45);
+}
+
+.hud-healing-charges {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #82e8c5;
+}
+
+.hud-healing-subrow {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.hud-dash-state.is-healing {
+  color: #82f0ca;
+}
+
+.hud-dash-state.is-depleted {
+  color: #e68a8a;
+}
+
+.hud-dash-state.is-muted {
+  color: #9cb3c4;
+}
+
+.hud-dash-bar.is-healing {
+  background: linear-gradient(90deg, #32b88d, #7de8c2);
+}
+
+.hud-dash-bar.is-depleted {
+  background: linear-gradient(90deg, #8a3a3a, #c96262);
 }
 
 .hud-bottom-left {

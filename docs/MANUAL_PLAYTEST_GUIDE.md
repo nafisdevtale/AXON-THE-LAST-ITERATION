@@ -1,30 +1,33 @@
-# Manual Desktop Playtest Guide — AXON: THE LAST ITERATION
+# Manual Desktop Playtest Guide — AXON: THE LAST ITERATION (`v1.0.0-rc.2`)
 
-Because automated headless CLI verification cannot visually evaluate WebGL rendering quality, subjective audio balance, or live Pointer Lock feel, run the checklist below in a desktop Chromium/Firefox/Safari browser before public release.
+Because automated headless CLI verification cannot visually evaluate WebGL lighting quality, subjective audio balance, or live Pointer Lock movement feel, run this checklist in a desktop Chromium, Firefox, or Safari browser before tagging `v1.0.0`.
 
 ## 1. Local Launch
 ```bash
 npm run dev
 # Open http://localhost:5173 in a desktop browser (keyboard + mouse required)
+# Or test the exact production bundle:
+npm run preview
 ```
 
-## 2. Phase 13 — UI, Settings & Accessibility Checklist
-- [ ] **Loading Screen**: Verify progress stages advance smoothly from `15%` to `100%` before revealing the Title Screen.
-- [ ] **Title Screen**: Confirm procedural SVG AETHERION Core renders cleanly, `CONTINUE (SESSION ONLY)` is hidden before starting a session, no fake `EXIT GAME` button exists, and the desktop-browser notice is readable.
-- [ ] **Settings Tabs**: Open `SETTINGS` and verify `AUDIO`, `GRAPHICS`, `CONTROLS`, and `ACCESSIBILITY` tabs switch cleanly and `Escape` closes the modal.
-- [ ] **Live Graphics**: Switch presets (`LOW` → `MEDIUM` → `HIGH` → `ULTRA`), toggle Dynamic Shadows, and adjust FOV (`65°`–`95°`) while observing live scene changes.
-- [ ] **Accessibility**: Toggle High Contrast, Reduced Motion, Reduced Screen Flash, Subtitle Size (`STANDARD`/`LARGE`), Subtitle Opacity, and Invert Y-Axis; reload the browser tab and confirm all settings persist.
-- [ ] **Research Journal**: Pause mid-run (`ESC`), open `RESEARCH JOURNAL`, and verify `ARCHIVES` plays voice logs cleanly, `RECORDS` shows only heard lines (zero spoilers), `CORES` tracks acquired cores, and `CHAPTER` shows only the active chapter.
-- [ ] **Session-Only Continue**: Return to Title from Pause (`RETURN TO TITLE`), confirm `CONTINUE (SESSION ONLY)` appears and resumes cleanly; refresh the browser tab and verify `CONTINUE` is hidden again.
+## 2. Part A — Physics Jumping (`Space`) & Revised Controls (`F` Phase Dash)
+- [ ] **Grounded Jump (`Space`)**: Press `Space` on flat ground; confirm smooth `~1.1 m` vertical rise, clean takeoff/landing audio, subtle viewmodel/camera landing compression, and zero repeat jumps while holding `Space`.
+- [ ] **Single Jump & Ceiling Safety**: Verify pressing `Space` mid-air does NOT double-jump, and jumping inside the East Corridor (`y = 4.5 m`) or beneath doorway lintels contacts ceilings cleanly without sticking or clipping.
+- [ ] **Coyote Time & Buffering**: Walk off the Research Lab elevated platform and press `Space` immediately (~80 ms); verify coyote launch works. Press `Space` right before landing; verify buffered takeoff triggers cleanly.
+- [ ] **Phase Dash (`F`) & Chasm Safety**: Press `F` on ground to verify Phase Dash triggers smoothly with immunity frames. Confirm you cannot chain Jump + `F` mid-air to cross the unmaterialized Calibration Sequence 01 `6.0 m` chasm or vault locked Guardian gates.
 
-## 3. Phase 14 — Visual Quality, Animation & Effects Checklist
-- [ ] **PBR Materials & Lighting**: Inspect floor/wall composite panel seams and brushed alloy roughness across Awakening, Sector 01, Foundry, Dimensional Wing, and Central Core.
-- [ ] **Dual Reality (`Q`)**: Verify clean instant distinction between Rendered PBR and Diagnostic cyan/amber/violet overlays.
-- [ ] **Kinetic Landmarks**: Confirm rotating sector halos/rotors animate smoothly and slow under Reduced Motion.
-- [ ] **RENDERER Viewmodel**: Test idle sway, sprint bob, Phase Dash roll, Reality Switch tilt, and Energy Pulse recoil/flash.
-- [ ] **Enemies & Guardians**: Observe `FRAGMENT`, `WARDEN`, and `GLITCH_STALKER` telegraph/attack/recovery postures, and verify `AXON`'s 4-phase visual transformation culminating in the Phase 4 Convergence Halo.
+## 3. Part B — Vitality Recovery (`H`) & AETHERION Recovery Stations (`E`)
+- [ ] **Recovery Channel (`H`)**: Take enemy damage, press `H`, observe `1.0 s` channel bar + viewmodel stabilization tuck + clinical audio, confirm `+35 HP` (`STANDARD`) atomic heal, `3 → 2` charge decrement, and `5.0 s` cooldown.
+- [ ] **Interruption & Restrictions**: Take damage or press `F` (Phase Dash) mid-channel; verify channel interrupts with `0 HP` gained and preserves the unconsumed charge. Confirm `H` is rejected at `100 HP`, during cooldown, while paused, and at `0` charges.
+- [ ] **Recovery Stations (`E`)**: Visit the Recovery Stations in Awakening exit, Research lab, Structural foundry vestibule, Dimensional wing vestibule, and Core Atrium; verify clean `[E]` refill to `3 / 3` outside boss fights and confirm lockout during active boss encounters.
 
-## 4. Phase 15 — Full Campaign & Difficulty Checklist
-- [ ] **Difficulty Selector**: Test `STORY`, `STANDARD`, and `HARD` from the Title Screen and verify `#hud-difficulty-badge` updates and damage scaling matches `docs/GAMEPLAY_BALANCING.md`.
-- [ ] **Full Campaign Loop**: Play Prologue → Chapter 01 (`SENTINEL`) → Chapter 02 (`MASON`) → Chapter 03 (`PARADOX`) → Chapter 04 (`AXON`) → Tri-Core Sync → Core Overload → Ending Beats → Credits → Restart Simulation.
-- [ ] **Defeat & Checkpoint Recovery**: Intentionally fall during a Guardian encounter to verify contextual `#defeat-hint`, Guardian checkpoint restoration, and `RETURN TO TITLE`.
+## 4. Parts C–F — Bright Realistic Industrial Sci-Fi Visuals & Animations
+- [ ] **Lighting & Brightness**: Confirm Rendered Mode across Awakening, Research, Structural Foundry, Dimensional Wing, and Central Core is clearly readable, well-lit, and no longer dark or neon-heavy.
+- [ ] **Sector Identities**: Verify distinct material palettes — bright white ceramic in Awakening/Core, light laboratory composite in Research, warm poured concrete & cast steel in Structural Foundry, titanium-slate with restrained violet focus in Dimensional Wing.
+- [ ] **Dual Reality Contrast (`Q`)**: Toggle `Q` and verify dramatic shift from bright realistic industrial surfaces to dark analytical Diagnostic Mode with crisp cyan outlines, zone perimeters, and amber anchors.
+- [ ] **Clutter Removal**: Confirm zero floating spinning neon rings overhead, zero wall-wide glowing blue neon belts, crisp compact Energy Pulse impacts, and toned-down screen flashes.
+- [ ] **Viewmodel, Enemy & Boss Articulation**: Inspect grounded ceramic/steel RENDERER viewmodel, smooth `GLITCH_STALKER` wing spread (no rapid erratic jitter), `WARDEN` heavy shoulder brace, and dignified `SENTINEL` / `MASON` / `PARADOX` / `AXON` mechanical animation.
+
+## 5. UI, Accessibility & Full Campaign Loop
+- [ ] **Settings & Accessibility**: Verify `LOW` / `MEDIUM` / `HIGH` / `ULTRA` presets, Reduced Motion & Reduced Camera Shake (disables landing dip), Reduced Screen Flash, High Contrast, Subtitle controls, and Invert Y persist across reloads.
+- [ ] **Campaign & Checkpoints**: Play Prologue → Chapters 01–04 (`SENTINEL`, `MASON`, `PARADOX`, `AXON`) → Core Sync → Core Overload → Ending Beats → Credits → Restart Simulation; verify checkpoint recovery restores full HP and `>= 2` (or `3/3` boss) Recovery charges.

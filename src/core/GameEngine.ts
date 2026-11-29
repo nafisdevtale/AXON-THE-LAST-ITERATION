@@ -24,6 +24,9 @@ import { CAMPAIGN_PUZZLE_DEFINITIONS } from '../campaign/CampaignPuzzleDefinitio
 import { CombatSystem } from '../combat/CombatSystem';
 import { EnergyPulseAbility } from '../combat/EnergyPulseAbility';
 import { TrainingTarget } from '../combat/TrainingTarget';
+import { HealingController } from '../healing/HealingController';
+import { RecoveryStationManager } from '../healing/RecoveryStationManager';
+import { RecoveryStationVisuals } from '../render/environment/RecoveryStationVisuals';
 import {
   ENCOUNTER_ANCHOR_DEFINITIONS,
   PHASE_08_ENCOUNTERS,
@@ -134,6 +137,10 @@ export interface EngineUIDom {
   readonly hudDashBar: HTMLElement;
   readonly hudWeaponState: HTMLElement;
   readonly hudWeaponBar: HTMLElement;
+  readonly hudHealingCard?: HTMLElement;
+  readonly hudHealingState?: HTMLElement;
+  readonly hudHealingCharges?: HTMLElement;
+  readonly hudHealingBar?: HTMLElement;
   readonly overlay: HTMLElement;
   readonly overlayTitle: HTMLElement;
   readonly overlaySubtitle: HTMLElement;
@@ -219,6 +226,9 @@ export class GameEngine {
   private anchorInteraction: AnchorInteractionSystem | null = null;
   private puzzleManager: PuzzleManager | null = null;
   private combatSystem: CombatSystem | null = null;
+  private healingController: HealingController | null = null;
+  private recoveryStationManager: RecoveryStationManager | null = null;
+  private recoveryStationVisuals: RecoveryStationVisuals | null = null;
   private enemyManager: EnemyManager | null = null;
   private encounterManager: EncounterManager | null = null;
   private bossManager: BossManager | null = null;
@@ -372,6 +382,15 @@ export class GameEngine {
         energyPulse: this.energyPulse,
         isAnchorActivated: (anchorId) => this.anchorManager?.getState(anchorId) === 'ACTIVATED',
       });
+      this.healingController = new HealingController(this.combatSystem.playerHealth, {
+        eventBus: this.eventBus,
+      });
+      this.recoveryStationManager = new RecoveryStationManager(undefined, this.eventBus);
+      this.recoveryStationVisuals = new RecoveryStationVisuals(
+        this.recoveryStationManager.definitions,
+        this.sceneManager.getRealityRegistry(),
+      );
+      this.sceneManager.scene.add(this.recoveryStationVisuals.group);
       this.registerCombatCalibrationTargets();
 
       this.enemyManager = new EnemyManager({
@@ -417,6 +436,7 @@ export class GameEngine {
       this.sceneManager.applyRealityMode(this.realityManager.mode, false);
       this.updateRealityHud(this.realityManager.mode);
       this.updateHealthHud();
+      this.updateHealingHud();
       this.updateDashHud();
       this.updateWeaponHud();
 
@@ -672,6 +692,16 @@ export class GameEngine {
           this.anchorInteraction.tryInteract(this.realityManager.mode, isPlaying);
           return;
         }
+        if (
+          this.healingController &&
+          this.recoveryStationManager?.tryUseTargeted(
+            isPlaying,
+            this.bossManager?.hasActiveBoss ?? false,
+            this.healingController,
+          )
+        ) {
+          return;
+        }
         if (this.playerController && isPlaying && this.archiveInteraction) {
           const opened = this.archiveInteraction.tryInteract(
             this.playerController.getCameraPose(),
@@ -684,6 +714,14 @@ export class GameEngine {
         if (this.archivePresentation?.isHudCardOpen()) {
           this.archivePresentation.closeHudCard();
         }
+      });
+      this.input.setJumpHandler(() => {
+        if (this.bossManager?.axonFinalSequence.isActivating) return;
+        this.playerController?.requestJump(this.stateMachine.isPlaying());
+      });
+      this.input.setHealHandler(() => {
+        if (this.bossManager?.axonFinalSequence.isActivating) return;
+        this.healingController?.tryStartHeal(this.stateMachine.isPlaying());
       });
       this.input.setPhaseDashHandler(() => {
         if (this.bossManager?.axonFinalSequence.isActivating) return;
@@ -766,6 +804,8 @@ export class GameEngine {
     this.encounterManager?.resetAll();
     this.enemyProjectiles.clearAll();
     this.combatSystem?.reset();
+    this.healingController?.reset();
+    this.recoveryStationManager?.reset();
     this.anchorManager?.resetAll();
     this.puzzleManager?.resetAll();
     this.realityManager.resetToDefault();
@@ -816,6 +856,7 @@ export class GameEngine {
     this.enemyProjectiles.clearAll();
     this.combatSystem?.playerHealth.reset();
     this.combatSystem?.energyPulse.reset();
+    this.healingController?.restoreForCheckpoint(true);
 
     this.bossManager.restoreCheckpointEncounter();
     const coreCount = this.bossManager.coreManager.getCollectedCores().length;
@@ -869,6 +910,7 @@ export class GameEngine {
     this.enemyProjectiles.clearAll();
     this.combatSystem?.playerHealth.reset();
     this.combatSystem?.energyPulse.reset();
+    this.healingController?.restoreForCheckpoint(false);
 
     this.realityManager.resetToDefault();
     this.physics.setActiveReality('RENDERED');
@@ -904,6 +946,8 @@ export class GameEngine {
     this.loop.stop();
     this.input.setRealityToggleHandler(undefined);
     this.input.setInteractHandler(undefined);
+    this.input.setJumpHandler(undefined);
+    this.input.setHealHandler(undefined);
     this.input.setPhaseDashHandler(undefined);
     this.input.setPrimaryFireHandler(undefined);
     this.input.detach();
@@ -942,6 +986,8 @@ export class GameEngine {
     this.enemyManager?.dispose();
     this.enemyProjectiles.dispose();
     this.enemyVisualFactory.dispose();
+    this.healingController?.dispose();
+    this.recoveryStationVisuals?.dispose();
     this.combatSystem?.dispose();
     this.puzzleManager?.dispose();
     this.physics.dispose();
@@ -1031,6 +1077,37 @@ export class GameEngine {
       }),
       this.eventBus.on('player:grounded', ({ grounded }) => {
         this.dom.hudStatus.textContent = grounded ? 'GROUNDED' : 'AIRBORNE';
+      }),
+      this.eventBus.on('player:jumped', () => {
+        this.dom.hudStatus.textContent = 'AIRBORNE';
+        this.viewmodel.triggerJumpTakeoff();
+      }),
+      this.eventBus.on('player:landed', () => {
+        this.dom.hudStatus.textContent = 'GROUNDED';
+      }),
+      this.eventBus.on('healing:started', () => {
+        this.showStatusBanner('VITALITY RECOVERY // STABILIZING...');
+        this.updateHealingHud();
+      }),
+      this.eventBus.on('healing:completed', ({ restoredHealth }) => {
+        if (restoredHealth > 0) {
+          this.showStatusBanner(`VITALITY RESTORED (+${Math.round(restoredHealth)} HP)`);
+        }
+        this.updateHealthHud();
+        this.updateHealingHud();
+      }),
+      this.eventBus.on('healing:interrupted', ({ reason }) => {
+        const label = reason === 'damage' ? 'IMPACT' : reason === 'phase_dash' ? 'PHASE DASH' : 'CANCELLED';
+        this.showStatusBanner(`VITALITY RECOVERY INTERRUPTED // ${label}`);
+        this.updateHealingHud();
+      }),
+      this.eventBus.on('healing:chargesChanged', () => {
+        this.updateHealingHud();
+      }),
+      this.eventBus.on('healing:stationRefilled', ({ stationId, charges, maxCharges }) => {
+        this.recoveryStationVisuals?.triggerRefillFeedback(stationId);
+        this.showStatusBanner(`RECOVERY CHARGES RESTORED (${charges} / ${maxCharges})`);
+        this.updateHealingHud();
       }),
       this.eventBus.on('reality:changed', ({ to }) => {
         this.physics.setActiveReality(to);
@@ -1326,6 +1403,7 @@ export class GameEngine {
       this.campaignManager?.notifySprint();
     }
     this.energyPulse.update(fixedDt);
+    this.healingController?.update(fixedDt, true);
     this.anchorManager?.update(fixedDt);
 
     const bodyPos = this.playerController.bodyPosition;
@@ -1382,6 +1460,13 @@ export class GameEngine {
     }
 
     this.anchorInteraction?.update(camPose, realityMode, true);
+    const stationTarget = this.healingController
+      ? this.recoveryStationManager?.updateTarget(
+          camPose,
+          this.bossManager?.hasActiveBoss ?? false,
+          this.healingController,
+        ) ?? null
+      : null;
     const archivePrompt = this.archiveInteraction?.update(camPose, realityMode) ?? null;
     const overloadPrompt =
       this.bossManager?.getCoreOverloadInteractPrompt(camPose, realityMode, true) ?? null;
@@ -1394,6 +1479,11 @@ export class GameEngine {
       this.dom.hudPrompt.textContent = corePrompt;
       this.dom.hudPrompt.classList.remove('hidden', 'is-locked');
       this.dom.hudReticle.classList.add('is-anchor-targeted');
+    } else if (!this.anchorInteraction?.targetedAnchor && stationTarget) {
+      this.dom.hudPrompt.textContent = stationTarget.prompt;
+      this.dom.hudPrompt.classList.remove('hidden');
+      this.dom.hudPrompt.classList.toggle('is-locked', !stationTarget.canUse);
+      this.dom.hudReticle.classList.toggle('is-anchor-targeted', stationTarget.canUse);
     } else if (!this.anchorInteraction?.targetedAnchor && archivePrompt?.visible) {
       this.dom.hudPrompt.textContent = archivePrompt.alreadyDiscovered
         ? `[E] REPLAY ARCHIVE // ${archivePrompt.title}`
@@ -1404,6 +1494,7 @@ export class GameEngine {
     this.updateBossHud();
     this.updateCampaignHud();
     this.updateReticleTargetHud(fixedDt, camPose.position, camPose.yaw, camPose.pitch, realityMode);
+    this.updateHealingHud();
     this.updateDashHud();
     this.updateWeaponHud();
   }
@@ -1426,10 +1517,16 @@ export class GameEngine {
         this.realityManager.mode,
         (id) => this.narrativeManager?.getArchiveManager().isDiscovered(id) ?? false,
       );
+      this.recoveryStationVisuals?.update(
+        frameDelta,
+        (this.healingController?.remainingCharges ?? 3) >= (this.healingController?.maxCharges ?? 3),
+        this.bossManager?.hasActiveBoss ?? false,
+      );
 
       const vel = this.playerController.currentVelocity;
       const moving = Math.hypot(vel.x, vel.z) > 0.35;
       const a11y = this.userSettings.getSnapshot().accessibility;
+      const healSnap = this.healingController?.getSnapshot(true);
       this.viewmodel.update(frameDelta, {
         isMoving: moving,
         isSprinting: this.playerController.isSprinting,
@@ -1438,6 +1535,10 @@ export class GameEngine {
         visible: true,
         reducedMotion: a11y.reducedMotion,
         chargeRatio: this.energyPulse.getSnapshot().cooldownProgress,
+        jumpState: this.playerController.jumpState,
+        landingCompression: this.playerController.landingCompression,
+        isHealing: healSnap?.state === 'HEALING',
+        healProgress: healSnap?.channelProgress ?? 0,
       });
     } else {
       this.enemyManager?.updateVisuals(0, this.realityManager.mode);
@@ -1472,7 +1573,16 @@ export class GameEngine {
   private syncCameraPose(): void {
     if (!this.playerController) return;
     const pose = this.playerController.getCameraPose();
-    this.sceneManager.camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    const a11y = this.userSettings.getSnapshot().accessibility;
+    const landDip =
+      a11y.reducedMotion || a11y.reducedCameraShake
+        ? 0
+        : this.playerController.landingCompression * 0.065;
+    this.sceneManager.camera.position.set(
+      pose.position.x,
+      pose.position.y - landDip,
+      pose.position.z,
+    );
     this.sceneManager.camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
   }
 
@@ -1495,6 +1605,51 @@ export class GameEngine {
     this.dom.hudHealthBar.style.width = `${pct.toFixed(1)}%`;
     this.dom.hudHealthBar.classList.toggle('is-low', isLow);
     this.dom.hudHealthBar.parentElement?.parentElement?.classList.toggle('is-low', isLow);
+    this.updateHealingHud();
+  }
+
+  private updateHealingHud(): void {
+    const snap = this.healingController?.getSnapshot(this.stateMachine.isPlaying());
+    if (!snap) return;
+    const cardEl = this.dom.hudHealingCard;
+    const stateEl = this.dom.hudHealingState;
+    const chargesEl = this.dom.hudHealingCharges;
+    const barEl = this.dom.hudHealingBar;
+    if (!stateEl || !chargesEl || !barEl) return;
+
+    chargesEl.textContent = `${snap.charges} / ${snap.maxCharges}`;
+    cardEl?.classList.toggle('is-healing', snap.state === 'HEALING');
+    cardEl?.classList.toggle('is-depleted', snap.charges === 0);
+
+    stateEl.classList.remove('is-ready', 'is-healing', 'is-cooldown', 'is-depleted', 'is-muted');
+    barEl.classList.remove('is-healing', 'is-cooldown', 'is-depleted');
+
+    if (snap.state === 'HEALING') {
+      stateEl.textContent = `RECOVERING ${Math.round(snap.channelProgress * 100)}%`;
+      stateEl.classList.add('is-healing');
+      barEl.classList.add('is-healing');
+      barEl.style.width = `${(snap.channelProgress * 100).toFixed(1)}%`;
+    } else if (snap.state === 'COOLDOWN') {
+      stateEl.textContent = `RECOVERY COOLDOWN ${snap.cooldownRemaining.toFixed(1)}s`;
+      stateEl.classList.add('is-cooldown');
+      barEl.classList.add('is-cooldown');
+      barEl.style.width = `${(snap.cooldownProgress * 100).toFixed(1)}%`;
+    } else if (snap.hudStatus === 'NO CHARGES') {
+      stateEl.textContent = 'NO CHARGES';
+      stateEl.classList.add('is-depleted');
+      barEl.classList.add('is-depleted');
+      barEl.style.width = '0%';
+    } else if (snap.hudStatus === 'VITALITY FULL') {
+      stateEl.textContent = 'VITALITY FULL';
+      stateEl.classList.add('is-muted');
+      barEl.classList.add('is-healing');
+      barEl.style.width = '100%';
+    } else {
+      stateEl.textContent = `RECOVERY AVAILABLE (+${snap.healAmount} HP)`;
+      stateEl.classList.add('is-healing');
+      barEl.classList.add('is-healing');
+      barEl.style.width = '100%';
+    }
   }
 
   private updateDashHud(): void {
@@ -1724,6 +1879,7 @@ export class GameEngine {
         break;
       case 'PAUSED':
         this.clearStatusTimer();
+        this.playerController?.clearTransientInputs();
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
@@ -1749,6 +1905,7 @@ export class GameEngine {
         break;
       case 'DEFEATED':
         this.clearStatusTimer();
+        this.playerController?.clearTransientInputs();
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
@@ -2015,6 +2172,8 @@ export class GameEngine {
       snap.profile.incomingDamageMultiplier,
       snap.profile.playerDamageMultiplier,
     );
+    this.healingController?.setHealAmount(snap.profile.healAmountPerCharge);
+    this.updateHealingHud();
     this.enemyManager?.setDifficultyTelegraphMultiplier(snap.profile.enemyTelegraphMultiplier);
     this.bossManager?.setDifficultyRecoveryMultiplier(snap.profile.bossRecoveryMultiplier);
     this.campaignTelemetry.setDifficulty(snap.activeDifficulty);
@@ -2128,15 +2287,15 @@ export class GameEngine {
   private computeDefeatHint(): string {
     switch (this.defeatedDuringBossId) {
       case 'sentinel':
-        return 'TIP: Activate Diagnostic Mode [Q] to locate SENTINEL shield relay anchors, press [E] to disrupt shielding, and Phase Dash [SPACE] across shockwaves.';
+        return 'TIP: Activate Diagnostic Mode [Q] to locate SENTINEL shield relays, press [F] to Phase Dash across shockwaves, and use [H] Vitality Recovery behind cover.';
       case 'mason':
-        return 'TIP: Use elevated cover when MASON reshapes arena pillars, disable structural conduits in Diagnostic Mode [Q], then target the exposed Foundry core.';
+        return 'TIP: Use elevated cover and Jump [SPACE] for clear sightlines when MASON reshapes pillars, disable Diagnostic conduits [Q], and heal with [H] between bursts.';
       case 'paradox':
-        return 'TIP: Watch PARADOX dimensional alignment—match Rendered or Diagnostic Mode [Q] to strike the true entity and clear destabilized echoes.';
+        return 'TIP: Watch PARADOX dimensional alignment—match Rendered or Diagnostic Mode [Q] to strike the true entity and channel Vitality Recovery [H] safely behind cover.';
       case 'axon':
-        return 'TIP: Adapt across AXON phases—switch realities [Q], synchronize all three Guardian Cores when prompted, and Phase Dash [SPACE] clear of convergence rings.';
+        return 'TIP: Adapt across AXON phases—switch realities [Q], synchronize all three Guardian Cores, Phase Dash [F] clear of convergence rings, and conserve [H] Recovery charges.';
       default:
-        return 'TIP: Toggle Diagnostic Mode [Q] to reveal weak points and Geometry Anchors, and use Phase Dash [SPACE] to evade incoming projectiles.';
+        return 'TIP: Toggle Diagnostic Mode [Q] for weak points, press [F] to Phase Dash, [SPACE] to Jump, and [H] for Vitality Recovery (refill at [E] Recovery Stations).';
     }
   }
 }

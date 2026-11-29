@@ -61,7 +61,7 @@ export class RenderSystem {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.24;
 
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
@@ -83,7 +83,7 @@ export class RenderSystem {
     if (shadowChanged || settings.shadowsEnabled) {
       this.renderer.shadowMap.needsUpdate = true;
     }
-    this.renderer.toneMappingExposure = settings.preset === 'LOW' ? 1.08 : 1.12;
+    this.renderer.toneMappingExposure = settings.preset === 'LOW' ? 1.18 : 1.24;
   }
 
   /** Return current WebGL draw/geometry/texture counters for diagnostics and tests. */

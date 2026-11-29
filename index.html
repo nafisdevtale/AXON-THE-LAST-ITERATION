@@ -127,15 +127,30 @@
       <div class="hud-bottom-left">
         <span class="key-hint">WASD</span> Move
         <span class="key-hint">SHIFT</span> Sprint
-        <span class="key-hint">SPACE</span> Dash
+        <span class="key-hint">SPACE</span> Jump
+        <span class="key-hint">F</span> Dash
+        <span class="key-hint">H</span> Heal
         <span class="key-hint">LMB</span> Pulse
         <span class="key-hint">Q</span> Reality
         <span class="key-hint">E</span> Interact
         <span class="key-hint">ESC</span> Menu
       </div>
 
-      <!-- Bottom-Right RENDERER & Phase Dash Cards -->
+      <!-- Bottom-Right RENDERER, Vitality Recovery & Phase Dash Cards -->
       <div class="hud-bottom-right">
+        <div id="hud-healing-card" class="hud-ability-card hud-healing-card">
+          <div class="hud-dash-header">
+            <span class="hud-dash-label">H — VITALITY RECOVERY</span>
+            <span id="hud-healing-charges" class="hud-healing-charges">3 / 3</span>
+          </div>
+          <div class="hud-healing-subrow">
+            <span id="hud-healing-state" class="hud-dash-state is-ready">VITALITY FULL</span>
+          </div>
+          <div class="hud-dash-track">
+            <div id="hud-healing-bar" class="hud-dash-bar is-healing"></div>
+          </div>
+        </div>
+
         <div class="hud-ability-card">
           <div class="hud-dash-header">
             <span class="hud-dash-label">RENDERER // LMB</span>
@@ -148,7 +163,7 @@
 
         <div class="hud-ability-card">
           <div class="hud-dash-header">
-            <span class="hud-dash-label">SPACE — PHASE DASH</span>
+            <span class="hud-dash-label">F — PHASE DASH</span>
             <span id="hud-dash-state" class="hud-dash-state is-ready">READY</span>
           </div>
           <div class="hud-dash-track">
@@ -377,8 +392,7 @@
         <!-- CONTROLS TAB -->
         <div id="settings-panel-controls" class="tab-panel hidden">
           <div class="panel-toolbar">
-            <span class="panel-note">No jump key exists by design — traverse gaps using Geometry Anchors and Phase
-              Dash.</span>
+            <span class="panel-note">Press Space to jump, F to Phase Dash, H to channel Vitality Recovery, and E to interact with anchors and Recovery Stations.</span>
             <button id="ctrl-reset-btn" type="button" class="secondary-btn compact-btn">RESET CONTROLS</button>
           </div>
           <div class="settings-list">
@@ -395,11 +409,13 @@
           <div class="controls-grid">
             <div><kbd>W A S D</kbd> Move</div>
             <div><kbd>Shift</kbd> Sprint</div>
-            <div><kbd>Space</kbd> Phase Dash</div>
+            <div><kbd>Space</kbd> Jump</div>
+            <div><kbd>F</kbd> Phase Dash</div>
+            <div><kbd>H</kbd> Vitality Recovery (Heal)</div>
             <div><kbd>LMB</kbd> Energy Pulse (RENDERER)</div>
             <div><kbd>Mouse</kbd> Look</div>
             <div><kbd>Q</kbd> Switch Reality</div>
-            <div><kbd>E</kbd> Interact / Archives / Overload</div>
+            <div><kbd>E</kbd> Interact / Recovery Stations / Archives</div>
             <div><kbd>Esc</kbd> Pause / Close Menu</div>
           </div>
         </div>
@@ -520,15 +536,22 @@
               structural platforms, disable shields, or synchronize Guardian Cores.</p>
           </div>
           <div class="info-block">
-            <h3>RENDERER &amp; PHASE DASH [LMB / SPACE]</h3>
-            <p>Fire calibrated <strong>Energy Pulses</strong> with Left Mouse Button. Use <strong>Space</strong> to
-              perform a horizontal <strong>Phase Dash</strong> through hazards and enemy projectiles. NK-07 does not
-              jump—use ramps, anchors, and Phase Dash.</p>
+            <h3>MOVEMENT, JUMP &amp; PHASE DASH [WASD / SPACE / F]</h3>
+            <p>Press <strong>Space</strong> for a calibrated physics jump (with coyote time and landing cushioning).
+              Press <strong>F</strong> to trigger a horizontal <strong>Phase Dash</strong> with brief evasion immunity
+              through enemy attacks. Fire <strong>Energy Pulses</strong> with Left Mouse Button.</p>
+          </div>
+          <div class="info-block">
+            <h3>VITALITY RECOVERY [H] &amp; RECOVERY STATIONS [E]</h3>
+            <p>Press <strong>H</strong> to channel a 1.0 s suit stabilization pulse restoring consciousness integrity
+              (3 charges, 5.0 s cooldown; interrupted by damage or Phase Dash). Refill charges between encounters at
+              <strong>AETHERION Recovery Stations [E]</strong> located across every sector.
+            </p>
           </div>
           <div class="info-block">
             <h3>GUARDIANS &amp; CHECKPOINTS</h3>
             <p>Each Guardian protects a Core required to access the Central Core. Pre-boss and campaign checkpoints
-              preserve your progress automatically if consciousness integrity fails.</p>
+              preserve your progress automatically and restore health and recovery charges if integrity fails.</p>
           </div>
         </div>
       </div>
@@ -548,7 +571,7 @@
         <div class="info-sections">
           <div class="info-block">
             <h3>PROJECT &amp; VERSION</h3>
-            <p><strong>AXON: THE LAST ITERATION</strong> — Release Candidate <code>v1.0.0-rc.1</code>. Created and
+            <p><strong>AXON: THE LAST ITERATION</strong> — Release Candidate <code>v1.0.0-rc.2</code>. Created and
               directed by the repository owner (<code>nafisdevtale</code>; final public credit name subject to creator
               confirmation).</p>
           </div>
@@ -561,7 +584,7 @@
           </div>
           <div class="info-block">
             <h3>AUDIO, VOICE &amp; ADAPTIVE SOUNDTRACK</h3>
-            <p>134 procedural Web Audio sound effects, 83 character voice recordings produced offline with
+            <p>141 procedural Web Audio sound effects, 83 character voice recordings produced offline with
               <strong>Kokoro-82M v1.0</strong> (Apache-2.0), and 40 original procedural soundtrack assets authored
               specifically for AXON.
             </p>
@@ -595,8 +618,8 @@
         <p class="eyebrow defeat-eyebrow">AETHERION // CONSCIOUSNESS INTEGRITY LOST</p>
         <h1>SUBJECT NK-07 NEUTRALIZED</h1>
         <p class="subtitle">Every escape has happened before.</p>
-        <p id="defeat-hint" class="defeat-hint">TIP: Switch to Diagnostic Mode [Q] to expose structural weak points and
-          use Phase Dash [SPACE] to evade incoming surges.</p>
+        <p id="defeat-hint" class="defeat-hint">TIP: Switch to Diagnostic Mode [Q] to expose structural weak points, use
+          Phase Dash [F] to evade surges, and press [H] behind cover for Vitality Recovery.</p>
         <div class="defeat-actions">
           <button id="restart-btn" type="button" class="primary-btn">RESTART SIMULATION</button>
           <button id="defeat-title-btn" type="button" class="secondary-btn">RETURN TO TITLE</button>

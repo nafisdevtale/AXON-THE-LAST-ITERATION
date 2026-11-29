@@ -1,38 +1,43 @@
 # AXON: THE LAST ITERATION — Gameplay Mechanics Specification
 
 **Document ID:** `MECH-005`  
-**Phase:** `00 — Production Foundation`  
-**Status:** Design Specification (Pre-Implementation)  
+**Phase:** `v1.0.0-rc.2 — Post-RC Gameplay Expansion (Updated from Phase 00)`  
+**Status:** Production Implemented Specification  
 
 ---
 
-## 1. Control Scheme (Desktop Browser — Keyboard & Mouse) `[CONFIRMED]`
+## 1. Control Scheme (Desktop Browser — Keyboard & Mouse) `[CONFIRMED — v1.0.0-rc.2]`
 
-| Input | Action | Phase Introduced | Notes |
-| :--- | :--- | :--- | :--- |
-| **Mouse Move (`Mouse`)** | Look (Yaw / Pitch) | Phase 01 | Requires Pointer Lock; pitch clamped to `[-85°, +85°]` |
-| **`W` `A` `S` `D`** | Move | Phase 01 | Camera-relative XZ movement with acceleration & damping |
-| **`Escape`** | Pause | Phase 01 | Releases Pointer Lock and enters `PAUSED` state |
-| **`Space`** | Phase Dash | Phase 02 | Directional burst + brief evasion window *(no jump/coyote-time mechanics in Phase 01)* |
-| **`Q`** | Switch Reality | Phase 02 | Unlimited, free toggle between `RENDERED MODE` ↔ `DIAGNOSTIC MODE` |
-| **`Left Click`** | Energy Pulse | Phase 02 | Primary weapon; unlimited ammunition with configurable firing cooldown |
-| **`E`** | Use Anchor | Phase 02 | Contextual anchor / archival terminal / Guardian Core interaction |
-
----
-
-## 2. Player Movement & Kinematics `[CONFIRMED / PROPOSED]`
-
-*(Phase 01 establishes grounded movement, gravity, acceleration, damping, and Rapier `KinematicCharacterController` collision. Jump and coyote-time mechanics are excluded.)*
-
-| Parameter | Baseline Value | Rationale |
+| Input | Action | Notes |
 | :--- | :--- | :--- |
-| **Base Walk Speed** | `7.0 m/s` | Crisp first-person traversal through test corridors and arenas `[PROPOSED]` |
-| **Ground Acceleration / Damping** | Responsive (`~45 m/s²` accel, exponential damping) | Immediate directional feel without sluggish drift `[PROPOSED]` |
-| **Gravity** | `-20.0 m/s²` | Grounds the player reliably over ramps and platforms `[PROPOSED]` |
-| **Player Capsule Dimensions** | Radius `0.35 m`, Half-Height `0.55 m` (`1.8 m` total, `1.6 m` eye height) | Fits doorways and corridors cleanly in Rapier 3D `[CONFIRMED]` |
-| **Step / Slope Handling** | Autostep `<= 0.35 m`, max slope `45°` | Traverses ramps and low steps without jumping `[CONFIRMED]` |
-| **Phase Dash Velocity / Duration (`Space`)** | `~20 m/s` for `0.18 s` (`~3.6 m` burst), `1.4 s` cooldown | Phase 02+ combat evasion and gap crossing `[PROPOSED]` |
-| **Fall Hazard Recovery** | Respawn at last safe ledge / checkpoint (`-15 HP`) | Prevents soft-locks in vertical puzzle rooms `[PROPOSED]` |
+| **Mouse Move (`Mouse`)** | Look (Yaw / Pitch) | Requires Pointer Lock; pitch clamped to `[-85°, +85°]` |
+| **`W` `A` `S` `D`** | Move | Camera-relative XZ movement with acceleration, damping & `40%` air control |
+| **`Left Shift`** | Sprint | `1.5x` grounded movement speed (`10.5 m/s`) |
+| **`Space`** | Jump | Calibrated physics jump (`~1.1 m`, `100 ms` coyote time, `120 ms` buffer, single jump only, no fall damage) |
+| **`F`** | Phase Dash | Horizontal directional burst (`5.0 m / 0.20 s`, `2.5 s` cooldown) + brief evasion immunity; blocked mid-jump to protect puzzle chasms |
+| **`H`** | Vitality Recovery | Suit-integrated `1.0 s` channel restoring `40 / 35 / 30 HP` (`3` charges, `5.0 s` cooldown; interrupted by unblocked damage or Phase Dash) |
+| **`Q`** | Switch Reality | Unlimited, free toggle between bright realistic `RENDERED MODE` ↔ analytical `DIAGNOSTIC MODE` |
+| **`Left Click`** | Energy Pulse | Primary `RENDERER` weapon; unlimited ammunition with `0.35 s` cooldown and `40 m` hitscan range |
+| **`E`** | Interact | Contextual priority: Core Overload → Guardian Core → Geometry Anchor → AETHERION Recovery Station → Research Archive |
+| **`Escape`** | Pause | Releases Pointer Lock, clears transient jump buffers, and enters `PAUSED` state |
+
+---
+
+## 2. Player Movement, Jumping & Kinematics `[CONFIRMED — v1.0.0-rc.2]`
+
+*(Authorized in `v1.0.0-rc.2`, superseding the original Phase 01 no-jump restriction while strictly preserving mandatory puzzle chasms and locked security gates.)*
+
+| Parameter | Production Value | Rationale |
+| :--- | :--- | :--- |
+| **Base Walk / Sprint Speed** | `7.0 m/s` / `10.5 m/s` (`1.5x`) | Crisp grounded traversal through corridors and Guardian arenas |
+| **Gravity** | `-20.0 m/s²` | Responsive, grounded jump arcs without floatiness |
+| **Max Jump Height (`Space`)** | `1.1 m` (`v_jump = 6.633 m/s`) | Natural vertical traversal over low obstacles without clearing `2.8 m–4.0 m` gates |
+| **Air Control & Air Speed Cap** | `40%` acceleration, `7.4 m/s` cap | Controllable jump arc (~`4.8 m` max span) unable to skip `6.0 m` / `7.0 m` mandatory anchor chasms |
+| **Coyote Time / Jump Buffer** | `100 ms` / `120 ms` | Forgiving ledge takeoff & responsive landing jump queuing |
+| **Jump States & Safety** | `GROUNDED \| ASCENDING \| AIRBORNE \| LANDING` | Dynamic ground-snap/autostep disable on ascent, ceiling bonk cancellation, no fall damage |
+| **Player Capsule Dimensions** | Radius `0.35 m`, Half-Height `0.55 m` (`1.8 m` tall, `1.6 m` eye) | Fits doorways and corridors cleanly in Rapier 3D |
+| **Step / Slope Handling** | Autostep `<= 0.35 m`, max slope `45°` | Traverses stairs and ramps seamlessly |
+| **Phase Dash (`F`)** | `5.0 m` over `0.20 s` (`25 m/s`), `2.5 s` cooldown | Combat evasion & immunity; rejected mid-jump to block Jump + Dash chasm skips |
 
 ---
 
@@ -99,9 +104,11 @@ Combat is designed as a tactical dance rather than passive shooting:
 - **Shielded Threats:** Frontal shots against a **Warden** in Rendered Mode ricochet (`0` or minimal chip damage), pushing the player to either flank/dash behind it or switch to Diagnostic Mode to shoot its exposed emitter node.
 - **Dimensional Tracking:** **Glitch Stalkers** shift between realities; matching or reading their Diagnostic telegraph lets NK-07 intercept them mid-transition.
 
-### 5.3 Player Health & Recovery `[PROPOSED]`
-- **Integrity Pool:** `100` Integrity Points.
-- **Recovery Model:** Short out-of-combat shield buffer (`30` Shield regenerating after `4 s` without damage) + `70` Core Integrity restored at Checkpoints or via small enemy-drop stabilization shards `[PROPOSED]`. *(Exact split flagged for Phase 01 playtest tuning.)*
+### 5.3 Player Health & Vitality Recovery (`[H]` & `[E]`) `[CONFIRMED — v1.0.0-rc.2]`
+- **Integrity Pool:** `100` Consciousness Integrity (`HealthComponent`, single authoritative health source). Passive health regeneration is disabled.
+- **Vitality Recovery (`[H]`):** `3` charges (`maxCharges: 3`), `1.0 s` stabilization channel, `5.0 s` cooldown, restoring `40 HP` (`STORY`), `35 HP` (`STANDARD`), or `30 HP` (`HARD`) atomically on completion (clamped to `100 HP`). States: `READY | HEALING | COOLDOWN | DEPLETED`.
+- **Interruption Policy:** Incoming unblocked damage or activating Phase Dash (`F`) cancels an incomplete channel cleanly (`0` HP restored, charge preserved atomically so the player must re-commit a full safe `1.0 s` window).
+- **AETHERION Recovery Stations (`[E]`):** 5 physical recovery kiosks across Awakening exit, Research lab, Structural foundry vestibule, Dimensional wing vestibule, and Core Atrium refill charges to `3 / 3` outside active Guardian battles. Campaign checkpoints restore `>= 2` charges and Guardian checkpoints restore `3 / 3`.
 
 ---
 

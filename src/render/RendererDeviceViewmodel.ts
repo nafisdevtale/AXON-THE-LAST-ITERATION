@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { PlayerJumpState } from '../player/PlayerController';
 import type { RealityMode } from '../reality/RealityTypes';
 
 export interface ViewmodelUpdateState {
@@ -9,12 +10,20 @@ export interface ViewmodelUpdateState {
   readonly visible: boolean;
   readonly reducedMotion?: boolean;
   readonly chargeRatio?: number;
+  readonly jumpState?: PlayerJumpState;
+  readonly landingCompression?: number;
+  readonly isHealing?: boolean;
+  readonly healProgress?: number;
 }
 
 /**
- * NK-07's first-person RENDERER energy manipulation device rendered in a
- * dedicated depth-cleared camera-relative scene so it never clips walls or
- * interferes with Rapier physics / world raycasts.
+ * NK-07's first-person RENDERER manipulation tool rendered in a dedicated
+ * depth-cleared camera-relative scene so it never clips walls or interferes
+ * with Rapier physics / world raycasts.
+ *
+ * Uses realistic white-ceramic, brushed-steel, dark-grip, and brass-accented
+ * industrial materials with restrained emitters and smooth damped spring motion
+ * across idle, walk, sprint, jump, airborne, landing, healing, dash, and pulse states.
  */
 export class RendererDeviceViewmodel {
   readonly scene = new THREE.Scene();
@@ -31,177 +40,199 @@ export class RendererDeviceViewmodel {
 
   private readonly chamberMat: THREE.MeshStandardMaterial;
   private readonly channelMat: THREE.MeshStandardMaterial;
-  private readonly amberMat: THREE.MeshStandardMaterial;
+  private readonly indicatorMat: THREE.MeshStandardMaterial;
   private readonly muzzleFlashMat: THREE.MeshBasicMaterial;
 
   private bobPhase = 0;
-  private coreSpin = 0;
+  private coreAngle = 0;
   private recoilOffset = 0;
   private recoilPitch = 0;
   private muzzleFlashRemaining = 0;
   private realityTwitchRemaining = 0;
+  private jumpImpulse = 0;
   private lastReality: RealityMode = 'RENDERED';
+
+  // Damped spring state for organic transitions without abrupt snapping
+  private smoothedPosX = 0;
+  private smoothedPosY = 0;
+  private smoothedPosZ = 0;
+  private smoothedPitch = 0;
+  private smoothedYaw = 0;
+  private smoothedRoll = 0;
+
   private visible = true;
   private disposed = false;
 
   constructor(aspect = 16 / 9) {
-    this.camera = new THREE.PerspectiveCamera(60, aspect, 0.05, 5);
+    this.camera = new THREE.PerspectiveCamera(58, aspect, 0.05, 5);
 
-    const keyLight = new THREE.DirectionalLight(0xdff4ff, 1.45);
-    keyLight.position.set(1.5, 2.2, 1.8);
+    const hemiLight = new THREE.HemisphereLight(0xeef5fc, 0x4d5966, 1.15);
+    this.scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xf6f9fd, 1.65);
+    keyLight.position.set(1.4, 2.4, 1.6);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0x42d6ff, 1.2, 4);
-    rimLight.position.set(-0.6, 0.4, 0.2);
-    this.scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(0xc2d5e8, 0.65);
+    fillLight.position.set(-1.2, 0.6, 0.8);
+    this.scene.add(fillLight);
 
-    const ambient = new THREE.AmbientLight(0x789bb8, 0.75);
-    this.scene.add(ambient);
-
-    const housingMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x161f29, roughness: 0.45, metalness: 0.7 }),
+    // Realistic industrial sci-fi material families
+    const ceramicHousingMat = this.trackMat(
+      new THREE.MeshStandardMaterial({ color: 0xd6dfe8, roughness: 0.38, metalness: 0.14 }),
     );
-    const panelMat = this.trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x263547, roughness: 0.52, metalness: 0.5 }),
+    const brushedSteelMat = this.trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x8f9ba8, roughness: 0.32, metalness: 0.78 }),
+    );
+    const darkGripMat = this.trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x262f38, roughness: 0.82, metalness: 0.12 }),
+    );
+    const brassAccentMat = this.trackMat(
+      new THREE.MeshStandardMaterial({ color: 0xb5955a, roughness: 0.36, metalness: 0.72 }),
     );
     this.chamberMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x2299cc,
-        emissive: 0x18aaff,
-        emissiveIntensity: 0.65,
-        roughness: 0.2,
+        color: 0xaad2e6,
+        emissive: 0x2b8db8,
+        emissiveIntensity: 0.28,
+        roughness: 0.14,
         metalness: 0.1,
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.44,
       }),
     );
     this.channelMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x70ecff,
-        emissive: 0x2fd0ff,
-        emissiveIntensity: 1.55,
-        roughness: 0.2,
-        metalness: 0.1,
+        color: 0x9ce4f5,
+        emissive: 0x3baad4,
+        emissiveIntensity: 0.62,
+        roughness: 0.24,
+        metalness: 0.15,
       }),
     );
-    this.amberMat = this.trackMat(
+    this.indicatorMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xffc045,
-        emissive: 0xff9818,
-        emissiveIntensity: 1.3,
-        roughness: 0.25,
-        metalness: 0.15,
+        color: 0xf2c672,
+        emissive: 0xd69630,
+        emissiveIntensity: 0.58,
+        roughness: 0.3,
+        metalness: 0.18,
       }),
     );
     this.muzzleFlashMat = this.trackMat(
       new THREE.MeshBasicMaterial({
-        color: 0x8cf4ff,
+        color: 0xc8f4ff,
         transparent: true,
         opacity: 0,
       }),
     );
 
-    // Lower-right camera-relative rest placement (leaves center crosshair clear)
-    this.rootGroup.position.set(0.32, -0.27, -0.56);
-    this.rootGroup.rotation.set(0.03, -0.09, 0.02);
+    // Lower-right camera-relative rest placement (leaves center crosshair uncluttered)
+    this.rootGroup.position.set(0.31, -0.265, -0.56);
+    this.rootGroup.rotation.set(0.025, -0.085, 0.015);
     this.rootGroup.add(this.devicePivot);
     this.scene.add(this.rootGroup);
 
-    // 1. Main dark metallic housing
-    const bodyGeo = this.trackGeo(new THREE.BoxGeometry(0.11, 0.12, 0.44));
-    const body = new THREE.Mesh(bodyGeo, housingMat);
+    // 1. Matte white ceramic main chassis
+    const bodyGeo = this.trackGeo(new THREE.BoxGeometry(0.105, 0.112, 0.42));
+    const body = new THREE.Mesh(bodyGeo, ceramicHousingMat);
     this.devicePivot.add(body);
 
-    // 2. Angled wrist-brace / structural grip
-    const gripGeo = this.trackGeo(new THREE.BoxGeometry(0.085, 0.13, 0.11));
-    const grip = new THREE.Mesh(gripGeo, housingMat);
-    grip.position.set(0, -0.09, 0.11);
-    grip.rotation.x = 0.25;
+    // 2. Dark matte rubberized structural grip
+    const gripGeo = this.trackGeo(new THREE.BoxGeometry(0.08, 0.13, 0.105));
+    const grip = new THREE.Mesh(gripGeo, darkGripMat);
+    grip.position.set(0, -0.09, 0.105);
+    grip.rotation.x = 0.24;
     this.devicePivot.add(grip);
 
-    // 3. Mechanical side shroud panels
-    const panelGeo = this.trackGeo(new THREE.BoxGeometry(0.024, 0.085, 0.34));
-    for (const sx of [-0.064, 0.064]) {
-      const panel = new THREE.Mesh(panelGeo, panelMat);
-      panel.position.set(sx, 0.005, -0.02);
+    // 3. Brushed stainless steel side shroud plates
+    const panelGeo = this.trackGeo(new THREE.BoxGeometry(0.02, 0.078, 0.33));
+    for (const sx of [-0.06, 0.06]) {
+      const panel = new THREE.Mesh(panelGeo, brushedSteelMat);
+      panel.position.set(sx, 0.004, -0.02);
       this.devicePivot.add(panel);
     }
 
-    // Top mechanical bridge rails flanking the open cyan energy chamber
-    const railGeo = this.trackGeo(new THREE.BoxGeometry(0.022, 0.028, 0.38));
-    for (const sx of [-0.042, 0.042]) {
-      const rail = new THREE.Mesh(railGeo, panelMat);
-      rail.position.set(sx, 0.072, -0.03);
+    // Top steel guide rails framing the optical chamber
+    const railGeo = this.trackGeo(new THREE.BoxGeometry(0.02, 0.024, 0.36));
+    for (const sx of [-0.04, 0.04]) {
+      const rail = new THREE.Mesh(railGeo, brushedSteelMat);
+      rail.position.set(sx, 0.068, -0.025);
       this.devicePivot.add(rail);
     }
 
-    // 4. Open cyan energy chamber + rotating core
-    const chamberGeo = this.trackGeo(new THREE.CylinderGeometry(0.034, 0.034, 0.18, 12));
+    // 4. Translucent glass optical chamber + stabilized inner capacitor core
+    const chamberGeo = this.trackGeo(new THREE.CylinderGeometry(0.032, 0.032, 0.17, 14));
     const chamber = new THREE.Mesh(chamberGeo, this.chamberMat);
     chamber.rotation.x = Math.PI / 2;
-    chamber.position.set(0, 0.045, -0.03);
+    chamber.position.set(0, 0.044, -0.03);
     this.devicePivot.add(chamber);
 
-    const coreGeo = this.trackGeo(new THREE.OctahedronGeometry(0.026, 0));
+    const coreGeo = this.trackGeo(new THREE.OctahedronGeometry(0.022, 0));
     this.energyCore = new THREE.Mesh(coreGeo, this.channelMat);
-    this.energyCore.position.set(0, 0.045, -0.03);
+    this.energyCore.position.set(0, 0.044, -0.03);
     this.devicePivot.add(this.energyCore);
 
-    // 5. Emissive cyan energy channels along side shrouds
-    const channelGeo = this.trackGeo(new THREE.BoxGeometry(0.008, 0.014, 0.3));
-    for (const sx of [-0.077, 0.077]) {
+    // 5. Subtle recessed diagnostic strips along side shrouds
+    const channelGeo = this.trackGeo(new THREE.BoxGeometry(0.006, 0.01, 0.24));
+    for (const sx of [-0.071, 0.071]) {
       const channel = new THREE.Mesh(channelGeo, this.channelMat);
-      channel.position.set(sx, 0.01, -0.03);
+      channel.position.set(sx, 0.008, -0.04);
       this.devicePivot.add(channel);
     }
 
-    // 6. Amber diagnostic indicator strips on top-rear & side
-    const indGeo = this.trackGeo(new THREE.BoxGeometry(0.04, 0.012, 0.035));
-    const rearInd = new THREE.Mesh(indGeo, this.amberMat);
-    rearInd.position.set(0, 0.068, 0.14);
+    // 6. Status indicator readout (amber/clinical emerald for healing) + brass calibration pins
+    const indGeo = this.trackGeo(new THREE.BoxGeometry(0.042, 0.01, 0.032));
+    const rearInd = new THREE.Mesh(indGeo, this.indicatorMat);
+    rearInd.position.set(0, 0.063, 0.135);
     this.devicePivot.add(rearInd);
 
-    const sideIndGeo = this.trackGeo(new THREE.BoxGeometry(0.008, 0.016, 0.045));
-    const sideInd = new THREE.Mesh(sideIndGeo, this.amberMat);
-    sideInd.position.set(-0.078, 0.035, 0.09);
-    this.devicePivot.add(sideInd);
+    const pinGeo = this.trackGeo(new THREE.CylinderGeometry(0.006, 0.006, 0.13, 8));
+    for (const pz of [-0.12, 0.05]) {
+      const pin = new THREE.Mesh(pinGeo, brassAccentMat);
+      pin.rotation.z = Math.PI / 2;
+      pin.position.set(0, -0.025, pz);
+      this.devicePivot.add(pin);
+    }
 
-    // 7. Front energy emitter ring & focusing prongs
-    const emitterGeo = this.trackGeo(new THREE.TorusGeometry(0.042, 0.009, 8, 20));
-    this.emitterRing = new THREE.Mesh(emitterGeo, this.channelMat);
-    this.emitterRing.position.set(0, 0.02, -0.245);
+    // 7. Precision machined front emitter collar & focusing prongs
+    const emitterGeo = this.trackGeo(new THREE.TorusGeometry(0.039, 0.008, 8, 20));
+    this.emitterRing = new THREE.Mesh(emitterGeo, brushedSteelMat);
+    this.emitterRing.position.set(0, 0.018, -0.235);
     this.devicePivot.add(this.emitterRing);
 
-    const prongGeo = this.trackGeo(new THREE.BoxGeometry(0.014, 0.014, 0.07));
+    const prongGeo = this.trackGeo(new THREE.BoxGeometry(0.012, 0.012, 0.065));
     for (const [px, py] of [
-      [-0.042, 0.02],
-      [0.042, 0.02],
-      [0, 0.062],
+      [-0.04, 0.018],
+      [0.04, 0.018],
+      [0, 0.058],
     ] as const) {
-      const prong = new THREE.Mesh(prongGeo, panelMat);
-      prong.position.set(px, py, -0.24);
+      const prong = new THREE.Mesh(prongGeo, brushedSteelMat);
+      prong.position.set(px, py, -0.232);
       this.devicePivot.add(prong);
     }
 
-    // 7b. Phase 14 rear cooling fins & dual capacitor coils for richer silhouette
-    const finGeo = this.trackGeo(new THREE.BoxGeometry(0.125, 0.009, 0.018));
+    // Rear thermal dissipation fins (matte dark metal)
+    const finGeo = this.trackGeo(new THREE.BoxGeometry(0.112, 0.008, 0.015));
     for (let i = 0; i < 4; i++) {
-      const fin = new THREE.Mesh(finGeo, housingMat);
-      fin.position.set(0, 0.068, 0.04 + i * 0.026);
+      const fin = new THREE.Mesh(finGeo, darkGripMat);
+      fin.position.set(0, 0.062, 0.035 + i * 0.024);
       this.devicePivot.add(fin);
     }
-    const coilGeo = this.trackGeo(new THREE.TorusGeometry(0.018, 0.004, 6, 14));
-    for (const sx of [-0.072, 0.072]) {
-      const coil = new THREE.Mesh(coilGeo, this.channelMat);
+
+    // Compact brass emitter coils
+    const coilGeo = this.trackGeo(new THREE.TorusGeometry(0.015, 0.0035, 6, 14));
+    for (const sx of [-0.066, 0.066]) {
+      const coil = new THREE.Mesh(coilGeo, brassAccentMat);
       coil.rotation.y = Math.PI / 2;
-      coil.position.set(sx, 0.036, -0.14);
+      coil.position.set(sx, 0.032, -0.145);
       this.devicePivot.add(coil);
     }
 
-    // 8. Emitter pulse flash (hidden unless triggered)
-    const flashGeo = this.trackGeo(new THREE.SphereGeometry(0.055, 10, 8));
+    // 8. Compact emitter discharge flash (hidden unless firing)
+    const flashGeo = this.trackGeo(new THREE.SphereGeometry(0.038, 10, 8));
     this.muzzleFlash = new THREE.Mesh(flashGeo, this.muzzleFlashMat);
-    this.muzzleFlash.position.set(0, 0.02, -0.27);
+    this.muzzleFlash.position.set(0, 0.018, -0.262);
     this.muzzleFlash.visible = false;
     this.devicePivot.add(this.muzzleFlash);
   }
@@ -215,14 +246,20 @@ export class RendererDeviceViewmodel {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Trigger recoil kick and brief emitter flash when firing Energy Pulse. */
+  /** Trigger compact mechanical recoil kick and brief emitter flash on Energy Pulse fire. */
   triggerPulseRecoil(): void {
     if (this.disposed) return;
-    this.recoilOffset = 0.065;
-    this.recoilPitch = 0.095;
-    this.muzzleFlashRemaining = 0.075;
+    this.recoilOffset = 0.052;
+    this.recoilPitch = 0.072;
+    this.muzzleFlashRemaining = 0.065;
     this.muzzleFlash.visible = true;
-    this.muzzleFlashMat.opacity = 0.9;
+    this.muzzleFlashMat.opacity = 0.78;
+  }
+
+  /** Trigger subtle vertical inertia response on grounded/coyote jump takeoff. */
+  triggerJumpTakeoff(): void {
+    if (this.disposed) return;
+    this.jumpImpulse = 1.0;
   }
 
   reset(): void {
@@ -230,6 +267,13 @@ export class RendererDeviceViewmodel {
     this.recoilPitch = 0;
     this.muzzleFlashRemaining = 0;
     this.realityTwitchRemaining = 0;
+    this.jumpImpulse = 0;
+    this.smoothedPosX = 0;
+    this.smoothedPosY = 0;
+    this.smoothedPosZ = 0;
+    this.smoothedPitch = 0;
+    this.smoothedYaw = 0;
+    this.smoothedRoll = 0;
     this.muzzleFlash.visible = false;
     this.muzzleFlashMat.opacity = 0;
     this.devicePivot.position.set(0, 0, 0);
@@ -243,6 +287,7 @@ export class RendererDeviceViewmodel {
     if (!state.visible) return;
 
     const dt = Math.min(0.05, Math.max(0, deltaSeconds));
+    if (dt === 0) return;
 
     if (state.realityMode !== this.lastReality) {
       this.lastReality = state.realityMode;
@@ -250,59 +295,129 @@ export class RendererDeviceViewmodel {
     }
 
     const isDiagnostic = state.realityMode === 'DIAGNOSTIC';
-    const charge = Math.max(0.25, Math.min(1, state.chargeRatio ?? 1));
-    const motionScale = state.reducedMotion ? 0.15 : 1.0;
+    const isHealing = state.isHealing ?? false;
+    const healProgress = Math.max(0, Math.min(1, state.healProgress ?? 0));
+    const charge = Math.max(0.3, Math.min(1, state.chargeRatio ?? 1));
+    const motionScale = state.reducedMotion ? 0.18 : 1.0;
 
-    this.amberMat.emissiveIntensity = (isDiagnostic ? 2.15 : 1.2) * charge;
-    this.channelMat.color.setHex(isDiagnostic ? 0x8ef4ff : 0x62e6ff);
-    this.channelMat.emissive.setHex(isDiagnostic ? 0x48d7f2 : 0x22b8f0);
-    this.channelMat.emissiveIntensity = (isDiagnostic ? 2.0 : 1.48) * charge;
-    this.chamberMat.emissiveIntensity = (isDiagnostic ? 1.05 : 0.65) * charge;
+    // Purposeful, restrained emitters: clinical neutral in Rendered, crisp cyan in Diagnostic,
+    // soft medical emerald-white while channeling Vitality Recovery.
+    if (isHealing) {
+      const healGlow = 0.55 + healProgress * 0.45;
+      this.indicatorMat.color.setHex(0x88f0cc);
+      this.indicatorMat.emissive.setHex(0x46c99b);
+      this.indicatorMat.emissiveIntensity = healGlow;
+      this.channelMat.color.setHex(0x9ff0d6);
+      this.channelMat.emissive.setHex(0x3ec496);
+      this.channelMat.emissiveIntensity = 0.65 + healProgress * 0.4;
+      this.chamberMat.emissive.setHex(0x2fa87d);
+      this.chamberMat.emissiveIntensity = 0.45 + healProgress * 0.3;
+    } else {
+      this.indicatorMat.color.setHex(0xf2c672);
+      this.indicatorMat.emissive.setHex(0xd69630);
+      this.indicatorMat.emissiveIntensity = (isDiagnostic ? 1.15 : 0.48) * charge;
+      this.channelMat.color.setHex(isDiagnostic ? 0x8ef4ff : 0xa5d8eb);
+      this.channelMat.emissive.setHex(isDiagnostic ? 0x3ec8ea : 0x368eb0);
+      this.channelMat.emissiveIntensity = (isDiagnostic ? 1.25 : 0.52) * charge;
+      this.chamberMat.emissive.setHex(isDiagnostic ? 0x26b6e0 : 0x2a7696);
+      this.chamberMat.emissiveIntensity = (isDiagnostic ? 0.65 : 0.24) * charge;
+    }
 
-    // Animated core spin (speeds up subtly on dash or diagnostic mode)
-    const coreSpeed = (state.isDashing ? 9.5 : isDiagnostic ? 3.2 : 1.8) * (state.reducedMotion ? 0.3 : 1);
-    this.coreSpin += coreSpeed * dt;
-    this.energyCore.rotation.y = this.coreSpin;
-    this.energyCore.rotation.z = Math.sin(this.coreSpin * 0.7) * 0.35 * motionScale;
-    this.emitterRing.rotation.z -= coreSpeed * 0.5 * dt;
+    // Measured mechanical capacitor stabilization (no frenetic constant spinning in Rendered idle)
+    const coreRate =
+      (state.isDashing
+        ? 4.2
+        : isHealing
+          ? 2.2
+          : isDiagnostic
+            ? 1.5
+            : 0.45) * (state.reducedMotion ? 0.25 : 1);
+    this.coreAngle += coreRate * dt;
+    this.energyCore.rotation.y = this.coreAngle;
+    this.energyCore.rotation.x = Math.sin(this.coreAngle * 0.6) * 0.14 * motionScale;
 
-    // Movement & sprint sway
-    const bobRate = state.isSprinting ? 11.5 : state.isMoving ? 7.8 : 1.8;
-    const bobAmpX = (state.isSprinting ? 0.015 : state.isMoving ? 0.0085 : 0.0018) * motionScale;
-    const bobAmpY = (state.isSprinting ? 0.012 : state.isMoving ? 0.0065 : 0.0022) * motionScale;
+    // Grounded walk/sprint gait (halted smoothly while airborne)
+    const jumpState = state.jumpState ?? 'GROUNDED';
+    const groundedGait = jumpState === 'GROUNDED' || jumpState === 'LANDING';
+    const bobRate = state.isSprinting ? 10.2 : state.isMoving ? 7.2 : 1.4;
+    const bobAmpX =
+      (groundedGait ? (state.isSprinting ? 0.009 : state.isMoving ? 0.0052 : 0.001) : 0.0012) *
+      motionScale;
+    const bobAmpY =
+      (groundedGait ? (state.isSprinting ? 0.0075 : state.isMoving ? 0.0042 : 0.0012) : 0.0012) *
+      motionScale;
     this.bobPhase += bobRate * dt;
 
     const swayX = Math.cos(this.bobPhase * 0.5) * bobAmpX;
     const swayY = Math.abs(Math.sin(this.bobPhase * 0.5)) * bobAmpY;
 
-    // Dash tilt & pull-back
-    const dashPullZ = (state.isDashing ? 0.045 : 0) * motionScale;
-    const dashRoll = (state.isDashing ? -0.14 : 0) * motionScale;
+    // Jump takeoff inertia, airborne poise, and weighted landing compression
+    this.jumpImpulse *= Math.exp(-9.5 * dt);
+    const landingComp = Math.max(0, Math.min(1, state.landingCompression ?? 0));
 
-    // Reality switch micro-calibration tilt
+    let airOffsetY = 0;
+    let airPitch = 0;
+    if (jumpState === 'ASCENDING') {
+      airOffsetY = -0.022 * motionScale;
+      airPitch = -0.045 * motionScale;
+    } else if (jumpState === 'AIRBORNE') {
+      airOffsetY = 0.012 * motionScale;
+      airPitch = 0.025 * motionScale;
+    }
+    airOffsetY -= this.jumpImpulse * 0.018 * motionScale;
+    airOffsetY -= landingComp * 0.032 * motionScale;
+    airPitch -= landingComp * 0.055 * motionScale;
+
+    // Vitality Recovery slight inward stabilization tuck
+    const healOffsetX = (isHealing ? -0.042 : 0) * motionScale;
+    const healOffsetY = (isHealing ? -0.024 : 0) * motionScale;
+    const healYaw = (isHealing ? 0.16 : 0) * motionScale;
+    const healRoll = (isHealing ? 0.11 : 0) * motionScale;
+
+    // Phase Dash tuck
+    const dashPullZ = (state.isDashing ? 0.038 : 0) * motionScale;
+    const dashRoll = (state.isDashing ? -0.095 : 0) * motionScale;
+
+    // Reality Shift mechanical micro-calibration tilt
     let twitchRoll = 0;
     if (this.realityTwitchRemaining > 0) {
       this.realityTwitchRemaining = Math.max(0, this.realityTwitchRemaining - dt);
-      twitchRoll = Math.sin((this.realityTwitchRemaining / 0.16) * Math.PI) * 0.12 * motionScale;
+      twitchRoll = Math.sin((this.realityTwitchRemaining / 0.16) * Math.PI) * 0.08 * motionScale;
     }
 
-    // Recoil spring decay
-    const decay = Math.exp(-16 * dt);
-    this.recoilOffset *= decay;
-    this.recoilPitch *= decay;
+    // Energy Pulse recoil decay
+    const recoilDecay = Math.exp(-18 * dt);
+    this.recoilOffset *= recoilDecay;
+    this.recoilPitch *= recoilDecay;
 
     if (this.muzzleFlashRemaining > 0) {
       this.muzzleFlashRemaining = Math.max(0, this.muzzleFlashRemaining - dt);
-      const t = this.muzzleFlashRemaining / 0.075;
-      this.muzzleFlashMat.opacity = t * 0.9;
-      this.muzzleFlash.scale.setScalar(0.75 + (1 - t) * 0.65);
+      const t = this.muzzleFlashRemaining / 0.065;
+      this.muzzleFlashMat.opacity = t * 0.78;
+      this.muzzleFlash.scale.setScalar(0.75 + (1 - t) * 0.45);
       if (this.muzzleFlashRemaining <= 0) {
         this.muzzleFlash.visible = false;
       }
     }
 
-    this.devicePivot.position.set(swayX, -swayY, this.recoilOffset + dashPullZ);
-    this.devicePivot.rotation.set(this.recoilPitch, 0, dashRoll + twitchRoll);
+    // Damped spring smoothing toward target pose
+    const alpha = 1 - Math.exp(-14 * dt);
+    const targetX = swayX + healOffsetX;
+    const targetY = -swayY + airOffsetY + healOffsetY;
+    const targetZ = this.recoilOffset + dashPullZ;
+    const targetPitch = this.recoilPitch + airPitch;
+    const targetYaw = healYaw;
+    const targetRoll = dashRoll + twitchRoll + healRoll;
+
+    this.smoothedPosX += (targetX - this.smoothedPosX) * alpha;
+    this.smoothedPosY += (targetY - this.smoothedPosY) * alpha;
+    this.smoothedPosZ += (targetZ - this.smoothedPosZ) * alpha;
+    this.smoothedPitch += (targetPitch - this.smoothedPitch) * alpha;
+    this.smoothedYaw += (targetYaw - this.smoothedYaw) * alpha;
+    this.smoothedRoll += (targetRoll - this.smoothedRoll) * alpha;
+
+    this.devicePivot.position.set(this.smoothedPosX, this.smoothedPosY, this.smoothedPosZ);
+    this.devicePivot.rotation.set(this.smoothedPitch, this.smoothedYaw, this.smoothedRoll);
   }
 
   dispose(): void {

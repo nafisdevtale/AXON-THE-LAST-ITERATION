@@ -51,7 +51,7 @@ export class SceneManager {
 
   private activeRegionId: WorldRegionId = 'research-sector';
   private activeRealityMode: RealityMode = 'RENDERED';
-  private readonly renderedBg = new THREE.Color(0x080f18);
+  private readonly renderedBg = new THREE.Color(0x222e3a);
   private baseFov = BASE_FOV;
   private fogDensityScale = 1.0;
   private reducedMotion = false;
@@ -63,7 +63,7 @@ export class SceneManager {
   constructor(aspect = 16 / 9) {
     this.scene = new THREE.Scene();
     this.scene.background = this.renderedBg.clone();
-    this.scene.fog = new THREE.FogExp2(0x080f18, 0.024);
+    this.scene.fog = new THREE.FogExp2(0x222e3a, 0.008);
 
     this.camera = new THREE.PerspectiveCamera(BASE_FOV, aspect, 0.1, 260);
     this.camera.rotation.order = 'YXZ';
@@ -181,6 +181,7 @@ export class SceneManager {
     if (!isDiagnostic) {
       this.hemiLight.color.setHex(profile.renderedHemiSkyHex);
       this.hemiLight.groundColor.setHex(profile.renderedHemiGroundHex);
+      this.dirLight.color.setHex(profile.renderedDirColorHex);
     }
   }
 
@@ -207,15 +208,24 @@ export class SceneManager {
       this.hemiLight.color.setHex(0x49c6ff);
       this.hemiLight.groundColor.setHex(0x06101c);
       this.hemiLight.intensity = 0.42;
+      this.dirLight.color.setHex(0x7ad8ff);
       this.dirLight.intensity = 0.48;
+      this.spotMain.color.setHex(0x49c6ff);
       this.spotMain.intensity = 10;
+      this.spotRamp.color.setHex(0x49c6ff);
       this.spotRamp.intensity = 10;
+      this.corridorLight.color.setHex(0x45c8ff);
       this.corridorLight.intensity = 5.0;
       this.doorwayAmber.intensity = 3.0;
+      this.combatSectorLight.color.setHex(0x45c8ff);
       this.combatSectorLight.intensity = 6.5;
+      this.guardianChamberLight.color.setHex(0x45c8ff);
       this.guardianChamberLight.intensity = 9.0;
+      this.masonChamberLight.color.setHex(0x45c8ff);
       this.masonChamberLight.intensity = 9.0;
+      this.paradoxChamberLight.color.setHex(0x62d4ff);
       this.paradoxChamberLight.intensity = 10.0;
+      this.axonChamberLight.color.setHex(0x72e2ff);
       this.axonChamberLight.intensity = 12.0;
       for (const accent of this.sectorAccentLights) {
         accent.light.color.setHex(accent.diagnosticColorHex);
@@ -224,17 +234,26 @@ export class SceneManager {
     } else {
       this.hemiLight.color.setHex(profile.renderedHemiSkyHex);
       this.hemiLight.groundColor.setHex(profile.renderedHemiGroundHex);
-      this.hemiLight.intensity = 0.58;
-      this.dirLight.intensity = 1.15;
-      this.spotMain.intensity = 28;
-      this.spotRamp.intensity = 24;
-      this.corridorLight.intensity = 8.5;
+      this.hemiLight.intensity = 1.25;
+      this.dirLight.color.setHex(profile.renderedDirColorHex);
+      this.dirLight.intensity = 1.95;
+      this.spotMain.color.setHex(0xf4f8fc);
+      this.spotMain.intensity = 32;
+      this.spotRamp.color.setHex(0xf0f5fb);
+      this.spotRamp.intensity = 28;
+      this.corridorLight.color.setHex(0xf2f6fa);
+      this.corridorLight.intensity = 14.0;
       this.doorwayAmber.intensity = 5.5;
-      this.combatSectorLight.intensity = 14.0;
-      this.guardianChamberLight.intensity = 18.0;
-      this.masonChamberLight.intensity = 18.0;
-      this.paradoxChamberLight.intensity = 18.0;
-      this.axonChamberLight.intensity = 22.0;
+      this.combatSectorLight.color.setHex(0xf2f7fc);
+      this.combatSectorLight.intensity = 20.0;
+      this.guardianChamberLight.color.setHex(0xedf4fc);
+      this.guardianChamberLight.intensity = 26.0;
+      this.masonChamberLight.color.setHex(0xffe0b5);
+      this.masonChamberLight.intensity = 26.0;
+      this.paradoxChamberLight.color.setHex(0xe0d8f8);
+      this.paradoxChamberLight.intensity = 24.0;
+      this.axonChamberLight.color.setHex(0xf0f6fc);
+      this.axonChamberLight.intensity = 30.0;
       for (const accent of this.sectorAccentLights) {
         accent.light.color.setHex(accent.renderedColorHex);
         accent.light.intensity = accent.renderedIntensity;
@@ -296,10 +315,10 @@ export class SceneManager {
   }
 
   private setupLighting(): void {
-    this.hemiLight = new THREE.HemisphereLight(0x88b5da, 0x101822, 0.58);
+    this.hemiLight = new THREE.HemisphereLight(0xf0f5fa, 0x627280, 1.25);
     this.scene.add(this.hemiLight);
 
-    this.dirLight = new THREE.DirectionalLight(0xe4f3ff, 1.15);
+    this.dirLight = new THREE.DirectionalLight(0xf7f9fc, 1.95);
     this.dirLight.position.set(12, 22, 14);
     this.dirLight.castShadow = true;
     this.dirLight.shadow.mapSize.set(2048, 2048);
@@ -314,52 +333,52 @@ export class SceneManager {
     this.scene.add(this.dirLight);
 
     this.spotMain = this.addSpotLight(
-      0x88e2ff,
-      28,
-      26,
-      Math.PI / 4,
-      0.65,
-      1.5,
+      0xf4f8fc,
+      32,
+      30,
+      Math.PI / 3.6,
+      0.7,
+      1.35,
       new THREE.Vector3(2.5, 5.7, 1.5),
       new THREE.Vector3(2.5, 0.8, -2.5),
     );
 
     this.spotRamp = this.addSpotLight(
-      0x6cd6ff,
-      24,
-      24,
-      Math.PI / 4,
-      0.6,
-      1.5,
+      0xf0f5fb,
+      28,
+      28,
+      Math.PI / 3.6,
+      0.65,
+      1.35,
       new THREE.Vector3(-8.0, 5.6, -7.0),
       new THREE.Vector3(-8.0, 1.2, -10.5),
     );
 
-    this.corridorLight = new THREE.PointLight(0x45c8ff, 8.5, 18, 1.5);
+    this.corridorLight = new THREE.PointLight(0xf2f6fa, 14.0, 22, 1.35);
     this.corridorLight.position.set(8.1, 4.1, -4.0);
     this.scene.add(this.corridorLight);
 
-    this.doorwayAmber = new THREE.PointLight(0xffa630, 5.5, 11, 1.7);
+    this.doorwayAmber = new THREE.PointLight(0xffd28a, 5.5, 11, 1.6);
     this.doorwayAmber.position.set(8.0, 2.8, 4.0);
     this.scene.add(this.doorwayAmber);
 
-    this.combatSectorLight = new THREE.PointLight(0x70dbff, 14.0, 24, 1.4);
+    this.combatSectorLight = new THREE.PointLight(0xf2f7fc, 20.0, 28, 1.25);
     this.combatSectorLight.position.set(13.2, 4.6, -15.6);
     this.scene.add(this.combatSectorLight);
 
-    this.guardianChamberLight = new THREE.PointLight(0x69e2ff, 18.0, 42, 1.25);
+    this.guardianChamberLight = new THREE.PointLight(0xedf4fc, 26.0, 48, 1.15);
     this.guardianChamberLight.position.set(0, 5.4, -40.0);
     this.scene.add(this.guardianChamberLight);
 
-    this.masonChamberLight = new THREE.PointLight(0xffb85c, 18.0, 44, 1.25);
+    this.masonChamberLight = new THREE.PointLight(0xffe0b5, 26.0, 48, 1.15);
     this.masonChamberLight.position.set(0, 5.4, -78.0);
     this.scene.add(this.masonChamberLight);
 
-    this.paradoxChamberLight = new THREE.PointLight(0xb266ff, 18.0, 48, 1.2);
+    this.paradoxChamberLight = new THREE.PointLight(0xe0d8f8, 24.0, 50, 1.15);
     this.paradoxChamberLight.position.set(0, 5.6, -117.0);
     this.scene.add(this.paradoxChamberLight);
 
-    this.axonChamberLight = new THREE.PointLight(0x8ae8ff, 22.0, 56, 1.1);
+    this.axonChamberLight = new THREE.PointLight(0xf0f6fc, 30.0, 60, 1.05);
     this.axonChamberLight.position.set(0, 6.2, -161.0);
     this.scene.add(this.axonChamberLight);
 

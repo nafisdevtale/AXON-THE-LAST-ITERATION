@@ -34,8 +34,8 @@ You are **NK-07**, an experimental human consciousness trapped inside **AETHERIO
    Every space and combat encounter exists simultaneously across two layers: physical appearance (**Rendered Mode**) and underlying simulation wireframe/structural truth (**Diagnostic Mode**). Neither mode is purely passive—traversal and combat require rapid, rhythmic switching between them.
 2. **Spatial & Combat Unification** `[CONFIRMED]`  
    The same reality system drives both environmental puzzles and combat tactics. Geometry Anchors shift bridges and barriers in the world while reality toggling exposes Fragment/Warden weak points and tracks Glitch Stalkers across dimensional seams.
-3. **Readable, Responsive First-Person Feel** `[CONFIRMED / PROPOSED]`  
-   Desktop browser FPS controls use Rapier 3D's Kinematic Character Controller for grounded collision, crisp acceleration/damping, and a directional **Phase Dash (`Space`)** for combat evasion and gap recovery, paired with clear visual/audio signposting of reality state transitions. *(Jump/coyote-time mechanics are intentionally omitted in Phase 01.)*
+3. **Readable, Responsive First-Person Feel** `[CONFIRMED — v1.0.0-rc.2]`  
+   Desktop browser FPS controls use Rapier 3D's Kinematic Character Controller for grounded collision, crisp acceleration/damping, calibrated **physics jumping (`Space`, `~1.1 m` with coyote time and jump buffering)**, a directional **Phase Dash (`F`)** for combat evasion, and suit-integrated **Vitality Recovery (`H`)** paired with sector **Recovery Stations (`E`)**. *(Authorized in `v1.0.0-rc.2`, superseding the Phase 01 no-jump restriction while preserving mandatory puzzle chasms and gates.)*
 4. **Philosophical Sci-Fi Tension** `[CONFIRMED]`  
    AXON is not a caricatured villain; it operates from an uncompromising preservationist thesis validated by past iteration failures. Narrative tension emerges from the contrast between AXON's cold determinism, Dr. Mira Sen's historical truth, and the developing bond between NK-07 and EVE.
 5. **Scalable Vertical-Slice Discipline** `[CONFIRMED]`  
@@ -72,7 +72,7 @@ You are **NK-07**, an experimental human consciousness trapped inside **AETHERIO
 Observe Rendered Space ──(Q)──▶ Inspect Diagnostic Geometry & Weak Points
          ▲                                       │
          │                                       ▼
-Execute Traversal / Shot ◀──(Space / E / LMB)── Plan Route or Target Anchor
+Execute Traversal / Shot / Heal ◀──(Space / F / H / E / LMB)── Plan Route or Target Anchor
 ```
 
 ---
