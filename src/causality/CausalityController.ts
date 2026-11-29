@@ -162,6 +162,10 @@ export class CausalityController {
     return this.emergencyRechargeAvailable;
   }
 
+  get hasActiveMachineryMotion(): boolean {
+    return this.activeTranslations.length > 0;
+  }
+
   /**
    * Update camera targeting for `causality-structural-power-terminal`.
    */
