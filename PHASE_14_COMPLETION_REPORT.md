@@ -16,7 +16,7 @@ Phase 14 upgrades AETHERION's procedural PBR material pipeline, animated kinetic
 - **Guardian & AXON 4-Phase Visual Evolution (`src/bosses/axon/AxonVisualFactory.ts`):**
   - Added Phase 4 Tri-Core Convergence Halo (`axon-convergence-halo`), windup/execution core surge scaling, and `visualPhase` state progression across `THE CREATOR` → `THE ARCHITECT` → `THE UNRENDERED` → `THE LAST ITERATION`.
 - **Bounded Pooled Effects (`src/render/CombatEffectsManager.ts` & `src/core/GameEngine.ts`):**
-  - Added bounded shockwave/anchor rings (`RING_POOL_SIZE = 8`), quality scaling (`particleDensity`, `effectsQuality`), `reducedScreenFlash` attenuation, anchor activation materialization rings, and `getPoolStats()`.
+  - Added bounded shockwave/anchor rings (`RING_POOL_SIZE = 6` within a strict 32-mesh total VFX pool), quality scaling (`particleDensity`, `effectsQuality`), `reducedScreenFlash` attenuation, anchor activation materialization rings, and `getPoolStats()`.
 
 ## 3. Automated Verification
 - `npm run typecheck`: **PASS** (`0` TypeScript errors).
