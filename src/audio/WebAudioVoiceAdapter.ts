@@ -1,9 +1,13 @@
-import type { DialogueLineDefinition } from '../narrative/NarrativeTypes';
+import type {
+  DialogueLineDefinition,
+  VoiceAssetMetadataRecord,
+} from '../narrative/NarrativeTypes';
 import type { VoicePlaybackAdapter } from '../narrative/dialogue/DialogueTypes';
 import { buildVoiceAssetManifest } from '../narrative/dialogue/VoiceManifest';
 import { ALL_DIALOGUE_LINES } from '../narrative/scripts/NarrativeConfig';
 import type { AudioManager } from './AudioManager';
 import { DialogueDuckingController } from './voice/DialogueDuckingController';
+import { GENERATED_VOICE_ASSET_METADATA } from './voice/GeneratedVoiceAssetMetadata';
 import {
   VoiceAssetLoader,
   type VoiceDecodeFn,
@@ -18,6 +22,7 @@ export type VoiceAssetClipResolver = (voiceAssetId: string) => AudioBuffer | nul
 export interface WebAudioVoiceAdapterOptions {
   readonly baseUrl?: string;
   readonly lines?: readonly DialogueLineDefinition[];
+  readonly assetMetadata?: ReadonlyMap<string, VoiceAssetMetadataRecord>;
   readonly maxDecodedBytes?: number;
   readonly fetchFn?: VoiceFetchFn;
   readonly decodeFn?: VoiceDecodeFn;
@@ -55,7 +60,10 @@ export class WebAudioVoiceAdapter implements VoicePlaybackAdapter {
     }
 
     const lines = opts.lines ?? ALL_DIALOGUE_LINES;
-    const entries = buildVoiceAssetManifest(lines);
+    const entries = buildVoiceAssetManifest(
+      lines,
+      opts.assetMetadata ?? GENERATED_VOICE_ASSET_METADATA,
+    );
     this.registry = new VoiceAssetRegistry(entries, opts.baseUrl ?? '/');
     this.loader = new VoiceAssetLoader({
       maxDecodedBytes: opts.maxDecodedBytes,
