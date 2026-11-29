@@ -193,6 +193,11 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
         realityBox.activated ?? false,
       );
     }
+    if (layout.kinematicBoxes) {
+      for (const kbox of layout.kinematicBoxes) {
+        this.addKinematicBox(kbox, 'ALWAYS', true);
+      }
+    }
     // Commit new static colliders into Rapier's BVH immediately for intersection/ray queries.
     this.requireWorld().step();
   }
@@ -368,6 +373,50 @@ export class PhysicsWorld implements CharacterPhysicsDriver {
     tracked.body.setTranslation(position, true);
     tracked.body.setNextKinematicTranslation(position);
     world.step();
+  }
+
+  /** Return current world translation of a registered kinematic box, or null if absent. */
+  getKinematicBoxPosition(boxId: string): Vec3Tuple | null {
+    const tracked = this.kinematicBoxes.get(boxId);
+    if (!tracked) return null;
+    const t = tracked.body.translation();
+    return { x: t.x, y: t.y, z: t.z };
+  }
+
+  /**
+   * Sweep-sample along [startPos -> endPos] to check if translating a cuboid structure
+   * of `size` would overlap NK-07's capsule anywhere along the trajectory.
+   */
+  wouldBoxPathOverlapPlayer(
+    startPos: Vec3Tuple,
+    endPos: Vec3Tuple,
+    size: Vec3Tuple,
+    samples = 6,
+  ): boolean {
+    if (!this.world || !this.playerBody || !this.initialized || this.disposed) return false;
+    const pPos = this.playerBody.translation();
+    const pRad = this.config.capsuleRadius + 0.05;
+    const pHalfY = this.config.capsuleHalfHeight + pRad;
+    const hx = size.x * 0.5 + pRad;
+    const hy = size.y * 0.5 + pHalfY;
+    const hz = size.z * 0.5 + pRad;
+
+    const steps = Math.max(2, samples);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = startPos.x + (endPos.x - startPos.x) * t;
+      const cy = startPos.y + (endPos.y - startPos.y) * t;
+      const cz = startPos.z + (endPos.z - startPos.z) * t;
+
+      if (
+        Math.abs(pPos.x - cx) <= hx &&
+        Math.abs(pPos.y - cy) <= hy &&
+        Math.abs(pPos.z - cz) <= hz
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
