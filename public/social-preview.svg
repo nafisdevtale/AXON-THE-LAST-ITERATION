@@ -13,5 +13,5 @@
   <circle cx="600" cy="285" r="36" fill="#48D7F2" fill-opacity="0.22" stroke="#48D7F2" stroke-width="2.5"/>
   <text x="600" y="295" text-anchor="middle" fill="#EDF6FF" font-family="Inter, system-ui, sans-serif" font-size="54" font-weight="700" letter-spacing="10">AXON: THE LAST ITERATION</text>
   <text x="600" y="348" text-anchor="middle" fill="#A3B5C7" font-family="Inter, system-ui, sans-serif" font-size="24" letter-spacing="4">Every escape has happened before.</text>
-  <text x="600" y="555" text-anchor="middle" fill="#48D7F2" font-family="Inter, system-ui, sans-serif" font-size="16" letter-spacing="5">FIRST-PERSON 3D SCI-FI ACTION-PUZZLE • WEBGL • v1.0.0-rc.2</text>
+  <text x="600" y="555" text-anchor="middle" fill="#48D7F2" font-family="Inter, system-ui, sans-serif" font-size="16" letter-spacing="5">FIRST-PERSON 3D SCI-FI ACTION-PUZZLE • WEBGL • v1.0.0-rc.4</text>
 </svg>
