@@ -1,4 +1,8 @@
-import { computeViewForward, type CameraRayInput } from '../anchors/AnchorInteractionSystem';
+import {
+  computeViewForward,
+  type AnchorRaycastDriver,
+  type CameraRayInput,
+} from '../anchors/AnchorInteractionSystem';
 import type { EngineEventMap, TypedEventBus } from '../core/TypedEventBus';
 import type { RealityMode } from '../reality/RealityTypes';
 import type { Vec3Tuple } from '../world/GreyboxLabLayout';
@@ -39,6 +43,7 @@ interface KinematicTranslation {
 
 export interface CausalityControllerOptions {
   readonly physics: CausalityPhysicsDriver;
+  readonly raycaster?: AnchorRaycastDriver;
   readonly eventBus?: TypedEventBus<EngineEventMap>;
   readonly visualDriver?: CausalityVisualDriver;
   readonly objectDriver?: {
@@ -78,6 +83,7 @@ function lerpVec3(a: Vec3Tuple, b: Vec3Tuple, t: number): Vec3Tuple {
  */
 export class CausalityController {
   private readonly physics: CausalityPhysicsDriver;
+  private readonly raycaster: AnchorRaycastDriver | undefined;
   private readonly eventBus: TypedEventBus<EngineEventMap> | undefined;
   private readonly visualDriver: CausalityVisualDriver | undefined;
   private readonly objectDriver:
@@ -109,6 +115,7 @@ export class CausalityController {
 
   constructor(options: CausalityControllerOptions) {
     this.physics = options.physics;
+    this.raycaster = options.raycaster;
     this.eventBus = options.eventBus;
     this.visualDriver = options.visualDriver;
     this.objectDriver = options.objectDriver;
@@ -177,10 +184,20 @@ export class CausalityController {
     }
 
     const inv = dist > 1e-5 ? 1 / dist : 1;
-    const dot = (dx * forward.x + dy * forward.y + dz * forward.z) * inv;
+    const toTarget: Vec3Tuple = { x: dx * inv, y: dy * inv, z: dz * inv };
+    const dot = toTarget.x * forward.x + toTarget.y * forward.y + toTarget.z * forward.z;
     if (dot < 0.42 && dist > 1.75) {
       this.setTarget(null);
       return null;
+    }
+
+    if (this.raycaster) {
+      const checkDist = Math.max(0.05, dist - 0.45);
+      const wallHit = this.raycaster.castRay(camera.position, toTarget, checkDist, currentReality);
+      if (wallHit !== null) {
+        this.setTarget(null);
+        return null;
+      }
     }
 
     let canInteract = true;
@@ -278,6 +295,7 @@ export class CausalityController {
     if (fixedDt <= 0 || this.activeTranslations.length === 0) return;
 
     const remaining: KinematicTranslation[] = [];
+    let shuttleCompleted = false;
     for (const job of this.activeTranslations) {
       job.elapsed += fixedDt;
       const progress = Math.min(1, job.elapsed / Math.max(1e-4, job.duration));
@@ -295,10 +313,14 @@ export class CausalityController {
 
       if (progress < 1) {
         remaining.push(job);
+      } else if (job.boxId === CAUSALITY_MAIN_SHUTTLE_ID) {
+        shuttleCompleted = true;
       }
     }
     this.activeTranslations = remaining;
-    if (remaining.length === 0) {
+    if (shuttleCompleted) {
+      this.finalizeMainRouteAuthorization();
+    } else if (remaining.length === 0) {
       this.syncVisuals();
     }
   }
@@ -346,7 +368,11 @@ export class CausalityController {
         : { ...CAUSALITY_PISTON_POSITIONS.stowed };
     this.setTarget(null);
     this.syncPhysicalBarriersAndPositions();
-    this.emitStateChanged();
+    if (this.mainMachineryState === 'OPERATIONAL' && !this.mainRouteAccessible) {
+      this.finalizeMainRouteAuthorization();
+    } else {
+      this.emitStateChanged();
+    }
   }
 
   getSnapshot(): CausalitySnapshot {
@@ -402,7 +428,8 @@ export class CausalityController {
       gridCondition: this.gridCondition,
     });
 
-    // Consequence 2: Operational power enables Foundry transfer machinery & steps down backup demand
+    // Consequence 2: Operational power enables Foundry transfer machinery & steps down backup demand.
+    // Main Route gate unlocking & objective resolution wait until the shuttle physically docks.
     if (this.gridCondition !== 'MAIN_RESTORED') {
       return { triggered: false, outcome: 'NONE', reason: 'Power transfer incomplete' };
     }
@@ -416,38 +443,47 @@ export class CausalityController {
       CAUSALITY_SHUTTLE_POSITIONS.operational,
       CAUSALITY_SHUTTLE_POSITIONS.durationSeconds,
     );
-    this.pushConsequence('MAIN_MACHINERY_OPERATIONAL', 'MAIN SYSTEM OPERATIONAL');
+    this.pushConsequence('MAIN_MACHINERY_OPERATIONAL', 'TRANSFER SHUTTLE ENGAGING');
     this.eventBus?.emit('causality:machineryChanged', {
       mainMachineryState: this.mainMachineryState,
       shuttleOperational: true,
       backupPistonActive: false,
     });
 
-    // Consequence 3: Operational machinery disengages physical Main Route barrier
-    if (this.mainMachineryState !== 'OPERATIONAL') {
-      return { triggered: false, outcome: 'NONE', reason: 'Main machinery offline' };
+    this.emitStateChanged();
+    return {
+      triggered: true,
+      outcome: 'STABLE_RESTORATION',
+      reason: 'MAIN TRANSFER SHUTTLE ENGAGED — AUTHORIZING ROUTE',
+    };
+  }
+
+  /**
+   * Consequences 3–5: Executed once the physical Foundry shuttle finishes docking.
+   */
+  private finalizeMainRouteAuthorization(): void {
+    if (this.gridCondition !== 'MAIN_RESTORED' || this.mainMachineryState !== 'OPERATIONAL') {
+      return;
     }
-    this.physics.setColliderUnlocked(CAUSALITY_MAIN_ROUTE_GATE_ID, true);
-    this.objectDriver?.setObjectUnlocked(CAUSALITY_MAIN_ROUTE_GATE_ID, true);
-    this.visualDriver?.setObjectUnlocked?.(CAUSALITY_MAIN_ROUTE_GATE_ID, true);
-    this.eventBus?.emit('causality:circuitResolved', {
-      circuitCondition: 'REPAIRED',
-      source: 'SYSTEM_VALIDATION',
-    });
 
-    // Consequence 4: Main Foundry route opens cleanly
-    this.mainRouteAccessible = true;
-    this.pushConsequence('MAIN_ROUTE_OPENED', 'MAIN FOUNDRY ROUTE AUTHORIZED');
-    this.eventBus?.emit('causality:routeChanged', {
-      route: 'MAIN',
-      accessible: true,
-    });
-
-    // Consequence 5: Resolve causal restoration objective once
     if (!this.mainRouteAccessible) {
-      return { triggered: false, outcome: 'NONE', reason: 'Route prerequisite missing' };
+      this.physics.setColliderUnlocked(CAUSALITY_MAIN_ROUTE_GATE_ID, true);
+      this.objectDriver?.setObjectUnlocked(CAUSALITY_MAIN_ROUTE_GATE_ID, true);
+      this.visualDriver?.setObjectUnlocked?.(CAUSALITY_MAIN_ROUTE_GATE_ID, true);
+      this.eventBus?.emit('causality:circuitResolved', {
+        circuitCondition: 'REPAIRED',
+        source: 'SYSTEM_VALIDATION',
+      });
+
+      this.mainRouteAccessible = true;
+      this.pushConsequence('MAIN_ROUTE_OPENED', 'MAIN FOUNDRY ROUTE AUTHORIZED');
+      this.eventBus?.emit('causality:routeChanged', {
+        route: 'MAIN',
+        accessible: true,
+      });
     }
-    if (!this.completedObjectives.has(CAUSALITY_OBJECTIVE_RESTORED)) {
+
+    if (this.mainRouteAccessible && !this.completedObjectives.has(CAUSALITY_OBJECTIVE_RESTORED)) {
       this.completedObjectives.add(CAUSALITY_OBJECTIVE_RESTORED);
       this.pushConsequence('CAUSAL_OBJECTIVE_RESOLVED', 'CAUSALITY PROTOCOL STABILIZED');
       this.eventBus?.emit('causality:objectiveResolved', {
@@ -457,11 +493,6 @@ export class CausalityController {
     }
 
     this.emitStateChanged();
-    return {
-      triggered: true,
-      outcome: 'STABLE_RESTORATION',
-      reason: 'MAIN SYSTEM OPERATIONAL',
-    };
   }
 
   /**
