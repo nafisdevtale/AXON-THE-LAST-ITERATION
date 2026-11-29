@@ -11,6 +11,9 @@ audio-production/models/
 audio-production/processing/
 audio-production/masters/**/*.wav
 audio-production/previews/*.wav
+audio-production/music/processing/
+audio-production/music/masters/**/*.wav
+audio-production/music/previews/*.wav
 .hf-cache/
 __pycache__/
 *.pyc
