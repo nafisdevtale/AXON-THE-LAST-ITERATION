@@ -5,18 +5,48 @@ import type {
   AnchorLifecycleState,
   AnchorTargetInfo,
 } from '../anchors/AnchorTypes';
+import type { StructureTransformActionType } from '../bosses/arena/ArenaStructureTypes';
+import type {
+  BossAudioCue,
+  BossId,
+  BossLifecycleState,
+  DimensionalAlignmentState,
+  GuardianCoreId,
+} from '../bosses/BossTypes';
 import type {
   CombatAudioCue,
   DamageResult,
   EntityCategory,
+  RealityVulnerabilityPolicy,
 } from '../combat/CombatTypes';
 import type { HealthChangedPayload } from '../combat/HealthComponent';
 import type { EnemyAudioCue, EnemyClassId, EnemyStateId } from '../enemies/EnemyTypes';
 import type { PuzzleAudioCue, PuzzleProgress, PuzzleState } from '../puzzles/PuzzleTypes';
 import type { RealityAudioCue, RealityMode } from '../reality/RealityTypes';
+import type {
+  CampaignAudioCue,
+  CampaignStoryTriggerId,
+  ChapterId,
+} from '../campaign/CampaignTypes';
 import type { Vec3Tuple } from '../world/GreyboxLabLayout';
+import type { CampaignChapterId, WorldAmbienceCue, WorldRegionId } from '../world/WorldTypes';
 
-export type GameState = 'BOOT' | 'READY' | 'PLAYING' | 'PAUSED' | 'DEFEATED' | 'ERROR';
+export type GameState = 'BOOT' | 'READY' | 'PLAYING' | 'PAUSED' | 'DEFEATED' | 'COMPLETED' | 'ERROR';
+
+export type StoryTriggerId =
+  | 'axon:chamber_entered'
+  | 'axon:introduction'
+  | 'axon:phase_creator'
+  | 'axon:phase_architect'
+  | 'axon:phase_unrendered'
+  | 'axon:phase_last_iteration'
+  | 'axon:core_sync_access'
+  | 'axon:core_sync_form'
+  | 'axon:core_sync_continuity'
+  | 'axon:core_overload_ready'
+  | 'axon:core_overload_activated'
+  | 'axon:defeated'
+  | 'axon:finale_conclusion';
 
 export interface EngineEventMap {
   'state:changed': { from: GameState; to: GameState };
@@ -136,6 +166,287 @@ export interface EngineEventMap {
   };
   'encounter:completed': { encounterId: string; name: string };
   'encounter:reset': { encounterId: string };
+  'boss:started': { bossId: BossId; displayName: string; title: string };
+  'boss:introductionStarted': { bossId: BossId; displayName: string; title: string };
+  'boss:introductionCompleted': { bossId: BossId };
+  'boss:stateChanged': {
+    bossId: BossId;
+    from: BossLifecycleState;
+    to: BossLifecycleState;
+  };
+  'boss:phaseChanged': {
+    bossId: BossId;
+    fromPhase: number;
+    toPhase: number;
+    phaseName: string;
+  };
+  'boss:healthChanged': {
+    bossId: BossId;
+    currentHealth: number;
+    maxHealth: number;
+    phaseIndex: number;
+  };
+  'boss:abilityStarted': { bossId: BossId; abilityId: string; phaseIndex: number };
+  'boss:abilityCompleted': { bossId: BossId; abilityId: string; phaseIndex: number };
+  'boss:shieldChanged': {
+    bossId: BossId;
+    active: boolean;
+    anchorId: string | null;
+  };
+  'boss:staggered': { bossId: BossId; duration: number };
+  'boss:defeated': {
+    bossId: BossId;
+    displayName: string;
+    coreId: GuardianCoreId | null;
+    coreDropPosition: Vec3Tuple;
+  };
+  'boss:completed': { bossId: BossId };
+  'boss:reset': { bossId: BossId };
+  'boss:checkpointCreated': { bossId: BossId; arenaId: string };
+  'boss:checkpointRestored': { bossId: BossId; arenaId: string };
+  'guardianCore:available': {
+    coreId: GuardianCoreId;
+    bossId: BossId;
+    displayName: string;
+    position: Vec3Tuple;
+  };
+  'guardianCore:collected': {
+    coreId: GuardianCoreId;
+    bossId: BossId;
+    displayName: string;
+  };
+  'arena:reconstructionStarted': {
+    arenaId: string;
+    bossId: string;
+    configurationId: string;
+  };
+  'arena:structureTransformStarted': {
+    arenaId: string;
+    structureId: string;
+    actionType: StructureTransformActionType;
+  };
+  'arena:structureTransformCompleted': {
+    arenaId: string;
+    structureId: string;
+  };
+  'arena:structureTransformBlocked': {
+    arenaId: string;
+    structureId: string;
+    reason: string;
+  };
+  'arena:configurationChanged': {
+    arenaId: string;
+    configurationId: string;
+    displayName: string;
+  };
+  'boss:structuralObjectiveChanged': {
+    bossId: BossId;
+    objectiveId: string;
+    displayName: string;
+    completedSteps: number;
+    totalSteps: number;
+    completed: boolean;
+  };
+  'boss:structuralObjectiveCompleted': {
+    bossId: BossId;
+    objectiveId: string;
+    phaseIndex: number;
+    displayName: string;
+  };
+  'boss:dimensionalStateChanged': {
+    bossId: BossId;
+    from: DimensionalAlignmentState;
+    to: DimensionalAlignmentState;
+    vulnerableReality: RealityMode | 'BOTH' | 'NONE';
+  };
+  'boss:vulnerabilityChanged': {
+    bossId: BossId;
+    policy: RealityVulnerabilityPolicy;
+    shieldActive: boolean;
+  };
+  'boss:echoCreated': {
+    echoId: string;
+    parentBossId: BossId;
+    reality: RealityMode;
+    position: Vec3Tuple;
+  };
+  'boss:echoRemoved': {
+    echoId: string;
+    parentBossId: BossId;
+    reason: 'EXPIRED' | 'PHASE_ENDED' | 'DEFEATED' | 'RESET';
+  };
+  'boss:continuityObjectiveChanged': {
+    bossId: BossId;
+    objectiveId: string;
+    displayName: string;
+    completedSteps: number;
+    totalSteps: number;
+    completed: boolean;
+  };
+  'boss:continuityObjectiveCompleted': {
+    bossId: BossId;
+    objectiveId: string;
+    phaseIndex: number;
+    displayName: string;
+  };
+  'boss:convergenceStarted': { bossId: BossId };
+  'boss:convergenceCompleted': { bossId: BossId };
+  'guardianCore:allCollected': {
+    coreIds: readonly GuardianCoreId[];
+  };
+  'progression:centralCoreAuthorized': {
+    coreIds: readonly GuardianCoreId[];
+    gatewayId: string;
+  };
+  'boss:finalPhaseStarted': {
+    bossId: BossId;
+    phaseIndex: number;
+    phaseName: string;
+  };
+  'guardianCore:synchronizationStarted': {
+    stationId: string;
+    coreId: GuardianCoreId;
+    bossId: BossId;
+  };
+  'guardianCore:synchronized': {
+    stationId: string;
+    coreId: GuardianCoreId;
+    synchronizedCount: number;
+    totalCount: number;
+  };
+  'guardianCore:synchronizationCompleted': {
+    bossId: BossId;
+    synchronizedCount: number;
+  };
+  'coreOverload:ready': {
+    bossId: BossId;
+    terminalId: string;
+  };
+  'coreOverload:activated': {
+    bossId: BossId;
+    terminalId: string;
+  };
+  'coreOverload:completed': {
+    bossId: BossId;
+  };
+  'game:completed': {
+    bossId: BossId;
+    collectedCores: readonly GuardianCoreId[];
+    iterationComplete: true;
+  };
+  'story:finaleRequested': {
+    trigger: StoryTriggerId;
+    bossId: BossId;
+    phaseIndex?: number;
+    coreId?: GuardianCoreId;
+    stationId?: string;
+  };
+  'world:regionEntered': {
+    regionId: WorldRegionId;
+    previousRegionId: WorldRegionId | null;
+    chapter: CampaignChapterId;
+    displayName: string;
+  };
+  'world:regionExited': {
+    regionId: WorldRegionId;
+    nextRegionId: WorldRegionId | null;
+    chapter: CampaignChapterId;
+  };
+  'world:regionChanged': {
+    from: WorldRegionId | null;
+    to: WorldRegionId;
+    chapter: CampaignChapterId;
+    displayName: string;
+    ambienceCue: WorldAmbienceCue;
+  };
+  'campaign:started': {
+    sessionId: string;
+    chapterId: ChapterId;
+  };
+  'campaign:reset': {
+    sessionId: string;
+  };
+  'campaign:completed': {
+    sessionId: string;
+    completedChapters: readonly ChapterId[];
+    collectedCores: readonly GuardianCoreId[];
+  };
+  'chapter:available': {
+    sessionId: string;
+    chapterId: ChapterId;
+    title: string;
+  };
+  'chapter:started': {
+    sessionId: string;
+    chapterId: ChapterId;
+    chapterIndex: number;
+    title: string;
+    subtitle: string;
+  };
+  'chapter:completed': {
+    sessionId: string;
+    chapterId: ChapterId;
+    nextChapterId: ChapterId | null;
+    title: string;
+  };
+  'objective:activated': {
+    sessionId: string;
+    chapterId: ChapterId;
+    objectiveId: string;
+    title: string;
+    required: boolean;
+  };
+  'objective:progressChanged': {
+    sessionId: string;
+    chapterId: ChapterId;
+    objectiveId: string;
+    progress: number;
+    total: number;
+    label?: string;
+  };
+  'objective:completed': {
+    sessionId: string;
+    chapterId: ChapterId;
+    objectiveId: string;
+    title: string;
+    required: boolean;
+  };
+  'tutorial:started': {
+    sessionId: string;
+    chapterId: ChapterId;
+    tutorialId: string;
+    title: string;
+    prompt: string;
+  };
+  'tutorial:completed': {
+    sessionId: string;
+    chapterId: ChapterId;
+    tutorialId: string;
+  };
+  'campaign:checkpointCreated': {
+    sessionId: string;
+    checkpointId: string;
+    chapterId: ChapterId;
+    label: string;
+  };
+  'campaign:checkpointRestored': {
+    sessionId: string;
+    checkpointId: string;
+    chapterId: ChapterId;
+  };
+  'campaign:gateAuthorized': {
+    sessionId: string;
+    gateId: string;
+    barrierId: string;
+    chapterId: ChapterId;
+    bossId: BossId;
+  };
+  'story:campaignTrigger': {
+    sessionId: string;
+    triggerId: CampaignStoryTriggerId;
+    chapterId: ChapterId;
+    locationId?: string;
+  };
   'audio:cue': {
     cue:
       | RealityAudioCue
@@ -143,7 +454,9 @@ export interface EngineEventMap {
       | PuzzleAudioCue
       | AbilityAudioCue
       | CombatAudioCue
-      | EnemyAudioCue;
+      | EnemyAudioCue
+      | BossAudioCue
+      | CampaignAudioCue;
   };
 }
 
