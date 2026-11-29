@@ -183,9 +183,11 @@ export class SubtitleController {
       'is-high-contrast',
       this.settings.highContrastBg,
     );
-    this.dom.container.style.setProperty(
-      '--subtitle-bg-opacity',
-      this.backgroundOpacity.toFixed(2),
-    );
+    if (this.dom.container.style && typeof this.dom.container.style.setProperty === 'function') {
+      this.dom.container.style.setProperty(
+        '--subtitle-bg-opacity',
+        this.backgroundOpacity.toFixed(2),
+      );
+    }
   }
 }
