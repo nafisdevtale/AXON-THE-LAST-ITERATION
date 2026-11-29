@@ -63,6 +63,16 @@ import {
 import { PuzzleManager } from '../puzzles/PuzzleManager';
 import { RealityManager } from '../reality/RealityManager';
 import type { RealityMode } from '../reality/RealityTypes';
+import { UNRENDER_POWER_STATION_DEFINITIONS } from '../reality/UnrenderConfig';
+import { UnrenderController } from '../reality/UnrenderController';
+import { UnrenderPowerStationManager } from '../reality/UnrenderPowerStationManager';
+import { UnrenderPowerStationVisuals } from '../render/environment/UnrenderPowerStationVisuals';
+import {
+  CAUSALITY_EMERGENCY_STATION_DEF,
+  CAUSALITY_EMERGENCY_STATION_ID,
+} from '../causality/CausalityConfig';
+import { CausalityController } from '../causality/CausalityController';
+import { CausalityVisualController } from '../causality/CausalityVisualController';
 import { CombatEffectsManager } from '../render/CombatEffectsManager';
 import { RendererDeviceViewmodel } from '../render/RendererDeviceViewmodel';
 import { RenderSystem } from '../render/RenderSystem';
@@ -77,9 +87,14 @@ import {
 import type { UserSettingsSnapshot } from '../ui/UITypes';
 import { UserSettingsManager } from '../ui/UserSettingsManager';
 import { type GreyboxLabLayout } from '../world/GreyboxLabLayout';
+import { PhysicalSystemsManager } from '../world/PhysicalSystemsManager';
+import { PhysicalSystemsVisuals } from '../render/environment/PhysicalSystemsVisuals';
 import { createWorldLayout } from '../world/WorldLayout';
 import { WorldRegionRegistry } from '../world/WorldRegionRegistry';
 import type { WorldRegionId } from '../world/WorldTypes';
+import { AmmoSupplyManager } from '../weapons/AmmoSupplyManager';
+import { AmmoSupplyVisuals } from '../weapons/AmmoSupplyVisuals';
+import { WeaponController } from '../weapons/WeaponController';
 import { GameLoop } from './GameLoop';
 import { GameStateMachine } from './GameStateMachine';
 import { TimeManager } from './TimeManager';
@@ -130,17 +145,31 @@ export interface EngineUIDom {
   readonly hudTargetTag: HTMLElement;
   readonly hudPrompt: HTMLElement;
   readonly hudReticle: HTMLElement;
+  readonly hudScopeOverlay?: HTMLElement;
   readonly realityFx: HTMLElement;
   readonly dashFx: HTMLElement;
   readonly damageFx: HTMLElement;
   readonly hudDashState: HTMLElement;
   readonly hudDashBar: HTMLElement;
+  readonly hudWeaponName?: HTMLElement;
+  readonly hudWeaponAmmo?: HTMLElement;
   readonly hudWeaponState: HTMLElement;
   readonly hudWeaponBar: HTMLElement;
+  readonly hudSlotP01?: HTMLElement;
+  readonly hudSlotAk47?: HTMLElement;
   readonly hudHealingCard?: HTMLElement;
   readonly hudHealingState?: HTMLElement;
   readonly hudHealingCharges?: HTMLElement;
   readonly hudHealingBar?: HTMLElement;
+  readonly hudUnrenderCard?: HTMLElement;
+  readonly hudUnrenderState?: HTMLElement;
+  readonly hudUnrenderEnergy?: HTMLElement;
+  readonly hudUnrenderBar?: HTMLElement;
+  readonly hudCausalityCard?: HTMLElement;
+  readonly hudCausalityCircuit?: HTMLElement;
+  readonly hudCausalityPower?: HTMLElement;
+  readonly hudCausalityRoute?: HTMLElement;
+  readonly hudCausalityConsequence?: HTMLElement;
   readonly overlay: HTMLElement;
   readonly overlayTitle: HTMLElement;
   readonly overlaySubtitle: HTMLElement;
@@ -207,6 +236,7 @@ export class GameEngine {
   readonly loop: GameLoop;
   readonly physics = new PhysicsWorld();
   readonly realityManager: RealityManager;
+  readonly unrenderController: UnrenderController;
   readonly abilityController = new AbilityController();
   readonly phaseDash: PhaseDashAbility;
   readonly energyPulse: EnergyPulseAbility;
@@ -226,9 +256,18 @@ export class GameEngine {
   private anchorInteraction: AnchorInteractionSystem | null = null;
   private puzzleManager: PuzzleManager | null = null;
   private combatSystem: CombatSystem | null = null;
+  private weaponController: WeaponController | null = null;
+  private ammoSupplyManager: AmmoSupplyManager | null = null;
+  private ammoSupplyVisuals: AmmoSupplyVisuals | null = null;
+  private physicalSystemsManager: PhysicalSystemsManager | null = null;
+  private physicalSystemsVisuals: PhysicalSystemsVisuals | null = null;
   private healingController: HealingController | null = null;
   private recoveryStationManager: RecoveryStationManager | null = null;
   private recoveryStationVisuals: RecoveryStationVisuals | null = null;
+  private unrenderPowerStationManager: UnrenderPowerStationManager | null = null;
+  private unrenderPowerStationVisuals: UnrenderPowerStationVisuals | null = null;
+  private causalityVisuals: CausalityVisualController | null = null;
+  private causalityController: CausalityController | null = null;
   private enemyManager: EnemyManager | null = null;
   private encounterManager: EncounterManager | null = null;
   private bossManager: BossManager | null = null;
@@ -306,6 +345,11 @@ export class GameEngine {
         return { allowed: true };
       },
     });
+    this.unrenderController = new UnrenderController({
+      realityManager: this.realityManager,
+      eventBus: this.eventBus,
+      difficultyId: this.difficultyManager.getSnapshot().activeDifficulty,
+    });
 
     this.loop = new GameLoop(
       {
@@ -369,6 +413,20 @@ export class GameEngine {
         this.anchorManager,
         this.physics,
         this.eventBus,
+        () => this.unrenderController.canInteractWithDiagnosticElements(),
+        (anchorId) => {
+          if (
+            anchorId === 'anchor-ch02-foundry-span' &&
+            this.causalityController &&
+            !this.causalityController.isMainRouteAccessible
+          ) {
+            return {
+              allowed: false,
+              reason: 'MAIN FOUNDRY POWER OFFLINE — ACTIVATE POWER TERMINAL',
+            };
+          }
+          return { allowed: true };
+        },
       );
 
       this.puzzleManager = new PuzzleManager(this.anchorManager, this.eventBus);
@@ -382,6 +440,19 @@ export class GameEngine {
         energyPulse: this.energyPulse,
         isAnchorActivated: (anchorId) => this.anchorManager?.getState(anchorId) === 'ACTIVATED',
       });
+      this.weaponController = new WeaponController(this.combatSystem, this.eventBus);
+      this.ammoSupplyManager = new AmmoSupplyManager(undefined, undefined, this.eventBus);
+      this.ammoSupplyVisuals = new AmmoSupplyVisuals(
+        this.ammoSupplyManager.stations,
+        this.ammoSupplyManager.armoryDisplay,
+      );
+      this.sceneManager.scene.add(this.ammoSupplyVisuals.group);
+      this.physicalSystemsManager = new PhysicalSystemsManager(undefined, this.eventBus);
+      this.physicalSystemsVisuals = new PhysicalSystemsVisuals(
+        this.physicalSystemsManager.definitions,
+      );
+      this.sceneManager.scene.add(this.physicalSystemsVisuals.group);
+
       this.healingController = new HealingController(this.combatSystem.playerHealth, {
         eventBus: this.eventBus,
       });
@@ -391,6 +462,28 @@ export class GameEngine {
         this.sceneManager.getRealityRegistry(),
       );
       this.sceneManager.scene.add(this.recoveryStationVisuals.group);
+      this.causalityVisuals = new CausalityVisualController();
+      this.sceneManager.scene.add(this.causalityVisuals.group);
+      this.causalityController = new CausalityController({
+        physics: this.physics,
+        eventBus: this.eventBus,
+        visualDriver: this.causalityVisuals,
+        objectDriver: this.sceneManager.getAnchorVisualDriver(),
+      });
+      this.unrenderPowerStationManager = new UnrenderPowerStationManager({
+        definitions: [...UNRENDER_POWER_STATION_DEFINITIONS, CAUSALITY_EMERGENCY_STATION_DEF],
+        raycaster: this.physics,
+        unrenderController: this.unrenderController,
+        eventBus: this.eventBus,
+        isStationUnlocked: (def) =>
+          def.id !== CAUSALITY_EMERGENCY_STATION_ID ||
+          (this.causalityController?.isEmergencyRechargeAvailable ?? false),
+      });
+      this.unrenderPowerStationVisuals = new UnrenderPowerStationVisuals(
+        this.unrenderPowerStationManager.getDefinitions(),
+        this.sceneManager.getRealityRegistry(),
+      );
+      this.sceneManager.scene.add(this.unrenderPowerStationVisuals.group);
       this.registerCombatCalibrationTargets();
 
       this.enemyManager = new EnemyManager({
@@ -474,6 +567,8 @@ export class GameEngine {
           physics: this.physics,
           visualDriver: this.sceneManager.getAnchorVisualDriver(),
           getArenaState: (bossId) => this.bossManager?.getArenaState(bossId),
+          isCausalityMainRouteRestored: () =>
+            this.causalityController?.isMainRouteAccessible ?? true,
           getPlayerPosition: () => this.playerController?.bodyPosition ?? CAMPAIGN_INITIAL_SPAWN,
           getActiveRegionId: () => this.regionRegistry?.getSnapshot().activeRegionId ?? null,
           hasVisitedRegion: (regionId) => this.visitedRegions.has(regionId),
@@ -664,7 +759,7 @@ export class GameEngine {
       this.applyDifficultySnapshot();
 
       this.input.setRealityToggleHandler(() => {
-        this.realityManager.toggle();
+        this.unrenderController.toggle();
       });
       this.input.setInteractHandler(() => {
         if (this.stateMachine.state === 'COMPLETED') {
@@ -672,13 +767,22 @@ export class GameEngine {
           return;
         }
         const isPlaying = this.stateMachine.isPlaying();
+        const isBossActive = this.bossManager?.hasActiveBoss ?? false;
+        const currentReality = this.realityManager.mode;
+
         if (
           this.playerController &&
           this.bossManager?.tryTriggerCoreOverload(
             this.playerController.getCameraPose(),
-            this.realityManager.mode,
+            currentReality,
             isPlaying,
           ).activated
+        ) {
+          return;
+        }
+        if (
+          this.weaponController &&
+          this.ammoSupplyManager?.tryClaimTargetedArmory(isPlaying, this.weaponController)
         ) {
           return;
         }
@@ -689,15 +793,57 @@ export class GameEngine {
           return;
         }
         if (this.anchorInteraction?.targetedAnchor) {
-          this.anchorInteraction.tryInteract(this.realityManager.mode, isPlaying);
+          this.anchorInteraction.tryInteract(currentReality, isPlaying);
+          return;
+        }
+        if (
+          this.causalityController?.targetedTerminal &&
+          this.causalityController.activatePowerDistribution(
+            currentReality,
+            isPlaying,
+            isBossActive,
+          ).triggered
+        ) {
+          return;
+        }
+        if (
+          this.physicalSystemsManager?.tryActivateTargeted(
+            isPlaying,
+            currentReality,
+            isBossActive,
+            this.weaponController ?? undefined,
+          )
+        ) {
+          return;
+        }
+        if (
+          this.weaponController &&
+          this.ammoSupplyManager?.tryUseTargetedSupply(
+            isPlaying,
+            currentReality,
+            isBossActive,
+            this.weaponController,
+          )
+        ) {
           return;
         }
         if (
           this.healingController &&
           this.recoveryStationManager?.tryUseTargeted(
             isPlaying,
-            this.bossManager?.hasActiveBoss ?? false,
+            isBossActive,
             this.healingController,
+          )
+        ) {
+          return;
+        }
+        if (
+          this.playerController &&
+          this.unrenderPowerStationManager?.tryInteract(
+            this.playerController.bodyPosition,
+            currentReality,
+            isPlaying,
+            isBossActive,
           )
         ) {
           return;
@@ -705,7 +851,7 @@ export class GameEngine {
         if (this.playerController && isPlaying && this.archiveInteraction) {
           const opened = this.archiveInteraction.tryInteract(
             this.playerController.getCameraPose(),
-            this.realityManager.mode,
+            currentReality,
           );
           if (opened) {
             return;
@@ -731,19 +877,37 @@ export class GameEngine {
         );
       });
       this.input.setPrimaryFireHandler(() => {
-        if (!this.playerController || !this.combatSystem) return;
+        if (!this.playerController || !this.combatSystem || !this.weaponController) return;
         if (this.bossManager?.axonFinalSequence.isActivating) return;
-        const shot = this.combatSystem.fireEnergyPulse(
+        const shot = this.weaponController.triggerPrimaryPress(
           this.playerController.getCameraPose(),
           this.realityManager.mode,
           {
             isPlaying: this.stateMachine.isPlaying(),
             isPointerLocked: this.input.isPointerLocked,
+            isDashing: this.playerController.isDashing,
+            isHealing: this.healingController?.isHealing ?? false,
           },
         );
         if (shot.fired) {
           this.campaignManager?.notifyPrimaryFire();
         }
+      });
+      this.input.setReloadHandler(() => {
+        if (this.bossManager?.axonFinalSequence.isActivating) return;
+        this.weaponController?.requestReload(
+          this.stateMachine.isPlaying(),
+          this.playerController?.isDashing ?? false,
+          this.healingController?.isHealing ?? false,
+        );
+      });
+      this.input.setWeaponSlotHandler((slot) => {
+        if (this.bossManager?.axonFinalSequence.isActivating) return;
+        this.weaponController?.requestSelectSlot(slot, this.stateMachine.isPlaying());
+      });
+      this.input.setWeaponCycleHandler((direction) => {
+        if (this.bossManager?.axonFinalSequence.isActivating) return;
+        this.weaponController?.requestCycleWeapon(direction, this.stateMachine.isPlaying());
       });
 
       this.input.attach();
@@ -796,6 +960,12 @@ export class GameEngine {
     this.dom.hudCores.textContent = 'GUARDIAN CORES // 0/3';
     this.dom.hudCores.classList.remove('is-completed');
     this.sceneManager.setDashFovActive(false);
+    this.sceneManager.setAimFovDelta(0);
+    this.input.setTransientSensitivityMultiplier(1.0);
+    this.input.resetCrouchToggle();
+    this.dom.hudScopeOverlay?.classList.add('hidden');
+    this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
+    this.dom.hudStatus.classList.remove('is-crouched');
     this.combatEffects.reset();
     this.viewmodel.reset();
     this.anchorInteraction?.clearTarget();
@@ -804,11 +974,16 @@ export class GameEngine {
     this.encounterManager?.resetAll();
     this.enemyProjectiles.clearAll();
     this.combatSystem?.reset();
+    this.weaponController?.resetNewCampaign();
+    this.ammoSupplyManager?.resetAll();
+    this.physicalSystemsManager?.resetAll();
     this.healingController?.reset();
     this.recoveryStationManager?.reset();
+    this.unrenderPowerStationManager?.reset();
     this.anchorManager?.resetAll();
     this.puzzleManager?.resetAll();
-    this.realityManager.resetToDefault();
+    this.causalityController?.resetNewCampaign();
+    this.unrenderController.resetNewCampaign();
     this.physics.setActiveReality('RENDERED');
     this.sceneManager.applyRealityMode('RENDERED', false);
     this.playerController.resetTo(CAMPAIGN_INITIAL_SPAWN, CAMPAIGN_INITIAL_YAW_RAD);
@@ -849,6 +1024,12 @@ export class GameEngine {
     this.dom.hudBoss.classList.add('hidden');
     this.dom.hudTarget.classList.add('hidden');
     this.sceneManager.setDashFovActive(false);
+    this.sceneManager.setAimFovDelta(0);
+    this.input.setTransientSensitivityMultiplier(1.0);
+    this.input.resetCrouchToggle();
+    this.dom.hudScopeOverlay?.classList.add('hidden');
+    this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
+    this.dom.hudStatus.classList.remove('is-crouched');
     this.combatEffects.reset();
     this.viewmodel.reset();
     this.anchorInteraction?.clearTarget();
@@ -859,11 +1040,22 @@ export class GameEngine {
     this.healingController?.restoreForCheckpoint(true);
 
     this.bossManager.restoreCheckpointEncounter();
+    const sentinelClearedForBossCk =
+      ck.bossId !== 'sentinel' &&
+      (this.bossManager.coreManager.hasCore('sentinel-core') ||
+        this.bossManager.sentinel.fsm.state === 'DEFEATED');
+    this.weaponController?.restoreForCheckpoint(sentinelClearedForBossCk);
+    this.ammoSupplyManager?.resetCooldownsForCheckpoint(
+      sentinelClearedForBossCk,
+      this.weaponController?.inventory.hasWeapon('aether-ak47') ?? false,
+    );
     const coreCount = this.bossManager.coreManager.getCollectedCores().length;
     this.dom.hudCores.textContent = `GUARDIAN CORES // ${coreCount}/3`;
     this.dom.hudCores.classList.toggle('is-completed', coreCount >= 3);
 
-    this.realityManager.resetToDefault();
+    this.unrenderPowerStationManager?.reset();
+    this.causalityController?.reconcileAfterCheckpointRestore();
+    this.unrenderController.restoreForBossRetry();
     this.physics.setActiveReality('RENDERED');
     this.sceneManager.applyRealityMode('RENDERED', false);
     this.playerController.resetTo(ck.safePlayerPosition, ck.safePlayerYaw);
@@ -902,6 +1094,12 @@ export class GameEngine {
     this.dom.hudBoss.classList.add('hidden');
     this.dom.hudTarget.classList.add('hidden');
     this.sceneManager.setDashFovActive(false);
+    this.sceneManager.setAimFovDelta(0);
+    this.input.setTransientSensitivityMultiplier(1.0);
+    this.input.resetCrouchToggle();
+    this.dom.hudScopeOverlay?.classList.add('hidden');
+    this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
+    this.dom.hudStatus.classList.remove('is-crouched');
     this.combatEffects.reset();
     this.viewmodel.reset();
     this.anchorInteraction?.clearTarget();
@@ -911,8 +1109,21 @@ export class GameEngine {
     this.combatSystem?.playerHealth.reset();
     this.combatSystem?.energyPulse.reset();
     this.healingController?.restoreForCheckpoint(false);
+    const sentinelClearedForCampaignCk =
+      ck.chapterId === 'chapter-02' ||
+      ck.chapterId === 'chapter-03' ||
+      ck.chapterId === 'chapter-04' ||
+      (this.bossManager?.coreManager.hasCore('sentinel-core') ?? false) ||
+      this.bossManager?.sentinel.fsm.state === 'DEFEATED';
+    this.weaponController?.restoreForCheckpoint(sentinelClearedForCampaignCk);
+    this.ammoSupplyManager?.resetCooldownsForCheckpoint(
+      sentinelClearedForCampaignCk,
+      this.weaponController?.inventory.hasWeapon('aether-ak47') ?? false,
+    );
 
-    this.realityManager.resetToDefault();
+    this.unrenderPowerStationManager?.reset();
+    this.causalityController?.reconcileAfterCheckpointRestore();
+    this.unrenderController.restoreForCampaignCheckpoint();
     this.physics.setActiveReality('RENDERED');
     this.sceneManager.applyRealityMode('RENDERED', false);
     this.playerController.resetTo(ck.safePosition, ck.safeYawRad);
@@ -950,6 +1161,9 @@ export class GameEngine {
     this.input.setHealHandler(undefined);
     this.input.setPhaseDashHandler(undefined);
     this.input.setPrimaryFireHandler(undefined);
+    this.input.setReloadHandler(undefined);
+    this.input.setWeaponSlotHandler(undefined);
+    this.input.setWeaponCycleHandler(undefined);
     this.input.detach();
 
     for (const unsub of this.unsubscribers) {
@@ -988,6 +1202,10 @@ export class GameEngine {
     this.enemyVisualFactory.dispose();
     this.healingController?.dispose();
     this.recoveryStationVisuals?.dispose();
+    this.unrenderPowerStationVisuals?.dispose();
+    this.causalityController?.dispose();
+    this.ammoSupplyVisuals?.dispose();
+    this.physicalSystemsVisuals?.dispose();
     this.combatSystem?.dispose();
     this.puzzleManager?.dispose();
     this.physics.dispose();
@@ -1076,14 +1294,81 @@ export class GameEngine {
         }
       }),
       this.eventBus.on('player:grounded', ({ grounded }) => {
-        this.dom.hudStatus.textContent = grounded ? 'GROUNDED' : 'AIRBORNE';
+        if (!this.playerController?.isCrouched) {
+          this.dom.hudStatus.textContent = grounded ? 'GROUNDED' : 'AIRBORNE';
+        }
       }),
       this.eventBus.on('player:jumped', () => {
         this.dom.hudStatus.textContent = 'AIRBORNE';
+        this.dom.hudStatus.classList.remove('is-crouched');
         this.viewmodel.triggerJumpTakeoff();
       }),
       this.eventBus.on('player:landed', () => {
-        this.dom.hudStatus.textContent = 'GROUNDED';
+        this.dom.hudStatus.textContent = this.playerController?.isCrouched ? 'CROUCHED' : 'GROUNDED';
+      }),
+      this.eventBus.on('player:crouchChanged', ({ crouched }) => {
+        this.dom.hudStatus.textContent = crouched
+          ? 'CROUCHED'
+          : this.playerController?.isGrounded
+            ? 'GROUNDED'
+            : 'AIRBORNE';
+        this.dom.hudStatus.classList.toggle('is-crouched', crouched);
+      }),
+      this.eventBus.on('player:standBlocked', () => {
+        this.showStatusBanner('LOW CLEARANCE // REMAIN CROUCHED');
+      }),
+      this.eventBus.on('weapon:fired', ({ weaponId }) => {
+        const profile = this.weaponController?.activeProfile;
+        this.viewmodel.triggerWeaponRecoil(
+          profile?.recoilKick ?? 0.052,
+          profile?.recoilPitch ?? 0.072,
+          weaponId,
+        );
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('weapon:empty', ({ reserveRemaining }) => {
+        this.showStatusBanner(
+          reserveRemaining > 0
+            ? 'MAGAZINE EMPTY // PRESS [R] TO RELOAD'
+            : 'OUT OF AMMUNITION // RESUPPLY IN RENDERED MODE [Q]',
+        );
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('weapon:reloadStarted', ({ weaponId }) => {
+        const label = weaponId === 'aether-ak47' ? 'AETHER AK-47' : 'AETHER P-01';
+        this.showStatusBanner(`RELOADING ${label}...`);
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('weapon:reloadCompleted', () => {
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('weapon:reloadCancelled', () => {
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('weapon:switched', ({ toWeaponId }) => {
+        this.viewmodel.setActiveWeapon(toWeaponId);
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('weapon:ammoChanged', () => {
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('weapon:unlocked', ({ displayName }) => {
+        this.ammoSupplyManager?.markArmoryClaimed();
+        this.showStatusBanner(
+          `NEW WEAPON ACQUIRED // ${displayName} — PRESS [1] P-01 / [2] AK-47 / [WHEEL]`,
+        );
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('ammo:pickedUp', ({ handgunAdded, rifleAdded }) => {
+        const parts: string[] = [];
+        if (handgunAdded > 0) parts.push(`+${handgunAdded} P-01`);
+        if (rifleAdded > 0) parts.push(`+${rifleAdded} AK-47`);
+        this.showStatusBanner(`AMMUNITION RESUPPLIED // ${parts.join(' / ')}`);
+        this.updateWeaponHud();
+      }),
+      this.eventBus.on('terminal:activated', ({ effectDescription }) => {
+        this.showStatusBanner(`PHYSICAL TERMINAL ONLINE // ${effectDescription.toUpperCase()}`);
+        this.updateWeaponHud();
       }),
       this.eventBus.on('healing:started', () => {
         this.showStatusBanner('VITALITY RECOVERY // STABILIZING...');
@@ -1119,7 +1404,56 @@ export class GameEngine {
         this.showStatusBanner(reason);
         this.triggerRealityFx('is-rejected');
       }),
+      this.eventBus.on('unrender:lowEnergy', () => {
+        this.showStatusBanner('UNRENDER ENERGY LOW (<= 25%)');
+      }),
+      this.eventBus.on('unrender:criticalEnergy', () => {
+        this.showStatusBanner('UNRENDER ENERGY CRITICAL (<= 10%)');
+      }),
+      this.eventBus.on('unrender:depleted', ({ safeReturnPending }) => {
+        if (!safeReturnPending) {
+          this.showStatusBanner('UNRENDER DEPLETED — RETURNED TO RENDERED REALITY');
+        }
+      }),
+      this.eventBus.on('unrender:safeReturnPending', ({ reason }) => {
+        this.showStatusBanner(reason);
+      }),
+      this.eventBus.on('unrender:safeReturnCompleted', () => {
+        this.showStatusBanner('CLEARANCE CONFIRMED // UNRENDER DEPLETED');
+      }),
+      this.eventBus.on('unrender:rechargeStarted', ({ durationSeconds }) => {
+        this.showStatusBanner(`RECHARGING UNRENDER (${durationSeconds.toFixed(1)}s)...`);
+      }),
+      this.eventBus.on('unrender:rechargeCompleted', ({ stationId }) => {
+        this.unrenderPowerStationVisuals?.triggerRechargePulse(stationId);
+        this.showStatusBanner('UNRENDER ENERGY RESTORED (100%)');
+      }),
+      this.eventBus.on('unrender:rechargeCancelled', () => {
+        this.showStatusBanner('UNRENDER RECHARGE INTERRUPTED');
+      }),
+      this.eventBus.on('causality:powerIsolated', () => {
+        this.showStatusBanner('CAUSALITY: MAIN CIRCUIT ISOLATED — MAINTENANCE ROUTE OPEN');
+      }),
+      this.eventBus.on('causality:circuitResolved', ({ source }) => {
+        if (source === 'ANCHOR_REPAIR') {
+          this.showStatusBanner('CAUSALITY: STRUCTURAL CIRCUIT REPAIRED — ACTIVATE POWER TERMINAL');
+        }
+      }),
+      this.eventBus.on('causality:objectiveResolved', ({ outcome }) => {
+        if (outcome === 'STABLE_RESTORATION') {
+          this.showStatusBanner('CAUSALITY PROTOCOL: MAIN SYSTEM OPERATIONAL');
+        }
+      }),
+      this.eventBus.on('causality:stateChanged', () => {
+        this.updateCausalityHud();
+      }),
+      this.eventBus.on('unrender:emergencySurge', ({ amount, source }) => {
+        if (source === 'BOSS_EMERGENCY_CAPACITOR') {
+          this.showStatusBanner(`SUIT CAPACITOR EMERGENCY SURGE (+${Math.round(amount)}% UNRENDER)`);
+        }
+      }),
       this.eventBus.on('dash:started', () => {
+        this.unrenderPowerStationManager?.cancelChannel('PHASE_DASH');
         this.dom.dashFx.classList.add('is-active');
         this.sceneManager.setDashFovActive(true);
         this.updateDashHud();
@@ -1132,8 +1466,10 @@ export class GameEngine {
       this.eventBus.on('dash:ready', () => {
         this.updateDashHud();
       }),
-      this.eventBus.on('combat:pulseFired', ({ origin, impactPoint }) => {
-        this.viewmodel.triggerPulseRecoil();
+      this.eventBus.on('combat:pulseFired', ({ origin, impactPoint, weaponId }) => {
+        if (!weaponId) {
+          this.viewmodel.triggerPulseRecoil();
+        }
         const pose = this.playerController?.getCameraPose();
         this.combatEffects.spawnPulseTrace(
           origin,
@@ -1245,7 +1581,8 @@ export class GameEngine {
       this.eventBus.on('boss:introductionStarted', ({ displayName, title }) => {
         this.showStatusBanner(`${displayName} // ${title}`);
       }),
-      this.eventBus.on('boss:phaseChanged', ({ phaseName }) => {
+      this.eventBus.on('boss:phaseChanged', ({ bossId, toPhase, phaseName }) => {
+        this.unrenderController.notifyBossPhaseTransition(bossId, toPhase);
         this.showStatusBanner(`SECURITY ESCALATION // ${phaseName}`);
       }),
       this.eventBus.on('boss:shieldChanged', ({ active }) => {
@@ -1253,12 +1590,25 @@ export class GameEngine {
           this.showStatusBanner('STRUCTURAL PROTECTION DISABLED // CORE EXPOSED');
         }
       }),
-      this.eventBus.on('boss:defeated', ({ displayName }) => {
+      this.eventBus.on('boss:defeated', ({ bossId, displayName }) => {
         this.difficultyManager.commitPendingOnSafeBoundary();
         this.applyDifficultySnapshot();
-        this.showStatusBanner(`${displayName} // GUARDIAN NEUTRALIZED`);
+        if (bossId === 'sentinel') {
+          this.ammoSupplyManager?.setSentinelDefeated(
+            true,
+            this.weaponController?.inventory.hasWeapon('aether-ak47') ?? false,
+          );
+          this.showStatusBanner(
+            'GUARDIAN OF ACCESS DEACTIVATED // SECURITY ARMORY AUTHORIZED — CLAIM AETHER AK-47',
+          );
+        } else {
+          this.showStatusBanner(`${displayName} // GUARDIAN NEUTRALIZED`);
+        }
       }),
-      this.eventBus.on('guardianCore:collected', ({ displayName }) => {
+      this.eventBus.on('guardianCore:collected', ({ coreId, displayName }) => {
+        if (coreId === 'sentinel-core' && !this.weaponController?.inventory.hasWeapon('aether-ak47')) {
+          this.weaponController?.unlockRifle('SENTINEL_FALLBACK');
+        }
         const count = this.bossManager?.coreManager.getCollectedCores().length ?? 1;
         this.dom.hudCores.textContent = `GUARDIAN CORES // ${count}/3`;
         this.dom.hudCores.classList.toggle('is-completed', count >= 3);
@@ -1398,8 +1748,12 @@ export class GameEngine {
     if (!this.playerController || !this.combatSystem || !this.stateMachine.isPlaying()) return;
     const axes = this.input.getMovementAxes();
     const sprinting = this.input.isSprinting();
-    this.playerController.step(fixedDt, axes, sprinting);
-    if (sprinting && (axes.forward !== 0 || axes.right !== 0)) {
+    this.playerController.setCrouchDesired(this.input.isCrouchDesired());
+    const aimSpeedMult = this.weaponController
+      ? this.weaponController.aim.getMoveSpeedMultiplier(this.weaponController.activeProfile)
+      : 1.0;
+    this.playerController.step(fixedDt, axes, sprinting, aimSpeedMult);
+    if (sprinting && !this.playerController.isCrouched && (axes.forward !== 0 || axes.right !== 0)) {
       this.campaignManager?.notifySprint();
     }
     this.energyPulse.update(fixedDt);
@@ -1409,6 +1763,52 @@ export class GameEngine {
     const bodyPos = this.playerController.bodyPosition;
     const camPose = this.playerController.getCameraPose();
     const realityMode = this.realityManager.mode;
+    const a11y = this.userSettings.getSnapshot().accessibility;
+
+    // Update two-weapon state machine (reload, ADS, switch timing, frame-rate-independent auto-fire)
+    if (this.weaponController) {
+      const autoShot = this.weaponController.update({
+        deltaSeconds: fixedDt,
+        isPlaying: true,
+        isPointerLocked: this.input.isPointerLocked,
+        isPlayerAlive: !this.combatSystem.playerHealth.isDefeated,
+        isDashing: this.playerController.isDashing,
+        isHealing: this.healingController?.isHealing ?? false,
+        primaryFireHeld:
+          this.input.isPrimaryFireHeld() && !(this.bossManager?.axonFinalSequence.isActivating ?? false),
+        aimHeld:
+          this.input.isAimHeld() && !(this.bossManager?.axonFinalSequence.isActivating ?? false),
+        reducedMotion: a11y.reducedMotion,
+        camera: camPose,
+        currentReality: realityMode,
+      });
+      if (autoShot?.fired) {
+        this.campaignManager?.notifyPrimaryFire();
+      }
+      this.input.setTransientSensitivityMultiplier(
+        this.weaponController.aim.getSensitivityMultiplier(this.weaponController.activeProfile),
+      );
+      this.sceneManager.setAimFovDelta(
+        this.weaponController.aim.computeFovDelta(
+          this.sceneManager.getBaseFov(),
+          this.weaponController.activeProfile,
+          a11y.reducedMotion,
+        ),
+      );
+    }
+
+    // Non-missable SENTINEL reward fallback if NK-07 exits SENTINEL chamber without clicking the display
+    if (
+      this.bossManager?.sentinel.fsm.state === 'DEFEATED' &&
+      bodyPos.z < -53.0 &&
+      this.weaponController &&
+      !this.weaponController.inventory.hasWeapon('aether-ak47')
+    ) {
+      this.weaponController.unlockRifle('SENTINEL_FALLBACK');
+    }
+
+    // Keep directional shadow frustum anchored around NK-07 across all five campaign sectors
+    this.sceneManager.updateShadowAnchor(bodyPos);
 
     this.regionRegistry?.updatePlayerPosition(bodyPos);
     this.puzzleManager?.checkPlayerPosition(bodyPos);
@@ -1430,8 +1830,16 @@ export class GameEngine {
       collectedCoreIds: this.bossManager?.coreManager.getCollectedCores() ?? [],
     }));
     this.bossManager?.updateFixed(fixedDt, bodyPos, camPose.position, realityMode, true);
-    this.enemyManager?.updateFixed(fixedDt, camPose.position, bodyPos, realityMode, true);
+    this.enemyManager?.updateFixed(
+      fixedDt,
+      camPose.position,
+      bodyPos,
+      realityMode,
+      true,
+      this.playerController.isCrouched,
+    );
     this.enemyProjectiles.update(fixedDt, this.physics, this.combatSystem, realityMode);
+    this.ammoSupplyManager?.updateCooldowns(fixedDt, true);
 
     if (this.audioManager) {
       this.audioManager.updateListener(camPose.position, camPose.yaw, camPose.pitch);
@@ -1460,30 +1868,89 @@ export class GameEngine {
     }
 
     this.anchorInteraction?.update(camPose, realityMode, true);
+    const isBossActive = this.bossManager?.hasActiveBoss ?? false;
+    this.unrenderController.update(fixedDt, {
+      isPlaying: true,
+      isBossActive,
+      hasRemainingDiagnosticBossObjective: isBossActive,
+    });
+    const postUnrenderReality = this.realityManager.mode;
+    this.unrenderPowerStationManager?.updateChannel(
+      fixedDt,
+      bodyPos,
+      postUnrenderReality,
+      true,
+      isBossActive,
+    );
+    const unrenderStationTarget =
+      this.unrenderPowerStationManager?.updateTargeting(
+        camPose,
+        postUnrenderReality,
+        true,
+        isBossActive,
+      ) ?? null;
+    this.causalityController?.update(fixedDt);
+    const causalityTarget =
+      this.causalityController?.updateTarget(camPose, postUnrenderReality, true, isBossActive) ??
+      null;
+    const supplyTargets = this.weaponController
+      ? this.ammoSupplyManager?.updateTargets(
+          camPose,
+          postUnrenderReality,
+          isBossActive,
+          this.weaponController,
+        ) ?? { armory: null, supply: null }
+      : { armory: null, supply: null };
+    const terminalTarget =
+      this.physicalSystemsManager?.updateTarget(camPose, postUnrenderReality, isBossActive) ?? null;
     const stationTarget = this.healingController
       ? this.recoveryStationManager?.updateTarget(
           camPose,
-          this.bossManager?.hasActiveBoss ?? false,
+          isBossActive,
           this.healingController,
         ) ?? null
       : null;
-    const archivePrompt = this.archiveInteraction?.update(camPose, realityMode) ?? null;
+    const archivePrompt = this.archiveInteraction?.update(camPose, postUnrenderReality) ?? null;
     const overloadPrompt =
-      this.bossManager?.getCoreOverloadInteractPrompt(camPose, realityMode, true) ?? null;
+      this.bossManager?.getCoreOverloadInteractPrompt(camPose, postUnrenderReality, true) ?? null;
     const corePrompt = this.bossManager?.getCoreInteractPrompt(bodyPos) ?? null;
     if (overloadPrompt) {
       this.dom.hudPrompt.textContent = overloadPrompt;
+      this.dom.hudPrompt.classList.remove('hidden', 'is-locked');
+      this.dom.hudReticle.classList.add('is-anchor-targeted');
+    } else if (supplyTargets.armory) {
+      this.dom.hudPrompt.textContent = supplyTargets.armory.prompt;
       this.dom.hudPrompt.classList.remove('hidden', 'is-locked');
       this.dom.hudReticle.classList.add('is-anchor-targeted');
     } else if (corePrompt && !this.anchorInteraction?.targetedAnchor) {
       this.dom.hudPrompt.textContent = corePrompt;
       this.dom.hudPrompt.classList.remove('hidden', 'is-locked');
       this.dom.hudReticle.classList.add('is-anchor-targeted');
+    } else if (!this.anchorInteraction?.targetedAnchor && causalityTarget) {
+      this.dom.hudPrompt.textContent = causalityTarget.prompt;
+      this.dom.hudPrompt.classList.remove('hidden');
+      this.dom.hudPrompt.classList.toggle('is-locked', !causalityTarget.canInteract);
+      this.dom.hudReticle.classList.toggle('is-anchor-targeted', causalityTarget.canInteract);
+    } else if (!this.anchorInteraction?.targetedAnchor && terminalTarget) {
+      this.dom.hudPrompt.textContent = terminalTarget.prompt;
+      this.dom.hudPrompt.classList.remove('hidden');
+      this.dom.hudPrompt.classList.toggle('is-locked', !terminalTarget.canUse);
+      this.dom.hudReticle.classList.toggle('is-anchor-targeted', terminalTarget.canUse);
+    } else if (!this.anchorInteraction?.targetedAnchor && supplyTargets.supply) {
+      this.dom.hudPrompt.textContent = supplyTargets.supply.prompt;
+      this.dom.hudPrompt.classList.remove('hidden');
+      this.dom.hudPrompt.classList.toggle('is-locked', !supplyTargets.supply.canUse);
+      this.dom.hudReticle.classList.toggle('is-anchor-targeted', supplyTargets.supply.canUse);
     } else if (!this.anchorInteraction?.targetedAnchor && stationTarget) {
       this.dom.hudPrompt.textContent = stationTarget.prompt;
       this.dom.hudPrompt.classList.remove('hidden');
       this.dom.hudPrompt.classList.toggle('is-locked', !stationTarget.canUse);
       this.dom.hudReticle.classList.toggle('is-anchor-targeted', stationTarget.canUse);
+    } else if (!this.anchorInteraction?.targetedAnchor && unrenderStationTarget) {
+      this.dom.hudPrompt.textContent = unrenderStationTarget.statusMessage;
+      this.dom.hudPrompt.classList.remove('hidden');
+      this.dom.hudPrompt.classList.toggle('is-locked', !unrenderStationTarget.canInteract);
+      this.dom.hudReticle.classList.toggle('is-anchor-targeted', unrenderStationTarget.canInteract);
     } else if (!this.anchorInteraction?.targetedAnchor && archivePrompt?.visible) {
       this.dom.hudPrompt.textContent = archivePrompt.alreadyDiscovered
         ? `[E] REPLAY ARCHIVE // ${archivePrompt.title}`
@@ -1493,7 +1960,9 @@ export class GameEngine {
     }
     this.updateBossHud();
     this.updateCampaignHud();
-    this.updateReticleTargetHud(fixedDt, camPose.position, camPose.yaw, camPose.pitch, realityMode);
+    this.updateReticleTargetHud(fixedDt, camPose.position, camPose.yaw, camPose.pitch, postUnrenderReality);
+    this.updateUnrenderHud();
+    this.updateCausalityHud();
     this.updateHealingHud();
     this.updateDashHud();
     this.updateWeaponHud();
@@ -1522,33 +1991,82 @@ export class GameEngine {
         (this.healingController?.remainingCharges ?? 3) >= (this.healingController?.maxCharges ?? 3),
         this.bossManager?.hasActiveBoss ?? false,
       );
+      this.unrenderPowerStationVisuals?.update(
+        frameDelta,
+        this.unrenderController.getSnapshot(),
+        this.bossManager?.hasActiveBoss ?? false,
+      );
+      this.ammoSupplyVisuals?.update(
+        frameDelta,
+        this.realityManager.mode,
+        this.bossManager?.hasActiveBoss ?? false,
+        this.ammoSupplyManager?.isArmoryActive ?? false,
+        (id) => this.ammoSupplyManager?.getStationCooldown(id) ?? 0,
+      );
+      this.physicalSystemsVisuals?.update(
+        this.realityManager.mode,
+        (id) => this.physicalSystemsManager?.isActivated(id) ?? false,
+      );
 
       const vel = this.playerController.currentVelocity;
       const moving = Math.hypot(vel.x, vel.z) > 0.35;
       const a11y = this.userSettings.getSnapshot().accessibility;
       const healSnap = this.healingController?.getSnapshot(true);
+      const weaponSnap = this.weaponController?.getSnapshot();
+      const aimAlpha = weaponSnap?.aimAlpha ?? 0;
+      const scopedOptical =
+        weaponSnap?.activeWeaponId === 'aether-ak47' &&
+        aimAlpha > 0.72 &&
+        !weaponSnap.isReloading &&
+        !weaponSnap.isSwitching;
+
+      this.dom.hudScopeOverlay?.classList.toggle('hidden', !scopedOptical);
+      this.dom.hudReticle.classList.toggle('is-aiming', aimAlpha > 0.35 && !scopedOptical);
+      this.dom.hudReticle.classList.toggle('is-scoped', scopedOptical);
+
       this.viewmodel.update(frameDelta, {
         isMoving: moving,
         isSprinting: this.playerController.isSprinting,
         isDashing: this.playerController.isDashing,
         realityMode: this.realityManager.mode,
-        visible: true,
+        visible: !scopedOptical,
         reducedMotion: a11y.reducedMotion,
         chargeRatio: this.energyPulse.getSnapshot().cooldownProgress,
         jumpState: this.playerController.jumpState,
         landingCompression: this.playerController.landingCompression,
         isHealing: healSnap?.state === 'HEALING',
         healProgress: healSnap?.channelProgress ?? 0,
+        activeWeaponId: weaponSnap?.activeWeaponId ?? 'aether-p01',
+        aimAlpha,
+        isReloading: weaponSnap?.isReloading ?? false,
+        reloadProgress: weaponSnap?.reloadProgress ?? 0,
+        switchOffset: this.weaponController?.switchVisualOffset ?? 0,
+        isCrouched: this.playerController.isCrouched,
       });
     } else {
+      this.dom.hudScopeOverlay?.classList.add('hidden');
+      this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
       this.enemyManager?.updateVisuals(0, this.realityManager.mode);
       this.bossManager?.updateVisuals(0, this.realityManager.mode, false);
+      this.unrenderPowerStationVisuals?.update(
+        0,
+        this.unrenderController.getSnapshot(),
+        this.bossManager?.hasActiveBoss ?? false,
+      );
+      this.ammoSupplyVisuals?.update(
+        0,
+        this.realityManager.mode,
+        this.bossManager?.hasActiveBoss ?? false,
+        this.ammoSupplyManager?.isArmoryActive ?? false,
+        (id) => this.ammoSupplyManager?.getStationCooldown(id) ?? 0,
+      );
       this.viewmodel.update(0, {
         isMoving: false,
         isSprinting: false,
         isDashing: false,
         realityMode: this.realityManager.mode,
         visible: isPlaying,
+        activeWeaponId: this.weaponController?.activeWeaponId ?? 'aether-p01',
       });
       if (this.stateMachine.state === 'COMPLETED') {
         const pausedByHiddenTab = typeof document !== 'undefined' && document.hidden;
@@ -1592,6 +2110,136 @@ export class GameEngine {
     this.dom.hudReality.classList.toggle('is-diagnostic', isDiagnostic);
     this.dom.hudReality.classList.toggle('is-rendered', !isDiagnostic);
     this.dom.hudReticle.classList.toggle('is-diagnostic', isDiagnostic);
+    this.updateUnrenderHud();
+    this.updateCausalityHud();
+  }
+
+  private updateCausalityHud(): void {
+    const cardEl = this.dom.hudCausalityCard;
+    const circuitEl = this.dom.hudCausalityCircuit;
+    const powerEl = this.dom.hudCausalityPower;
+    const routeEl = this.dom.hudCausalityRoute;
+    const conseqEl = this.dom.hudCausalityConsequence;
+    if (!cardEl || !circuitEl || !powerEl || !routeEl || !conseqEl || !this.causalityController) {
+      return;
+    }
+
+    const activeRegion = this.regionRegistry?.getSnapshot().activeRegionId;
+    const showCard =
+      activeRegion === 'structural-sector' && this.stateMachine.isPlaying();
+    cardEl.classList.toggle('hidden', !showCard);
+    if (!showCard) return;
+
+    const snap = this.causalityController.getSnapshot();
+    circuitEl.classList.remove('is-fault', 'is-isolated', 'is-restored');
+    if (snap.gridCondition === 'MAIN_RESTORED') {
+      circuitEl.textContent = 'SYSTEM RESTORED';
+      circuitEl.classList.add('is-restored');
+    } else if (snap.gridCondition === 'ISOLATED_BACKUP') {
+      circuitEl.textContent =
+        snap.circuitCondition === 'REPAIRED' ? 'REPAIRED — REACTIVATE [E]' : 'CIRCUIT ISOLATED';
+      circuitEl.classList.add(snap.circuitCondition === 'REPAIRED' ? 'is-restored' : 'is-isolated');
+    } else {
+      circuitEl.textContent =
+        snap.circuitCondition === 'REPAIRED' ? 'CIRCUIT REPAIRED' : 'CIRCUIT FAULTY';
+      circuitEl.classList.add(snap.circuitCondition === 'REPAIRED' ? 'is-restored' : 'is-fault');
+    }
+
+    powerEl.textContent = `GRID: ${snap.gridCondition.replace('_', ' ')} // MAIN: ${snap.mainMachineryState}`;
+    routeEl.textContent = `MAIN: ${snap.mainRouteAccessible ? 'OPEN' : 'SEALED'} // MAINT: ${snap.maintenanceRouteAccessible ? 'OPEN' : 'SEALED'}`;
+    const latest = snap.consequenceHistory[snap.consequenceHistory.length - 1];
+    conseqEl.textContent = latest
+      ? `${latest.sequenceIndex}. ${latest.label}`
+      : 'USE [E] POWER TERMINAL OR UNRENDER [Q] TO INSPECT';
+  }
+
+  private updateUnrenderHud(): void {
+    const snap = this.unrenderController.getSnapshot();
+    const cardEl = this.dom.hudUnrenderCard;
+    const stateEl = this.dom.hudUnrenderState;
+    const energyEl = this.dom.hudUnrenderEnergy;
+    const barEl = this.dom.hudUnrenderBar;
+    if (!stateEl || !energyEl || !barEl) return;
+
+    const pct = Math.max(0, Math.min(100, snap.normalizedEnergy * 100));
+    energyEl.textContent = `${Math.round(pct)}% (${snap.estimatedSecondsRemaining.toFixed(1)}s)`;
+
+    cardEl?.classList.remove(
+      'is-active',
+      'is-low',
+      'is-critical',
+      'is-depleted',
+      'is-recharging',
+      'is-safe-return',
+    );
+    stateEl.classList.remove(
+      'is-ready',
+      'is-active',
+      'is-low',
+      'is-critical',
+      'is-depleted',
+      'is-recharging',
+      'is-safe-return',
+      'is-muted',
+    );
+
+    if (snap.state === 'RECHARGING') {
+      const chPct = Math.round(snap.rechargeProgress * 100);
+      stateEl.textContent = `RECHARGING ${chPct}%`;
+      stateEl.classList.add('is-recharging');
+      cardEl?.classList.add('is-recharging');
+      barEl.style.width = `${Math.max(5, chPct)}%`;
+      return;
+    }
+
+    if (snap.state === 'SAFE_RETURN_PENDING') {
+      stateEl.textContent = 'SAFE RETURN PENDING // MOVE CLEAR';
+      stateEl.classList.add('is-safe-return');
+      cardEl?.classList.add('is-safe-return');
+      barEl.style.width = '0%';
+      return;
+    }
+
+    if (snap.state === 'DEPLETED') {
+      stateEl.textContent =
+        snap.emergencySurgeSecondsRemaining !== null
+          ? `SUIT RECHARGING (${snap.emergencySurgeSecondsRemaining.toFixed(1)}s)`
+          : 'UNRENDER DEPLETED';
+      stateEl.classList.add('is-depleted');
+      cardEl?.classList.add('is-depleted');
+      barEl.style.width = '0%';
+      return;
+    }
+
+    if (snap.state === 'LOCKED') {
+      stateEl.textContent = 'LOCKED';
+      stateEl.classList.add('is-muted');
+      barEl.style.width = '0%';
+      return;
+    }
+
+    barEl.style.width = `${pct.toFixed(1)}%`;
+
+    if (snap.isCriticalEnergy) {
+      stateEl.textContent = snap.isDiagnosticActive
+        ? 'CRITICAL ENERGY'
+        : snap.canActivate
+          ? 'CRITICAL — [Q] UNRENDER'
+          : 'CRITICAL — RECHARGE';
+      stateEl.classList.add('is-critical');
+      cardEl?.classList.add('is-critical');
+    } else if (snap.isLowEnergy) {
+      stateEl.textContent = snap.isDiagnosticActive ? 'LOW ENERGY' : 'LOW ENERGY — [Q]';
+      stateEl.classList.add('is-low');
+      cardEl?.classList.add('is-low');
+    } else if (snap.isDiagnosticActive) {
+      stateEl.textContent = 'ACTIVE (DRAINING)';
+      stateEl.classList.add('is-active');
+      cardEl?.classList.add('is-active');
+    } else {
+      stateEl.textContent = 'READY';
+      stateEl.classList.add('is-ready');
+    }
   }
 
   private updateHealthHud(): void {
@@ -1677,22 +2325,69 @@ export class GameEngine {
   }
 
   private updateWeaponHud(): void {
-    const snap = this.energyPulse.getSnapshot();
     const stateEl = this.dom.hudWeaponState;
     const barEl = this.dom.hudWeaponBar;
+
+    if (!this.weaponController) {
+      const snap = this.energyPulse.getSnapshot();
+      stateEl.classList.remove('is-ready', 'is-cooldown');
+      barEl.classList.remove('is-cooldown');
+      stateEl.textContent = snap.state === 'READY' ? 'READY' : 'RECHARGING';
+      stateEl.classList.add(snap.state === 'READY' ? 'is-ready' : 'is-cooldown');
+      barEl.style.width = `${(snap.cooldownProgress * 100).toFixed(1)}%`;
+      return;
+    }
+
+    const snap = this.weaponController.getSnapshot();
+    const { activeProfile, activeAmmo } = snap;
+    const hasAk47 = snap.unlockedWeapons.includes('aether-ak47');
+
+    if (this.dom.hudWeaponName) {
+      this.dom.hudWeaponName.textContent = activeProfile.displayName;
+    }
+    if (this.dom.hudWeaponAmmo) {
+      this.dom.hudWeaponAmmo.textContent = `${activeAmmo.magazine} / ${activeAmmo.reserve}`;
+      const lowThreshold = Math.max(2, Math.ceil(activeAmmo.magazineCapacity * 0.25));
+      this.dom.hudWeaponAmmo.classList.toggle('is-empty', activeAmmo.magazine === 0);
+      this.dom.hudWeaponAmmo.classList.toggle(
+        'is-low',
+        activeAmmo.magazine > 0 && activeAmmo.magazine <= lowThreshold,
+      );
+    }
+    if (this.dom.hudSlotP01) {
+      this.dom.hudSlotP01.classList.toggle('is-active', snap.activeWeaponId === 'aether-p01');
+    }
+    if (this.dom.hudSlotAk47) {
+      this.dom.hudSlotAk47.classList.toggle('hidden', !hasAk47);
+      this.dom.hudSlotAk47.classList.toggle('is-active', snap.activeWeaponId === 'aether-ak47');
+    }
 
     stateEl.classList.remove('is-ready', 'is-cooldown');
     barEl.classList.remove('is-cooldown');
 
-    if (snap.state === 'READY') {
-      stateEl.textContent = 'ENERGY PULSE READY';
-      stateEl.classList.add('is-ready');
-      barEl.style.width = '100%';
-    } else {
-      stateEl.textContent = 'RECHARGING';
+    if (snap.isReloading) {
+      stateEl.textContent = `RELOADING ${Math.round(snap.reloadProgress * 100)}%`;
       stateEl.classList.add('is-cooldown');
       barEl.classList.add('is-cooldown');
-      barEl.style.width = `${(snap.cooldownProgress * 100).toFixed(1)}%`;
+      barEl.style.width = `${(snap.reloadProgress * 100).toFixed(1)}%`;
+    } else if (snap.isSwitching) {
+      stateEl.textContent = snap.state === 'UNEQUIPPING' ? 'HOLSTERING' : 'EQUIPPING';
+      stateEl.classList.add('is-cooldown');
+      barEl.classList.add('is-cooldown');
+      barEl.style.width = `${(snap.switchProgress * 100).toFixed(1)}%`;
+    } else if (activeAmmo.isEmpty) {
+      stateEl.textContent = activeAmmo.reserve > 0 ? 'EMPTY // [R] RELOAD' : 'NO AMMO';
+      stateEl.classList.add('is-cooldown');
+      barEl.classList.add('is-cooldown');
+      barEl.style.width = '0%';
+    } else if (snap.isAiming) {
+      stateEl.textContent = activeProfile.hasOpticalSight ? 'OPTICAL SIGHT' : 'AIMING';
+      stateEl.classList.add('is-ready');
+      barEl.style.width = `${((activeAmmo.magazine / Math.max(1, activeAmmo.magazineCapacity)) * 100).toFixed(1)}%`;
+    } else {
+      stateEl.textContent = activeProfile.firingMode === 'AUTO' ? 'AUTO // READY' : 'SEMI // READY';
+      stateEl.classList.add('is-ready');
+      barEl.style.width = `${((activeAmmo.magazine / Math.max(1, activeAmmo.magazineCapacity)) * 100).toFixed(1)}%`;
     }
   }
 
@@ -1873,6 +2568,7 @@ export class GameEngine {
         this.uiScreenController?.showGameplay();
         this.dom.hudStatus.textContent = this.playerController?.isGrounded ? 'GROUNDED' : 'AIRBORNE';
         this.updateHealthHud();
+        this.updateUnrenderHud();
         this.updateDashHud();
         this.updateWeaponHud();
         this.updateCampaignHud();
@@ -1880,9 +2576,15 @@ export class GameEngine {
       case 'PAUSED':
         this.clearStatusTimer();
         this.playerController?.clearTransientInputs();
+        this.weaponController?.aim.forceRelease(this.weaponController.activeWeaponId);
+        this.sceneManager.setAimFovDelta(0);
+        this.input.setTransientSensitivityMultiplier(1.0);
+        this.dom.hudScopeOverlay?.classList.add('hidden');
+        this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
+        this.unrenderPowerStationManager?.cancelChannel('PAUSED');
         this.dom.hudTarget.classList.add('hidden');
         this.dom.hudPrompt.classList.add('hidden');
         this.dom.hudWarning.classList.add('hidden');
@@ -1906,9 +2608,16 @@ export class GameEngine {
       case 'DEFEATED':
         this.clearStatusTimer();
         this.playerController?.clearTransientInputs();
+        this.weaponController?.cancelActiveReload('DEFEATED');
+        this.weaponController?.aim.forceRelease(this.weaponController.activeWeaponId);
+        this.sceneManager.setAimFovDelta(0);
+        this.input.setTransientSensitivityMultiplier(1.0);
+        this.dom.hudScopeOverlay?.classList.add('hidden');
+        this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
+        this.unrenderPowerStationManager?.cancelChannel('DEFEATED');
         this.input.clearState();
         this.dom.hudTarget.classList.add('hidden');
         this.dom.hudBoss.classList.add('hidden');
@@ -1933,9 +2642,16 @@ export class GameEngine {
         break;
       case 'COMPLETED':
         this.clearStatusTimer();
+        this.weaponController?.cancelActiveReload('RESET');
+        this.weaponController?.aim.forceRelease(this.weaponController.activeWeaponId);
+        this.sceneManager.setAimFovDelta(0);
+        this.input.setTransientSensitivityMultiplier(1.0);
+        this.dom.hudScopeOverlay?.classList.add('hidden');
+        this.dom.hudReticle.classList.remove('is-aiming', 'is-scoped');
         this.dom.dashFx.classList.remove('is-active');
         this.sceneManager.setDashFovActive(false);
         this.anchorInteraction?.clearTarget();
+        this.unrenderPowerStationManager?.cancelChannel('COMPLETED');
         this.input.clearState();
         this.dom.hudTarget.classList.add('hidden');
         this.dom.hudBoss.classList.add('hidden');
@@ -2173,7 +2889,10 @@ export class GameEngine {
       snap.profile.playerDamageMultiplier,
     );
     this.healingController?.setHealAmount(snap.profile.healAmountPerCharge);
+    this.weaponController?.ammo.setDifficultyReserveMultiplier(snap.profile.ammoReserveMultiplier);
+    this.unrenderController.setDifficulty(snap.activeDifficulty);
     this.updateHealingHud();
+    this.updateUnrenderHud();
     this.enemyManager?.setDifficultyTelegraphMultiplier(snap.profile.enemyTelegraphMultiplier);
     this.bossManager?.setDifficultyRecoveryMultiplier(snap.profile.bossRecoveryMultiplier);
     this.campaignTelemetry.setDifficulty(snap.activeDifficulty);
@@ -2212,6 +2931,7 @@ export class GameEngine {
     this.combatEffects.applyGraphicsSettings(snap.graphics);
 
     this.input.setMouseSensitivity(snap.controls.mouseSensitivity);
+    this.input.setToggleCrouch(snap.controls.toggleCrouch);
     this.playerController?.setInvertY(snap.controls.invertY);
     this.dom.sensitivitySlider.value = snap.controls.mouseSensitivity.toFixed(2);
     this.dom.sensitivityValue.textContent = `${snap.controls.mouseSensitivity.toFixed(2)}x`;
