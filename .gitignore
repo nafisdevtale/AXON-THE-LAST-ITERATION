@@ -6,3 +6,11 @@ dist/
 coverage/
 test-results/
 playwright-report/
+audio-production/.venv-voice/
+audio-production/models/
+audio-production/processing/
+audio-production/masters/**/*.wav
+audio-production/previews/*.wav
+.hf-cache/
+__pycache__/
+*.pyc
