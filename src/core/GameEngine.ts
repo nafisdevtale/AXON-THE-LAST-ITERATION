@@ -39,6 +39,7 @@ import { PlayerController } from '../player/PlayerController';
 import { AudioEventRouter } from '../audio/AudioEventRouter';
 import { AudioManager } from '../audio/AudioManager';
 import { AudioSettingsUIController } from '../audio/AudioSettingsUIController';
+import { MusicManager } from '../audio/music/MusicManager';
 import { WebAudioVoiceAdapter } from '../audio/WebAudioVoiceAdapter';
 import { ArchiveBeaconRenderer } from '../narrative/archives/ArchiveBeaconRenderer';
 import { ArchiveInteractionController } from '../narrative/archives/ArchiveInteractionController';
@@ -220,6 +221,7 @@ export class GameEngine {
   private audioEventRouter: AudioEventRouter | null = null;
   private audioSettingsUI: AudioSettingsUIController | null = null;
   private voiceAdapter: WebAudioVoiceAdapter | null = null;
+  private musicManager: MusicManager | null = null;
   private readonly visitedRegions = new Set<WorldRegionId>();
   private defeatedDuringBossId: BossId | null = null;
 
@@ -549,8 +551,15 @@ export class GameEngine {
         eventBus: this.eventBus,
         raycaster: this.physics,
       });
-      this.voiceAdapter = new WebAudioVoiceAdapter(this.audioManager);
+      this.voiceAdapter = new WebAudioVoiceAdapter(this.audioManager, {
+        baseUrl: import.meta.env.BASE_URL ?? '/',
+      });
       this.narrativeManager.setVoicePlaybackAdapter(this.voiceAdapter);
+      this.musicManager = new MusicManager({
+        eventBus: this.eventBus,
+        audioManager: this.audioManager,
+        baseUrl: import.meta.env.BASE_URL ?? '/',
+      });
       this.audioEventRouter = new AudioEventRouter(this.eventBus, this.audioManager, {
         getEnemyInfo: (enemyId) => {
           const enemy = this.enemyManager?.getEnemy(enemyId);
@@ -722,6 +731,7 @@ export class GameEngine {
     this.narrativeManager?.resetFull();
     this.audioEventRouter?.resetSession();
     this.audioManager?.resetSession(CAMPAIGN_INITIAL_SPAWN, CAMPAIGN_INITIAL_YAW_RAD);
+    this.musicManager?.resetFull();
     this.campaignManager?.resetSession(true);
     this.syncCameraPose();
     this.updateRealityHud('RENDERED');
@@ -849,6 +859,8 @@ export class GameEngine {
     this.dom.subtitleSizeButton.removeEventListener('click', this.handleSubtitleSizeClick);
 
     this.audioSettingsUI?.dispose();
+    this.musicManager?.dispose();
+    this.musicManager = null;
     this.audioEventRouter?.dispose();
     this.audioManager?.dispose();
     this.endingPresentation?.dispose();
@@ -1283,6 +1295,7 @@ export class GameEngine {
         }
       }
       this.audioManager.update(fixedDt);
+      this.musicManager?.update(fixedDt);
     }
 
     this.anchorInteraction?.update(camPose, realityMode, true);
@@ -1356,6 +1369,7 @@ export class GameEngine {
           this.narrativeManager?.update(frameDelta);
           this.subtitleController?.update(frameDelta);
           this.audioManager?.update(frameDelta);
+          this.musicManager?.update(frameDelta);
         }
         this.endingPresentation?.update(frameDelta, pausedByHiddenTab);
       }
@@ -1582,6 +1596,7 @@ export class GameEngine {
   private updateUIForState(state: GameState): void {
     this.narrativeManager?.setPaused(state !== 'PLAYING' && state !== 'COMPLETED');
     this.audioManager?.setGameplayPaused(state === 'PAUSED' || state === 'DEFEATED' || state === 'READY');
+    this.musicManager?.setPaused(state === 'PAUSED' || state === 'DEFEATED' || state === 'READY');
     this.archivePresentation?.syncPauseView(state === 'PAUSED');
     if (state !== 'PLAYING') {
       this.archivePresentation?.closeHudCard();
@@ -1736,6 +1751,8 @@ export class GameEngine {
     void this.audioManager?.initialize().then(() => {
       this.audioManager?.play('ui.button.activate');
       this.voiceAdapter?.preloadPrologue();
+      this.musicManager?.preloadStartupEssentials();
+      this.musicManager?.reconcile('gesture_unlock');
       void this.audioManager?.resume();
     });
     this.input.requestPointerLock();
