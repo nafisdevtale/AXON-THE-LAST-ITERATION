@@ -85,5 +85,10 @@
 ---
 
 ## 7. Verification & Remaining Limitations
-- Run gates verified cleanly against final workspace build (recorded in `README.md` under `SPECIAL MECHANISM — THE DOMINO PROTOCOL`).
-- **Remaining Limitation:** Live interactive desktop Chrome/Safari WebGL visual & audio playtest remains pending human execution (headless CLI cannot inspect live GPU shader output or Pointer Lock mouse feel).
+- **`npm run typecheck`:** `PASS` (`0` TypeScript errors)
+- **`npm test`:** `PASS` (`53 / 53` test files, `141 / 141` tests passing — all `138` pre-reveal tests preserved plus `3` test blocks verifying deterministic Tests **A–K** in `tests/Phase22DominoCausalityProtocol.test.ts`)
+- **`npm run voice:validate:release`:** `PASS` (`83 / 83 READY`, `100%` licensed & SHA256 verified)
+- **`npm run music:validate:release`:** `PASS` (`40 / 40 READY`, `100%` aligned & SHA256 verified)
+- **`npm run build`:** `PASS` (`225` modules transformed in `379 ms`)
+- **`npm run release:validate-dist`:** `PASS` (`130` dist files, `47.72 MB`, `0` forbidden files)
+- **Remaining Limitation:** Live interactive desktop Chrome/Safari WebGL visual & audio playtest remains pending human execution (headless CLI cannot inspect live GPU shader output or Pointer Lock mouse feel; see `docs/MANUAL_PLAYTEST_GUIDE.md`).
