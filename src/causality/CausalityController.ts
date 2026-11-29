@@ -108,9 +108,9 @@ export class CausalityController {
   private readonly consequenceHistory: CausalConsequenceEntry[] = [];
 
   private shuttlePosition: Vec3Tuple = { ...CAUSALITY_SHUTTLE_POSITIONS.disengaged };
-  private prevShuttlePosition: Vec3Tuple = { ...CAUSALITY_SHUTTLE_POSITIONS.disengaged };
+  private readonly prevShuttlePosition = { ...CAUSALITY_SHUTTLE_POSITIONS.disengaged };
   private backupPistonPosition: Vec3Tuple = { ...CAUSALITY_PISTON_POSITIONS.stowed };
-  private prevBackupPistonPosition: Vec3Tuple = { ...CAUSALITY_PISTON_POSITIONS.stowed };
+  private readonly prevBackupPistonPosition = { ...CAUSALITY_PISTON_POSITIONS.stowed };
   private readonly tmpInterpShuttle: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
   private readonly tmpInterpPiston: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
   private activeTranslations: KinematicTranslation[] = [];
