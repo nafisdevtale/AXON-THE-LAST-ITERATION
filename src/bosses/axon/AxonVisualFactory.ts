@@ -149,6 +149,25 @@ export class AxonVisualFactory {
       satellites.push(sat);
     }
 
+    // 4b. Phase 4 Tri-Core Convergence Halo (manifests in THE LAST ITERATION)
+    const convergenceHaloGeo = this.track(new THREE.TorusGeometry(2.45, 0.045, 8, 36));
+    const convergenceHaloMat = this.track(
+      new THREE.MeshStandardMaterial({
+        color: 0xf3b45b,
+        emissive: 0x48d7f2,
+        emissiveIntensity: 1.85,
+        roughness: 0.18,
+        metalness: 0.45,
+        transparent: true,
+        opacity: 0.88,
+      }),
+    );
+    const convergenceHalo = new THREE.Mesh(convergenceHaloGeo, convergenceHaloMat);
+    convergenceHalo.name = 'axon-convergence-halo';
+    convergenceHalo.rotation.x = Math.PI * 0.5;
+    convergenceHalo.visible = false;
+    root.add(convergenceHalo);
+
     // 5. Structural protection lattice shell
     const shellGeo = this.track(new THREE.IcosahedronGeometry(2.2, 0));
     const shellMat = this.track(
@@ -218,14 +237,23 @@ export class AxonVisualFactory {
           coreMat.emissive.setHex(0x16384a);
           coreMat.emissiveIntensity = Math.max(0.08, 0.8 * (1 - defeatedAnimProgress));
           shellMesh.visible = false;
+          convergenceHalo.visible = false;
           for (const sat of satellites) sat.visible = false;
           return;
         }
 
         const t = snapshot.timeSeconds;
         const phase = snapshot.phaseIndex;
+        root.userData.visualPhase = phase;
         const chargeExpand =
-          snapshot.abilityPhaseState === 'WINDUP' ? 0.18 * snapshot.windupProgress : 0;
+          snapshot.abilityPhaseState === 'WINDUP' ? 0.24 * snapshot.windupProgress : 0;
+        const coreScale =
+          snapshot.abilityPhaseState === 'WINDUP'
+            ? 1 + 0.18 * snapshot.windupProgress
+            : snapshot.abilityPhaseState === 'ACTIVE'
+              ? 1.15
+              : 1.0 + Math.sin(t * 2.4) * 0.04;
+        coreMesh.scale.setScalar(coreScale);
 
         // Distinct structural spread per canonical phase
         const baseRadius =
@@ -255,8 +283,16 @@ export class AxonVisualFactory {
         innerRing.visible = phase >= 3;
         innerRing.rotation.x += dt * 1.3;
 
-        // Guardian resonance satellites during Phase 4
+        // Guardian resonance satellites & Convergence Halo during Phase 4
         const syncCount = snapshot.coreSyncCount ?? 0;
+        convergenceHalo.visible = phase === 4;
+        if (convergenceHalo.visible) {
+          convergenceHalo.rotation.z += dt * (snapshot.coreOverloadReady ? 1.8 : 0.85);
+          convergenceHalo.scale.setScalar(
+            1 + Math.sin(t * 3.0) * 0.06 + (snapshot.coreOverloadReady ? 0.12 : 0),
+          );
+          convergenceHaloMat.emissiveIntensity = snapshot.coreOverloadReady ? 2.5 : 1.75;
+        }
         for (let i = 0; i < satellites.length; i++) {
           const sat = satellites[i]!;
           sat.visible = phase === 4 && (i < syncCount || snapshot.coreOverloadReady === true);
@@ -319,6 +355,7 @@ export class AxonVisualFactory {
         wingRig.scale.setScalar(1);
         outerRing.scale.setScalar(1);
         shellMesh.visible = false;
+        convergenceHalo.visible = false;
         for (const sat of satellites) sat.visible = false;
         root.visible = false;
         root.position.set(initialPos.x, initialPos.y, initialPos.z);
