@@ -50,11 +50,14 @@ audio-production/               # Offline working tree (outside public/ & JS bun
 
 ---
 
-## 3. NPM Manifest & Validation Commands
+## 3. NPM Manifest, Synthesis & Validation Commands
 
-- **`npm run voice:manifest`** — Validates canonical script lock (`ALL_DIALOGUE_LINES`), hashes every line with `computeDialogueTextRevision`, scans `public/audio/voice/` + sidecar license metadata, updates `docs/VOICE_ACTING_MANIFEST.csv`, `docs/VOICE_COVERAGE_REPORT.md`, and `audio-production/manifests/voice-runtime-manifest.json`.
+- **`npm run voice:audition`** — Generates the 18 candidate voice audition MP3s + `audio-production/previews/index.html` comparison page.
+- **`npm run voice:generate`** — Offline resumable batch synthesis (`scripts/voice/generate-voices.py`) producing only missing or stale MP3s into `public/audio/voice/<character>/<line-id-slug>.mp3` and updating `audio-production/masters/asset-licenses.json` incrementally after each asset. Supports `--character`, `--chapter`, `--line-id`, `--force`, and `--check-phonemes`.
+- **`npm run voice:manifest`** — Validates canonical script lock (`ALL_DIALOGUE_LINES`), hashes every line with `computeDialogueTextRevision`, scans `public/audio/voice/` + sidecar license metadata, updates `docs/VOICE_ACTING_MANIFEST.csv`, `docs/VOICE_COVERAGE_REPORT.md`, `audio-production/manifests/voice-runtime-manifest.json`, and `src/audio/voice/GeneratedVoiceAssetMetadata.ts`.
 - **`npm run voice:dry-run`** — Previews filtered targets without writing files (supports `--character <ID>`, `--chapter <chapterId>`, `--line-id <id>`).
-- **`npm run voice:validate`** — Integrity check verifying unique IDs, unique file paths, 0 `NK-07` spoken entries, license presence on `READY` entries, and live `READY`/`PROVISIONAL`/`MISSING`/`STALE`/`INVALID` breakdown.
+- **`npm run voice:validate`** — Development integrity check verifying unique IDs, unique file paths, 0 `NK-07` spoken entries, license presence on `READY` entries, and live readiness breakdown (permits `MISSING` during text-only development).
+- **`npm run voice:validate:release`** — Strict release gate (`--strict-release`) that exits non-zero if ANY required asset is `MISSING`, `STALE`, `INVALID`, `PROVISIONAL`, fails SHA256 verification, or lacks complete Apache-2.0 redistribution provenance.
 
 ---
 
