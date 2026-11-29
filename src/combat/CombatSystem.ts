@@ -247,6 +247,7 @@ export class CombatSystem {
       impactPoint,
       hitTargetId: hitTarget?.id ?? null,
       reality: currentReality,
+      weaponId: shot.weaponId,
     });
 
     if (!hitTarget || !binding) {
