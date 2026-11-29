@@ -13,16 +13,24 @@ export interface ShieldComponentConfig {
  */
 export class ShieldComponent {
   readonly requiredReality: RealityMode | 'BOTH';
-  readonly disabledByAnchorId: string | undefined;
 
   private readonly initialState: ShieldState;
   private currentState: ShieldState;
+  private anchorId: string | undefined;
 
   constructor(config: ShieldComponentConfig = {}) {
     this.initialState = config.initialState ?? 'ACTIVE';
     this.currentState = this.initialState;
     this.requiredReality = config.requiredReality ?? 'BOTH';
-    this.disabledByAnchorId = config.disabledByAnchorId;
+    this.anchorId = config.disabledByAnchorId;
+  }
+
+  get disabledByAnchorId(): string | undefined {
+    return this.anchorId;
+  }
+
+  setDisabledByAnchorId(anchorId: string | undefined): void {
+    this.anchorId = anchorId;
   }
 
   get state(): ShieldState {
