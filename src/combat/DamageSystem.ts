@@ -135,7 +135,10 @@ export class DamageSystem {
       : 1.0;
 
     const rawDamage = request.baseDamage * multiplier;
-    const appliedDamage = target.health.applyDamage(rawDamage);
+    const effectiveDamage = target.transformIncomingDamage
+      ? target.transformIncomingDamage(rawDamage)
+      : rawDamage;
+    const appliedDamage = target.health.applyDamage(effectiveDamage);
     const targetDestroyed = target.health.isDefeated;
 
     const result: DamageResult = {
