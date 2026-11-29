@@ -7,6 +7,8 @@ export interface ViewmodelUpdateState {
   readonly isDashing: boolean;
   readonly realityMode: RealityMode;
   readonly visible: boolean;
+  readonly reducedMotion?: boolean;
+  readonly chargeRatio?: number;
 }
 
 /**
@@ -181,6 +183,21 @@ export class RendererDeviceViewmodel {
       this.devicePivot.add(prong);
     }
 
+    // 7b. Phase 14 rear cooling fins & dual capacitor coils for richer silhouette
+    const finGeo = this.trackGeo(new THREE.BoxGeometry(0.125, 0.009, 0.018));
+    for (let i = 0; i < 4; i++) {
+      const fin = new THREE.Mesh(finGeo, housingMat);
+      fin.position.set(0, 0.068, 0.04 + i * 0.026);
+      this.devicePivot.add(fin);
+    }
+    const coilGeo = this.trackGeo(new THREE.TorusGeometry(0.018, 0.004, 6, 14));
+    for (const sx of [-0.072, 0.072]) {
+      const coil = new THREE.Mesh(coilGeo, this.channelMat);
+      coil.rotation.y = Math.PI / 2;
+      coil.position.set(sx, 0.036, -0.14);
+      this.devicePivot.add(coil);
+    }
+
     // 8. Emitter pulse flash (hidden unless triggered)
     const flashGeo = this.trackGeo(new THREE.SphereGeometry(0.055, 10, 8));
     this.muzzleFlash = new THREE.Mesh(flashGeo, this.muzzleFlashMat);
@@ -233,35 +250,40 @@ export class RendererDeviceViewmodel {
     }
 
     const isDiagnostic = state.realityMode === 'DIAGNOSTIC';
-    this.amberMat.emissiveIntensity = isDiagnostic ? 2.1 : 1.25;
-    this.channelMat.emissiveIntensity = isDiagnostic ? 1.95 : 1.5;
-    this.chamberMat.emissiveIntensity = isDiagnostic ? 1.0 : 0.65;
+    const charge = Math.max(0.25, Math.min(1, state.chargeRatio ?? 1));
+    const motionScale = state.reducedMotion ? 0.15 : 1.0;
+
+    this.amberMat.emissiveIntensity = (isDiagnostic ? 2.15 : 1.2) * charge;
+    this.channelMat.color.setHex(isDiagnostic ? 0x8ef4ff : 0x62e6ff);
+    this.channelMat.emissive.setHex(isDiagnostic ? 0x48d7f2 : 0x22b8f0);
+    this.channelMat.emissiveIntensity = (isDiagnostic ? 2.0 : 1.48) * charge;
+    this.chamberMat.emissiveIntensity = (isDiagnostic ? 1.05 : 0.65) * charge;
 
     // Animated core spin (speeds up subtly on dash or diagnostic mode)
-    const coreSpeed = state.isDashing ? 9.5 : isDiagnostic ? 3.2 : 1.8;
+    const coreSpeed = (state.isDashing ? 9.5 : isDiagnostic ? 3.2 : 1.8) * (state.reducedMotion ? 0.3 : 1);
     this.coreSpin += coreSpeed * dt;
     this.energyCore.rotation.y = this.coreSpin;
-    this.energyCore.rotation.z = Math.sin(this.coreSpin * 0.7) * 0.35;
+    this.energyCore.rotation.z = Math.sin(this.coreSpin * 0.7) * 0.35 * motionScale;
     this.emitterRing.rotation.z -= coreSpeed * 0.5 * dt;
 
     // Movement & sprint sway
     const bobRate = state.isSprinting ? 11.5 : state.isMoving ? 7.8 : 1.8;
-    const bobAmpX = state.isSprinting ? 0.015 : state.isMoving ? 0.0085 : 0.0018;
-    const bobAmpY = state.isSprinting ? 0.012 : state.isMoving ? 0.0065 : 0.0022;
+    const bobAmpX = (state.isSprinting ? 0.015 : state.isMoving ? 0.0085 : 0.0018) * motionScale;
+    const bobAmpY = (state.isSprinting ? 0.012 : state.isMoving ? 0.0065 : 0.0022) * motionScale;
     this.bobPhase += bobRate * dt;
 
     const swayX = Math.cos(this.bobPhase * 0.5) * bobAmpX;
     const swayY = Math.abs(Math.sin(this.bobPhase * 0.5)) * bobAmpY;
 
     // Dash tilt & pull-back
-    const dashPullZ = state.isDashing ? 0.045 : 0;
-    const dashRoll = state.isDashing ? -0.14 : 0;
+    const dashPullZ = (state.isDashing ? 0.045 : 0) * motionScale;
+    const dashRoll = (state.isDashing ? -0.14 : 0) * motionScale;
 
     // Reality switch micro-calibration tilt
     let twitchRoll = 0;
     if (this.realityTwitchRemaining > 0) {
       this.realityTwitchRemaining = Math.max(0, this.realityTwitchRemaining - dt);
-      twitchRoll = Math.sin((this.realityTwitchRemaining / 0.16) * Math.PI) * 0.12;
+      twitchRoll = Math.sin((this.realityTwitchRemaining / 0.16) * Math.PI) * 0.12 * motionScale;
     }
 
     // Recoil spring decay
