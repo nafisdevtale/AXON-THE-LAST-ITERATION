@@ -47,7 +47,7 @@ export class RenderSystem {
   /** Apply validated Phase 13/14 graphics quality settings directly to the WebGLRenderer. */
   applyGraphicsSettings(settings: GraphicsSettingsSnapshot): void {
     if (this.disposed) return;
-    this.renderScale = Math.max(0.5, Math.min(1.0, settings.renderScale));
+    this.renderScale = Math.max(0.5, Math.min(1.25, settings.renderScale));
     this.renderer.setPixelRatio(this.computeEffectivePixelRatio());
     const shadowChanged = this.renderer.shadowMap.enabled !== settings.shadowsEnabled;
     this.renderer.shadowMap.enabled = settings.shadowsEnabled;
