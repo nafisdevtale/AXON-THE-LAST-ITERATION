@@ -250,7 +250,7 @@ export class AxonVisualFactory {
         const coreScale =
           snapshot.abilityPhaseState === 'WINDUP'
             ? 1 + 0.18 * snapshot.windupProgress
-            : snapshot.abilityPhaseState === 'ACTIVE'
+            : snapshot.abilityPhaseState === 'EXECUTING'
               ? 1.15
               : 1.0 + Math.sin(t * 2.4) * 0.04;
         coreMesh.scale.setScalar(coreScale);
