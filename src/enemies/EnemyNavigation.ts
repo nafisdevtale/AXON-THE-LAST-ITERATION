@@ -17,13 +17,33 @@ export const WORLD_PLAYABLE_BOUNDS = {
   maxZ: 19.2,
 } as const;
 
+export const ENEMY_SECTOR_BOUNDS: readonly {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}[] = [
+  WORLD_PLAYABLE_BOUNDS,
+  // Chapter 02 East Structural Foundry Wing
+  { minX: 2.0, maxX: 27.6, minZ: -62.0, maxZ: -54.4 },
+  // Chapter 03 West Dimensional Research Wing
+  { minX: -27.6, maxX: -2.0, minZ: -101.2, maxZ: -93.6 },
+  // Chapter 04 East Core Access Atrium
+  { minX: 2.0, maxX: 27.6, minZ: -142.6, maxZ: -135.0 },
+];
+
 export function isWithinPlayableBounds(pos: Vec3Tuple, margin = 0.45): boolean {
-  return (
-    pos.x >= WORLD_PLAYABLE_BOUNDS.minX + margin &&
-    pos.x <= WORLD_PLAYABLE_BOUNDS.maxX - margin &&
-    pos.z >= WORLD_PLAYABLE_BOUNDS.minZ + margin &&
-    pos.z <= WORLD_PLAYABLE_BOUNDS.maxZ - margin
-  );
+  for (const box of ENEMY_SECTOR_BOUNDS) {
+    if (
+      pos.x >= box.minX + margin &&
+      pos.x <= box.maxX - margin &&
+      pos.z >= box.minZ + margin &&
+      pos.z <= box.maxZ - margin
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -187,12 +207,7 @@ export class EnemyNavigation {
 
       const candidateX = current.x + dirX * (stepDistance + colliderRadius * 0.5);
       const candidateZ = current.z + dirZ * (stepDistance + colliderRadius * 0.5);
-      if (
-        candidateX < WORLD_PLAYABLE_BOUNDS.minX ||
-        candidateX > WORLD_PLAYABLE_BOUNDS.maxX ||
-        candidateZ < WORLD_PLAYABLE_BOUNDS.minZ ||
-        candidateZ > WORLD_PLAYABLE_BOUNDS.maxZ
-      ) {
+      if (!isWithinPlayableBounds({ x: candidateX, y: current.y, z: candidateZ }, 0.25)) {
         continue;
       }
 
