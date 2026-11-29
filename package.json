@@ -16,7 +16,13 @@
     "voice:validate": "npm run voice:build-cli && node scripts/voice/voice-pipeline.mjs --validate-only",
     "voice:validate:release": "npm run voice:build-cli && node scripts/voice/voice-pipeline.mjs --validate-only --strict-release",
     "voice:audition": "audio-production/.venv-voice/bin/python scripts/voice/generate-auditions.py",
-    "voice:generate": "audio-production/.venv-voice/bin/python scripts/voice/generate-voices.py"
+    "voice:generate": "audio-production/.venv-voice/bin/python scripts/voice/generate-voices.py",
+    "music:build-cli": "rolldown scripts/music/music-pipeline.ts --format esm --platform node --file scripts/music/music-pipeline.mjs",
+    "music:manifest": "npm run music:build-cli && node scripts/music/music-pipeline.mjs --manifest",
+    "music:dry-run": "npm run music:build-cli && node scripts/music/music-pipeline.mjs --dry-run",
+    "music:validate": "npm run music:build-cli && node scripts/music/music-pipeline.mjs --validate-only",
+    "music:validate:release": "npm run music:build-cli && node scripts/music/music-pipeline.mjs --validate-only --strict-release",
+    "music:generate": "audio-production/.venv-voice/bin/python scripts/music/render_music.py"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
