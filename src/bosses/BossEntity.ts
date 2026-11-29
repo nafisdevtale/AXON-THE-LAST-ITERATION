@@ -155,8 +155,8 @@ export class BossEntity implements CombatTarget {
   private readonly ownColliderHandles: ReadonlySet<number>;
 
   private position: Vec3Tuple;
-  private prevVisualPosition: Vec3Tuple;
-  private readonly interpVisualPosition: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+  private readonly prevVisualPosition = { x: 0, y: 0, z: 0 };
+  private readonly interpVisualPosition = { x: 0, y: 0, z: 0 };
   private yaw: number;
   private prevVisualYaw: number;
   private totalTimeSeconds = 0;
@@ -215,7 +215,9 @@ export class BossEntity implements CombatTarget {
     this.spawnPosition = { ...spawnPosition };
     this.initialYaw = initialYaw;
     this.position = { ...spawnPosition };
-    this.prevVisualPosition = { ...spawnPosition };
+    this.prevVisualPosition.x = spawnPosition.x;
+    this.prevVisualPosition.y = spawnPosition.y;
+    this.prevVisualPosition.z = spawnPosition.z;
     this.yaw = initialYaw;
     this.prevVisualYaw = initialYaw;
 
