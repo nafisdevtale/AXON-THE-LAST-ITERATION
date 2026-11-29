@@ -5,6 +5,7 @@ export interface FacilityTextureSet {
   readonly floorRoughness: THREE.CanvasTexture;
   readonly wallPanelAlbedo: THREE.CanvasTexture;
   readonly wallPanelBump: THREE.CanvasTexture;
+  readonly wallPanelRoughness: THREE.CanvasTexture;
   readonly treadAlbedo: THREE.CanvasTexture;
   readonly hazardStripe: THREE.CanvasTexture;
   readonly ventLouvers: THREE.CanvasTexture;
@@ -114,9 +115,29 @@ export function createFacilityTextures(): FacilityTextureSet {
   wCtx.lineWidth = 4;
   wCtx.strokeRect(10, 16, 492, 196);
   wCtx.strokeRect(10, 228, 492, 168);
-  // Subtle technical pinstripe
-  wCtx.fillStyle = '#2f455c';
+  // Subtle brushed alloy grain + technical seam bevels
+  wCtx.fillStyle = 'rgba(130, 175, 215, 0.045)';
+  for (let y = 22; y < 392; y += 8) {
+    wCtx.fillRect(16, y, 480, 1);
+  }
+  wCtx.strokeStyle = '#2d4156';
+  wCtx.lineWidth = 1.5;
+  wCtx.strokeRect(18, 24, 476, 180);
+  wCtx.strokeRect(18, 236, 476, 152);
+  // Subtle technical pinstripe & corner service bolts
+  wCtx.fillStyle = '#365470';
   wCtx.fillRect(18, 402, 476, 4);
+  wCtx.fillStyle = '#3c5a75';
+  for (const [bx, by] of [
+    [28, 34],
+    [484, 34],
+    [28, 194],
+    [484, 194],
+    [28, 246],
+    [484, 246],
+  ] as const) {
+    wCtx.fillRect(bx - 2, by - 2, 4, 4);
+  }
   const wallPanelAlbedo = makeTexture(wallCan, THREE.SRGBColorSpace, 4, 1);
   allTextures.push(wallPanelAlbedo);
 
@@ -132,6 +153,19 @@ export function createFacilityTextures(): FacilityTextureSet {
   bCtx.strokeRect(10, 228, 492, 168);
   const wallPanelBump = makeTexture(bumpCan, THREE.NoColorSpace, 4, 1);
   allTextures.push(wallPanelBump);
+
+  // 3b. Wall Roughness Map (matte composite interior, slightly metallic seam ribs & kickplate)
+  const [wallRoughCan, wrCtx] = createCanvas(512, 512);
+  wrCtx.fillStyle = '#c8c8c8';
+  wrCtx.fillRect(0, 0, 512, 512);
+  wrCtx.fillStyle = '#929292';
+  wrCtx.fillRect(0, 412, 512, 100);
+  wrCtx.strokeStyle = '#707070';
+  wrCtx.lineWidth = 8;
+  wrCtx.strokeRect(10, 16, 492, 196);
+  wrCtx.strokeRect(10, 228, 492, 168);
+  const wallPanelRoughness = makeTexture(wallRoughCan, THREE.NoColorSpace, 4, 1);
+  allTextures.push(wallPanelRoughness);
 
   // 4. Ramp / Step Metallic Tread Texture
   const [treadCan, tCtx] = createCanvas(256, 256);
@@ -228,6 +262,7 @@ export function createFacilityTextures(): FacilityTextureSet {
     floorRoughness,
     wallPanelAlbedo,
     wallPanelBump,
+    wallPanelRoughness,
     treadAlbedo,
     hazardStripe,
     ventLouvers,
