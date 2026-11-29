@@ -70,6 +70,7 @@ export interface CombatTarget {
   readonly vulnerabilityPolicy: RealityVulnerabilityPolicy;
   readonly weakPointConfig: WeakPointConfig | null;
   readonly requiredAnchorIds: readonly string[];
+  transformIncomingDamage?(rawDamage: number): number;
   onDamageResolved?(result: DamageResult): void;
   onDestroyed?(): void;
   reset(): void;
