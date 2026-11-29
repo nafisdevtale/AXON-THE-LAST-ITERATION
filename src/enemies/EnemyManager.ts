@@ -174,6 +174,7 @@ export class EnemyManager {
     playerBodyPos: Vec3Tuple,
     currentReality: RealityMode,
     isPlaying: boolean,
+    playerCrouched = false,
   ): void {
     if (!isPlaying || fixedDt <= 0) return;
 
@@ -188,7 +189,7 @@ export class EnemyManager {
     let anyUpdated = false;
     for (const enemy of this.enemies.values()) {
       if (enemy.isDead) continue;
-      enemy.updateAI(stepDt, playerEyePos, playerBodyPos, currentReality);
+      enemy.updateAI(stepDt, playerEyePos, playerBodyPos, currentReality, playerCrouched);
       anyUpdated = true;
     }
 
