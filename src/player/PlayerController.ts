@@ -75,7 +75,7 @@ export class PlayerController {
   private smoothedFootToEyeHeight: number;
   private previousFootToEyeHeight: number;
   private currentPosition: Vec3Tuple;
-  private previousPosition: Vec3Tuple;
+  private readonly previousPosition = { x: 0, y: 0, z: 0 };
   private currentFootY: number;
   private previousFootY: number;
 
@@ -104,7 +104,9 @@ export class PlayerController {
     const initHalf =
       this.physics.getActiveCapsuleHalfHeight?.() ?? this.physics.config.capsuleHalfHeight;
     this.currentFootY = this.currentPosition.y - initHalf - this.physics.config.capsuleRadius;
-    this.previousPosition = { ...this.currentPosition };
+    this.previousPosition.x = this.currentPosition.x;
+    this.previousPosition.y = this.currentPosition.y;
+    this.previousPosition.z = this.currentPosition.z;
     this.previousFootY = this.currentFootY;
     this.previousFootToEyeHeight = this.smoothedFootToEyeHeight;
   }
