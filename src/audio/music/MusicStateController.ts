@@ -42,8 +42,8 @@ export class MusicStateController {
   private readonly postCombatHoldSeconds: number;
 
   public constructor(options?: {
-    readonly detectionStabilizationSeconds?: number;
-    readonly postCombatHoldSeconds?: number;
+    readonly detectionStabilizationSeconds?: number | undefined;
+    readonly postCombatHoldSeconds?: number | undefined;
   }) {
     this.detectionStabilizationSeconds =
       options?.detectionStabilizationSeconds ??
