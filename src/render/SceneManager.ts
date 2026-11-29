@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { AnchorVisualDriver } from '../anchors/AnchorActionExecutor';
 import type { RealityMode } from '../reality/RealityTypes';
+import type { GraphicsSettingsSnapshot } from '../ui/UITypes';
 import type { GreyboxLabLayout } from '../world/GreyboxLabLayout';
 import type { WorldLayoutBundle } from '../world/WorldLayout';
 import type { WorldRegionId } from '../world/WorldTypes';
@@ -51,6 +52,9 @@ export class SceneManager {
   private activeRegionId: WorldRegionId = 'research-sector';
   private activeRealityMode: RealityMode = 'RENDERED';
   private readonly renderedBg = new THREE.Color(0x080f18);
+  private baseFov = BASE_FOV;
+  private fogDensityScale = 1.0;
+  private reducedMotion = false;
   private transitionPulseRemaining = 0;
   private dashFovOffset = 0;
   private dashFovActive = false;
@@ -97,6 +101,52 @@ export class SceneManager {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Apply validated graphics settings (FOV, shadow casting, shadow map size, atmosphere density). */
+  applyGraphicsSettings(settings: GraphicsSettingsSnapshot): void {
+    if (this.disposed) return;
+    this.baseFov = Math.max(60, Math.min(100, settings.fov));
+    this.camera.fov = this.baseFov + this.dashFovOffset;
+    this.camera.updateProjectionMatrix();
+
+    this.dirLight.castShadow = settings.shadowsEnabled;
+    if (
+      this.dirLight.shadow.mapSize.x !== settings.shadowMapSize ||
+      this.dirLight.shadow.mapSize.y !== settings.shadowMapSize
+    ) {
+      this.dirLight.shadow.mapSize.set(settings.shadowMapSize, settings.shadowMapSize);
+      if (this.dirLight.shadow.map) {
+        this.dirLight.shadow.map.dispose();
+        this.dirLight.shadow.map = null;
+      }
+      this.dirLight.shadow.needsUpdate = true;
+    }
+
+    this.fogDensityScale =
+      settings.effectsQuality === 'LOW' ? 0.85 : settings.effectsQuality === 'MEDIUM' ? 0.95 : 1.0;
+    this.applyRegionLightingProfile(this.activeRegionId, this.activeRealityMode);
+  }
+
+  /** Suppress rapid FOV pulses and animated facility drift under Reduced Motion accessibility mode. */
+  setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = reduced;
+    if (reduced) {
+      this.transitionPulseRemaining = 0;
+      this.dashFovOffset = 0;
+      if (Math.abs(this.camera.fov - this.baseFov) > 0.005) {
+        this.camera.fov = this.baseFov;
+        this.camera.updateProjectionMatrix();
+      }
+    }
+  }
+
+  getReducedMotion(): boolean {
+    return this.reducedMotion;
+  }
+
+  getBaseFov(): number {
+    return this.baseFov;
+  }
+
   /** Build the detailed AETHERION research facility aligned to the layout colliders. */
   buildGreyboxLab(layout: GreyboxLabLayout, worldBundle?: WorldLayoutBundle): void {
     if (this.disposed) return;
@@ -124,7 +174,9 @@ export class SceneManager {
     }
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.setHex(isDiagnostic ? profile.diagnosticBgHex : profile.renderedBgHex);
-      this.scene.fog.density = isDiagnostic ? profile.diagnosticFogDensity : profile.renderedFogDensity;
+      this.scene.fog.density =
+        (isDiagnostic ? profile.diagnosticFogDensity : profile.renderedFogDensity) *
+        this.fogDensityScale;
     }
     if (!isDiagnostic) {
       this.hemiLight.color.setHex(profile.renderedHemiSkyHex);
@@ -146,7 +198,9 @@ export class SceneManager {
     }
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.setHex(isDiagnostic ? profile.diagnosticBgHex : profile.renderedBgHex);
-      this.scene.fog.density = isDiagnostic ? profile.diagnosticFogDensity : profile.renderedFogDensity;
+      this.scene.fog.density =
+        (isDiagnostic ? profile.diagnosticFogDensity : profile.renderedFogDensity) *
+        this.fogDensityScale;
     }
 
     if (isDiagnostic) {
@@ -187,7 +241,7 @@ export class SceneManager {
       }
     }
 
-    if (triggerPulse) {
+    if (triggerPulse && !this.reducedMotion) {
       this.transitionPulseRemaining = TRANSITION_FOV_PULSE_DURATION;
     }
   }
@@ -200,23 +254,23 @@ export class SceneManager {
   /** Advance subtle animated facility details and reality/dash FOV effects. */
   update(deltaSeconds: number): void {
     if (this.disposed) return;
-    this.facility?.update(deltaSeconds);
+    this.facility?.update(this.reducedMotion ? deltaSeconds * 0.15 : deltaSeconds);
 
     let realityFovOffset = 0;
-    if (this.transitionPulseRemaining > 0) {
+    if (!this.reducedMotion && this.transitionPulseRemaining > 0) {
       this.transitionPulseRemaining = Math.max(0, this.transitionPulseRemaining - deltaSeconds);
       const t = this.transitionPulseRemaining / TRANSITION_FOV_PULSE_DURATION;
       realityFovOffset = Math.sin(t * Math.PI) * 1.6;
     }
 
-    const targetDashFov = this.dashFovActive ? DASH_FOV_EXPANSION : 0;
+    const targetDashFov = !this.reducedMotion && this.dashFovActive ? DASH_FOV_EXPANSION : 0;
     const rate = this.dashFovActive ? 28 : 14;
     this.dashFovOffset += (targetDashFov - this.dashFovOffset) * (1 - Math.exp(-rate * deltaSeconds));
-    if (!this.dashFovActive && Math.abs(this.dashFovOffset) < 0.01) {
+    if ((!this.dashFovActive || this.reducedMotion) && Math.abs(this.dashFovOffset) < 0.01) {
       this.dashFovOffset = 0;
     }
 
-    const targetFov = BASE_FOV + realityFovOffset + this.dashFovOffset;
+    const targetFov = this.baseFov + realityFovOffset + this.dashFovOffset;
     if (Math.abs(this.camera.fov - targetFov) > 0.005) {
       this.camera.fov = targetFov;
       this.camera.updateProjectionMatrix();
