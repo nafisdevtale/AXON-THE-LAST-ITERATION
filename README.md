@@ -69,7 +69,7 @@ npm run preview
 ## Verification & Packaging Commands
 ```bash
 npm run typecheck               # Strict TypeScript check (0 errors)
-npm test                        # Run all 52 Vitest test files (138 tests)
+npm test                        # Run all 53 Vitest test files (141 tests)
 npm run voice:validate:release  # Validate 83/83 voice MP3s, SHA256 & licenses
 npm run music:validate:release  # Validate 40/40 music MP3s, SHA256 & alignment
 npm run release:validate-dist   # Validate dist/ & update docs/RELEASE_ASSET_MANIFEST.json
