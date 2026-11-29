@@ -466,6 +466,7 @@ export class GameEngine {
       this.sceneManager.scene.add(this.causalityVisuals.group);
       this.causalityController = new CausalityController({
         physics: this.physics,
+        raycaster: this.physics,
         eventBus: this.eventBus,
         visualDriver: this.causalityVisuals,
         objectDriver: this.sceneManager.getAnchorVisualDriver(),
