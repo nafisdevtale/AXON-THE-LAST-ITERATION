@@ -38,15 +38,17 @@ export function createFacilityMaterials(textures: FacilityTextureSet): FacilityM
   const wallComposite = new THREE.MeshStandardMaterial({
     map: textures.wallPanelAlbedo,
     bumpMap: textures.wallPanelBump,
-    bumpScale: 0.035,
+    bumpScale: 0.04,
+    roughnessMap: textures.wallPanelRoughness,
     roughness: 0.72,
-    metalness: 0.22,
+    metalness: 0.24,
   });
 
   const corridorWall = new THREE.MeshStandardMaterial({
     map: textures.wallPanelAlbedo,
     bumpMap: textures.wallPanelBump,
-    bumpScale: 0.04,
+    bumpScale: 0.045,
+    roughnessMap: textures.wallPanelRoughness,
     color: 0xd0e2f2,
     roughness: 0.66,
     metalness: 0.28,
