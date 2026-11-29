@@ -9,7 +9,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "voice:build-cli": "rolldown scripts/voice/voice-pipeline.ts --format esm --platform node --file scripts/voice/voice-pipeline.mjs",
+    "voice:manifest": "npm run voice:build-cli && node scripts/voice/voice-pipeline.mjs --manifest",
+    "voice:dry-run": "npm run voice:build-cli && node scripts/voice/voice-pipeline.mjs --dry-run",
+    "voice:validate": "npm run voice:build-cli && node scripts/voice/voice-pipeline.mjs --validate-only"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
