@@ -1,28 +1,30 @@
 # AXON: THE LAST ITERATION — Voice Coverage Report
 
-**Phase:** `12B — Character Voice Acting (Infrastructure & Production Inventory)`  
+**Phase:** `12B — Character Voice Acting`  
 **Total Required Unique Assets:** 83  
-**Approved Playable Assets (`READY`):** 0 (0%)  
+**Approved Playable Assets (`READY`):** 83 (100%)  
 **Provisional Assets (`PROVISIONAL`):** 0  
-**Missing Assets (`MISSING`):** 83  
-**Stale / Invalid Assets:** 0
+**Missing Assets (`MISSING`):** 0  
+**Stale / Invalid Assets:** 0  
+**Total Compressed Runtime Size:** 9.42 MB (9,877,488 bytes)  
+**Total Measured Dialogue Duration:** 611.65 s (10.19 min)
 
-> [!NOTE]
-> No commercially cleared offline speech engine (`piper`, `kokoro`, `sherpa-onnx`) or licensed human voice recordings are installed in this environment. Missing recordings are accurately marked `MISSING` rather than counting placeholders or unverified macOS `say` system voices toward completion.
+> [!TIP]
+> All **83 / 83** required runtime MP3 assets are present under `public/audio/voice/`, verified for SHA256 integrity, script revision match, duration, and **Apache-2.0** commercial redistribution clearance (`hexgrad/Kokoro-82M v1.0`). Total compressed runtime size: **9.42 MB** (9,877,488 bytes); total measured dialogue duration: **611.65 s** (10.19 min).
 
 ---
 
 ## 1. Coverage by Character
 
-| Character | Required | Ready | Provisional | Missing | License Status |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| `EVE` | 39 | 0 | 0 | 39 | `UNRESOLVED_PENDING_SOURCE` |
-| `AXON` | 10 | 0 | 0 | 10 | `UNRESOLVED_PENDING_SOURCE` |
-| `SENTINEL` | 6 | 0 | 0 | 6 | `UNRESOLVED_PENDING_SOURCE` |
-| `MASON` | 6 | 0 | 0 | 6 | `UNRESOLVED_PENDING_SOURCE` |
-| `PARADOX` | 6 | 0 | 0 | 6 | `UNRESOLVED_PENDING_SOURCE` |
-| `DR_MIRA_SEN` | 9 | 0 | 0 | 9 | `UNRESOLVED_PENDING_SOURCE` |
-| `SYSTEM` | 7 | 0 | 0 | 7 | `UNRESOLVED_PENDING_SOURCE` |
+| Character | Voice ID | Required | Ready | Provisional | Missing | License Status |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| `EVE` | `af_heart` | 39 | 39 | 0 | 0 | `APACHE-2.0-KOKORO-82M-V1.0` |
+| `AXON` | `bm_george` | 10 | 10 | 0 | 0 | `APACHE-2.0-KOKORO-82M-V1.0` |
+| `SENTINEL` | `am_fenrir` | 6 | 6 | 0 | 0 | `APACHE-2.0-KOKORO-82M-V1.0` |
+| `MASON` | `am_onyx` | 6 | 6 | 0 | 0 | `APACHE-2.0-KOKORO-82M-V1.0` |
+| `PARADOX` | `bm_fable` | 6 | 6 | 0 | 0 | `APACHE-2.0-KOKORO-82M-V1.0` |
+| `DR_MIRA_SEN` | `bf_emma` | 9 | 9 | 0 | 0 | `APACHE-2.0-KOKORO-82M-V1.0` |
+| `SYSTEM` | `af_kore` | 7 | 7 | 0 | 0 | `APACHE-2.0-KOKORO-82M-V1.0` |
 
 ---
 
@@ -30,11 +32,11 @@
 
 | Chapter | Required | Ready | Provisional | Missing |
 | :--- | :---: | :---: | :---: | :---: |
-| `prologue` | 13 | 0 | 0 | 13 |
-| `chapter-01` | 19 | 0 | 0 | 19 |
-| `chapter-02` | 15 | 0 | 0 | 15 |
-| `chapter-03` | 16 | 0 | 0 | 16 |
-| `chapter-04` | 20 | 0 | 0 | 20 |
+| `prologue` | 13 | 13 | 0 | 0 |
+| `chapter-01` | 19 | 19 | 0 | 0 |
+| `chapter-02` | 15 | 15 | 0 | 0 |
+| `chapter-03` | 16 | 16 | 0 | 0 |
+| `chapter-04` | 20 | 20 | 0 | 0 |
 
 ---
 
