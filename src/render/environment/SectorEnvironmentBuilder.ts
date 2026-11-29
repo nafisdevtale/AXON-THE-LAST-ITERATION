@@ -121,12 +121,74 @@ export function buildSectorEnvironment(
     realityRegistry,
   );
 
+  // 5. Phase 14 lightweight animated kinetic landmarks (zero colliders/physics impact)
+  const landmarkRingGeo = tracker.trackGeometry(new THREE.TorusGeometry(1.65, 0.045, 8, 28));
+  const landmarkCoreGeo = tracker.trackGeometry(new THREE.OctahedronGeometry(0.28, 0));
+  const animatedLandmarks: Array<{
+    ring: THREE.Mesh;
+    core: THREE.Mesh;
+    baseY: number;
+    spinSpeed: number;
+    phaseOffset: number;
+  }> = [];
+
+  const landmarkSpecs = [
+    { name: 'kinetic-awakening-halo', x: -7.5, y: 4.55, z: 31.0, mat: materials.emissiveCyan, speed: 0.55 },
+    { name: 'kinetic-foundry-rotor', x: 15.6, y: 4.65, z: -58.2, mat: materials.emissiveAmber, speed: -0.72 },
+    { name: 'kinetic-dimensional-ring', x: -15.6, y: 4.65, z: -97.4, mat: materials.emissiveBlue, speed: 0.95 },
+    { name: 'kinetic-core-crown', x: 0, y: 5.55, z: -161.0, mat: materials.emissiveCyan, speed: 0.68 },
+  ] as const;
+
+  for (let i = 0; i < landmarkSpecs.length; i++) {
+    const spec = landmarkSpecs[i]!;
+    const ring = new THREE.Mesh(landmarkRingGeo, spec.mat);
+    ring.name = spec.name;
+    ring.position.set(spec.x, spec.y, spec.z);
+    ring.rotation.x = Math.PI * 0.42;
+    root.add(ring);
+
+    const core = new THREE.Mesh(landmarkCoreGeo, spec.mat);
+    core.position.set(spec.x, spec.y, spec.z);
+    root.add(core);
+
+    realityRegistry.register({
+      object: ring,
+      visibility: 'BOTH',
+      diagnosticMaterial: diagnosticMaterials.amberMarkerCore,
+    });
+    realityRegistry.register({
+      object: core,
+      visibility: 'BOTH',
+      diagnosticMaterial: diagnosticMaterials.amberMarkerCore,
+    });
+
+    animatedLandmarks.push({
+      ring,
+      core,
+      baseY: spec.y,
+      spinSpeed: spec.speed,
+      phaseOffset: i * 1.35,
+    });
+  }
+
+  let envTime = 0;
+
   return {
-    propCount: propHandle.propCount,
+    propCount: propHandle.propCount + animatedLandmarks.length * 2,
     signCount: signHandle.signCount,
     structuralColumnCount: SECTOR_RIB_POSITIONS.length,
     update(deltaSeconds: number): void {
       propHandle.update(deltaSeconds);
+      const dt = Math.min(0.1, Math.max(0, deltaSeconds));
+      envTime += dt;
+      for (const lm of animatedLandmarks) {
+        lm.ring.rotation.z += lm.spinSpeed * dt;
+        lm.ring.rotation.y += lm.spinSpeed * 0.4 * dt;
+        lm.core.rotation.y -= lm.spinSpeed * 1.4 * dt;
+        lm.core.position.y = lm.baseY + Math.sin(envTime * 1.8 + lm.phaseOffset) * 0.14;
+      }
+      materials.emissiveCyan.emissiveIntensity = 1.38 + Math.sin(envTime * 2.0) * 0.14;
+      materials.emissiveAmber.emissiveIntensity = 1.28 + Math.cos(envTime * 1.7) * 0.14;
     },
     dispose(): void {
       instancedCols.dispose();
