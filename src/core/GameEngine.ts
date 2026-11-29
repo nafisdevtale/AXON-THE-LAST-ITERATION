@@ -64,6 +64,9 @@ import { CombatEffectsManager } from '../render/CombatEffectsManager';
 import { RendererDeviceViewmodel } from '../render/RendererDeviceViewmodel';
 import { RenderSystem } from '../render/RenderSystem';
 import { SceneManager } from '../render/SceneManager';
+import { CampaignTelemetry } from '../gameplay/CampaignTelemetry';
+import type { DifficultyId } from '../gameplay/DifficultyConfig';
+import { DifficultyManager } from '../gameplay/DifficultyManager';
 import {
   UIScreenController,
   type UIScreenDomElements,
@@ -233,6 +236,8 @@ export class GameEngine {
   private voiceAdapter: WebAudioVoiceAdapter | null = null;
   private musicManager: MusicManager | null = null;
   private readonly userSettings = new UserSettingsManager();
+  private readonly difficultyManager = new DifficultyManager();
+  private readonly campaignTelemetry: CampaignTelemetry;
   private uiScreenController: UIScreenController | null = null;
   private hasStartedSession = false;
   private readonly visitedRegions = new Set<WorldRegionId>();
@@ -290,8 +295,13 @@ export class GameEngine {
     );
 
     this.bindEvents();
+    this.campaignTelemetry = new CampaignTelemetry(
+      this.eventBus,
+      this.difficultyManager.getSnapshot().activeDifficulty,
+    );
     this.initPhase13UI();
     this.applyUserSettings(this.userSettings.getSnapshot());
+    this.applyDifficultySnapshot();
   }
 
   /** Asynchronously initialize Rapier physics, facility, anchors, puzzles, combat, campaign, and enter READY. */
@@ -619,6 +629,7 @@ export class GameEngine {
       this.campaignManager.startCampaign(true);
       this.updateCampaignHud();
       this.applyUserSettings(this.userSettings.getSnapshot());
+      this.applyDifficultySnapshot();
 
       this.input.setRealityToggleHandler(() => {
         this.realityManager.toggle();
@@ -707,6 +718,14 @@ export class GameEngine {
     return this.campaignManager;
   }
 
+  getDifficultySnapshot() {
+    return this.difficultyManager.getSnapshot();
+  }
+
+  getTelemetrySummary() {
+    return this.campaignTelemetry.getSummary();
+  }
+
   /**
    * Internal harness API for applying player damage in automated tests or dev verification
    * without introducing a permanent public debug keybind.
@@ -755,6 +774,9 @@ export class GameEngine {
     this.audioEventRouter?.resetSession();
     this.audioManager?.resetSession(CAMPAIGN_INITIAL_SPAWN, CAMPAIGN_INITIAL_YAW_RAD);
     this.musicManager?.resetFull();
+    this.difficultyManager.commitPendingOnSafeBoundary();
+    this.applyDifficultySnapshot();
+    this.campaignTelemetry.reset(this.difficultyManager.getSnapshot().activeDifficulty);
     this.campaignManager?.resetSession(true);
     this.syncCameraPose();
     this.updateRealityHud('RENDERED');
@@ -802,6 +824,9 @@ export class GameEngine {
       ck.safePlayerPosition,
       ck.safePlayerYaw,
     );
+    this.difficultyManager.commitPendingOnSafeBoundary();
+    this.applyDifficultySnapshot();
+    this.campaignTelemetry.recordCheckpointRestore();
     this.campaignManager?.reconcileAfterBossCheckpoint(ck.bossId);
     this.syncCameraPose();
     this.updateRealityHud('RENDERED');
@@ -845,6 +870,9 @@ export class GameEngine {
       ck.safePosition,
       ck.safeYawRad,
     );
+    this.difficultyManager.commitPendingOnSafeBoundary();
+    this.applyDifficultySnapshot();
+    this.campaignTelemetry.recordCheckpointRestore();
     this.syncCameraPose();
     this.updateRealityHud('RENDERED');
     this.updateHealthHud();
@@ -884,6 +912,7 @@ export class GameEngine {
     window.removeEventListener('keydown', this.handleWindowKeyDown);
     this.uiScreenController?.dispose();
     this.uiScreenController = null;
+    this.campaignTelemetry.dispose();
 
     this.audioSettingsUI?.dispose();
     this.musicManager?.dispose();
@@ -1136,6 +1165,8 @@ export class GameEngine {
         }
       }),
       this.eventBus.on('boss:defeated', ({ displayName }) => {
+        this.difficultyManager.commitPendingOnSafeBoundary();
+        this.applyDifficultySnapshot();
         this.showStatusBanner(`${displayName} // GUARDIAN NEUTRALIZED`);
       }),
       this.eventBus.on('guardianCore:collected', ({ displayName }) => {
@@ -1293,6 +1324,7 @@ export class GameEngine {
     this.puzzleManager?.checkPlayerPosition(bodyPos);
     this.encounterManager?.checkPlayerPosition(bodyPos);
     this.campaignManager?.updateFixed(fixedDt, false);
+    this.campaignTelemetry.update(fixedDt);
     this.narrativeManager?.update(fixedDt);
     this.subtitleController?.update(fixedDt);
     this.archivePresentation?.update(fixedDt);
@@ -1895,9 +1927,16 @@ export class GameEngine {
       this.userSettings.subscribe((snap) => {
         this.applyUserSettings(snap);
       }),
+      this.difficultyManager.subscribe(() => {
+        this.applyDifficultySnapshot();
+      }),
     );
 
     if (!this.dom.uiScreenDom) return;
+    if (this.dom.uiScreenDom.titleDifficultySelect) {
+      this.dom.uiScreenDom.titleDifficultySelect.value =
+        this.difficultyManager.getSnapshot().activeDifficulty;
+    }
     this.uiScreenController = new UIScreenController(this.dom.uiScreenDom, this.userSettings, {
       onNewGame: () => {
         if (this.hasStartedSession) {
@@ -1933,6 +1972,15 @@ export class GameEngine {
       onRetryInit: () => {
         window.location.reload();
       },
+      onDifficultyChange: (difficulty: DifficultyId) => {
+        const res = this.difficultyManager.requestDifficulty(
+          difficulty,
+          this.bossManager?.hasActiveBoss ?? false,
+        );
+        if (!res.appliedImmediately) {
+          this.showStatusBanner(`DIFFICULTY QUEUED (${difficulty}) // APPLIES AT NEXT CHECKPOINT`);
+        }
+      },
       getJournalContext: () => this.buildJournalContext(),
       onUiClickSound: () => {
         void this.audioManager?.initialize().then(() => {
@@ -1940,6 +1988,24 @@ export class GameEngine {
         });
       },
     });
+  }
+
+  private applyDifficultySnapshot(): void {
+    const snap = this.difficultyManager.getSnapshot();
+    this.combatSystem?.setDifficultyScaling(
+      snap.profile.incomingDamageMultiplier,
+      snap.profile.playerDamageMultiplier,
+    );
+    this.campaignTelemetry.setDifficulty(snap.activeDifficulty);
+    if (this.dom.uiScreenDom?.titleDifficultySelect) {
+      this.dom.uiScreenDom.titleDifficultySelect.value =
+        snap.pendingDifficulty ?? snap.activeDifficulty;
+    }
+    if (this.dom.hudDifficultyBadge) {
+      this.dom.hudDifficultyBadge.textContent = snap.activeDifficulty;
+      this.dom.hudDifficultyBadge.classList.toggle('is-story', snap.activeDifficulty === 'STORY');
+      this.dom.hudDifficultyBadge.classList.toggle('is-hard', snap.activeDifficulty === 'HARD');
+    }
   }
 
   private startOrResumeGameplay(): void {
