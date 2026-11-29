@@ -156,6 +156,14 @@ export class UIScreenController {
     return this.activeMode;
   }
 
+  public getActiveSettingsTab(): SettingsTabId {
+    return this.activeSettingsTab;
+  }
+
+  public getActiveJournalTab(): JournalTabId {
+    return this.activeJournalTab;
+  }
+
   public setLoadingStage(stage: LoadingStageId): void {
     const info = LOADING_STAGE_MAP[stage];
     this.dom.loadingStageText.textContent = info.label;
