@@ -520,18 +520,11 @@ export class AudioEventRouter {
         }
       }),
       this.eventBus.on('dialogue:lineStarted', ({ channel }) => {
-        this.audio.getMixer().setDialogueDucking(true);
         if (channel === 'AXON_TRANSMISSION') {
           this.audio.play('narrative.channel.axon');
         } else if (channel === 'EVE_COMMS') {
           this.audio.play('narrative.channel.eve');
         }
-      }),
-      this.eventBus.on('dialogue:lineCompleted', () => {
-        this.audio.getMixer().setDialogueDucking(false);
-      }),
-      this.eventBus.on('dialogue:lineInterrupted', () => {
-        this.audio.getMixer().setDialogueDucking(false);
       }),
       this.eventBus.on('narrative:endingStarted', () => {
         this.audio.play('narrative.ending.transition');
