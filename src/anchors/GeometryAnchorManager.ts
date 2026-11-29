@@ -154,6 +154,16 @@ export class GeometryAnchorManager {
     }
   }
 
+  /** Forward render-frame interpolation for active TRANSLATE anchors. */
+  syncInterpolatedVisuals(alpha: number): void {
+    this.executor.syncInterpolatedVisuals(alpha);
+  }
+      if (record && record.state === 'ACTIVATING') {
+        this.completeActivation(record);
+      }
+    }
+  }
+
   /** Explicitly unlock or deactivate an anchor programmatically if required by a puzzle/event. */
   setAnchorState(anchorId: string, nextState: AnchorLifecycleState): void {
     const record = this.anchors.get(anchorId);
