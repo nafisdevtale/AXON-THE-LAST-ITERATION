@@ -22,7 +22,21 @@ import type {
 import type { HealthChangedPayload } from '../combat/HealthComponent';
 import type { EnemyAudioCue, EnemyClassId, EnemyStateId } from '../enemies/EnemyTypes';
 import type { PuzzleAudioCue, PuzzleProgress, PuzzleState } from '../puzzles/PuzzleTypes';
+import type {
+  CausalBackupPowerState,
+  CausalCircuitCondition,
+  CausalGridCondition,
+  CausalMachineryState,
+  CausalOutcomeKind,
+  CausalitySnapshot,
+  CausalityTargetInfo,
+} from '../causality/CausalityTypes';
 import type { RealityAudioCue, RealityMode } from '../reality/RealityTypes';
+import type {
+  UnrenderPowerStationTargetInfo,
+  UnrenderSnapshot,
+  UnrenderState,
+} from '../reality/UnrenderTypes';
 import type {
   CampaignAudioCue,
   CampaignStoryTriggerId,
@@ -143,6 +157,95 @@ export interface EngineEventMap {
     attempted: RealityMode;
     reason: string;
   };
+  'unrender:stateChanged': {
+    from: UnrenderState;
+    to: UnrenderState;
+    snapshot: UnrenderSnapshot;
+  };
+  'unrender:energyChanged': {
+    energy: number;
+    maxEnergy: number;
+    normalized: number;
+    drainPerSecond: number;
+  };
+  'unrender:lowEnergy': {
+    energy: number;
+    threshold: number;
+    estimatedSecondsRemaining: number;
+  };
+  'unrender:criticalEnergy': {
+    energy: number;
+    threshold: number;
+    estimatedSecondsRemaining: number;
+  };
+  'unrender:depleted': {
+    safeReturnPending: boolean;
+  };
+  'unrender:safeReturnPending': {
+    reason: string;
+  };
+  'unrender:safeReturnCompleted': {
+    state: UnrenderState;
+  };
+  'unrender:rechargeStarted': {
+    stationId: string;
+    stationLabel: string;
+    durationSeconds: number;
+  };
+  'unrender:rechargeCompleted': {
+    stationId: string;
+    stationLabel: string;
+    energy: number;
+  };
+  'unrender:rechargeCancelled': {
+    stationId: string;
+    reason: string;
+  };
+  'unrender:emergencySurge': {
+    amount: number;
+    energy: number;
+    source: 'BOSS_PHASE' | 'BOSS_EMERGENCY_CAPACITOR';
+  };
+  'unrender:stationTargeted': UnrenderPowerStationTargetInfo | null;
+  'causality:terminalTargeted': CausalityTargetInfo | null;
+  'causality:terminalActivated': {
+    terminalId: string;
+    circuitCondition: CausalCircuitCondition;
+    activationCount: number;
+  };
+  'causality:powerTransferred': {
+    target: 'MAIN' | 'BACKUP';
+    faultDetected: boolean;
+    gridCondition: CausalGridCondition;
+  };
+  'causality:circuitResolved': {
+    circuitCondition: CausalCircuitCondition;
+    source: 'ANCHOR_REPAIR' | 'SYSTEM_VALIDATION';
+  };
+  'causality:powerIsolated': {
+    reason: string;
+    gridCondition: CausalGridCondition;
+  };
+  'causality:backupActivated': {
+    backupPowerState: CausalBackupPowerState;
+    emergencyRechargeAvailable: boolean;
+  };
+  'causality:machineryChanged': {
+    mainMachineryState: CausalMachineryState;
+    shuttleOperational: boolean;
+    backupPistonActive: boolean;
+  };
+  'causality:routeChanged': {
+    route: 'MAIN' | 'MAINTENANCE';
+    accessible: boolean;
+  };
+  'causality:objectiveResolved': {
+    objectiveId: string;
+    outcome: CausalOutcomeKind;
+  };
+  'causality:stateChanged': {
+    snapshot: CausalitySnapshot;
+  };
   'anchor:targeted': AnchorTargetInfo | null;
   'anchor:stateChanged': {
     anchorId: string;
@@ -183,6 +286,7 @@ export interface EngineEventMap {
     impactPoint: Vec3Tuple;
     hitTargetId: string | null;
     reality: RealityMode;
+    weaponId?: WeaponId;
   };
   'combat:hit': DamageResult;
   'combat:miss': { impactPoint: Vec3Tuple; hitGeometry: boolean };
