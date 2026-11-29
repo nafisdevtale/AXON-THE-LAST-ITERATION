@@ -221,9 +221,11 @@ export interface AudioBackendBufferLike {
 export interface AudioBackendBufferSourceLike extends AudioBackendNodeLike {
   buffer: AudioBackendBufferLike | null;
   loop: boolean;
+  loopStart?: number;
+  loopEnd?: number;
   readonly playbackRate: AudioBackendParamLike;
   onended: (() => void) | null;
-  start(when?: number): void;
+  start(when?: number, offset?: number, duration?: number): void;
   stop(when?: number): void;
 }
 
