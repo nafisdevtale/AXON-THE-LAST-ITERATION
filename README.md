@@ -134,7 +134,7 @@ flowchart TD
 
 ### Technical Architecture & Verification (`DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md`)
 - Core modules: `src/causality/CausalityTypes.ts`, `src/causality/CausalityConfig.ts`, `src/causality/CausalityController.ts`, `src/causality/CausalityVisualController.ts`, integrated through `TypedEventBus` (`causality:*`), `StructuralSector.ts`, `AnchorInteractionSystem.ts`, `UnrenderPowerStationManager.ts`, `CampaignManager.ts`, `AudioEventRouter.ts`, and `GameEngine.ts`.
-- Verification results and full engineering audit are documented in [DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md](./DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md). Live gameplay screenshots are omitted intentionally pending manual browser playtesting (`docs/MANUAL_PLAYTEST_GUIDE.md`).
+- **Verified Results (2026-11-29):** `npm run typecheck` (`0` errors), `npm test` (`53/53` files, `141/141` tests including `tests/Phase22DominoCausalityProtocol.test.ts` Tests A–K), `npm run voice:validate:release` (`83/83 READY`), `npm run music:validate:release` (`40/40 READY`), `npm run build` (`225` modules), `npm run release:validate-dist` (`130` dist files, `47.72 MB`, `0` forbidden files). Full audit in [DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md](./DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md). Live gameplay screenshots are omitted intentionally pending manual browser playtesting (`docs/MANUAL_PLAYTEST_GUIDE.md`).
 
 ---
 
