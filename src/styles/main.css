@@ -1896,3 +1896,291 @@ body.a11y-reduced-flash .dash-fx {
   opacity: 0.28 !important;
   animation: none !important;
 }
+
+/* Weapon HUD, Ammo Readout & Unlocked Slot Indicators */
+.hud-weapon-card {
+  min-width: 246px;
+}
+
+.hud-weapon-ammo {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #e6f6ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-weapon-ammo.is-low {
+  color: #f6c453;
+}
+
+.hud-weapon-ammo.is-empty {
+  color: #ff6b6b;
+}
+
+.hud-weapon-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.hud-weapon-slots {
+  display: flex;
+  gap: 5px;
+}
+
+.hud-weapon-slot {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: var(--axon-text-secondary);
+  background: rgba(18, 29, 43, 0.72);
+  border: 1px solid rgba(163, 181, 199, 0.24);
+}
+
+.hud-weapon-slot.is-active {
+  color: #07111a;
+  background: #6ee7ff;
+  border-color: #9bf1ff;
+}
+
+.hud-status.is-crouched {
+  color: #ffd37a;
+  border-color: rgba(246, 196, 83, 0.55);
+}
+
+/* Lightweight Optical Scope Overlay (AETHER AK-47 ADS) */
+.hud-scope-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    circle at center,
+    rgba(12, 26, 38, 0.0) 0%,
+    rgba(12, 26, 38, 0.06) 24%,
+    rgba(6, 12, 20, 0.42) 34%,
+    rgba(4, 8, 14, 0.82) 56%,
+    rgba(3, 6, 11, 0.92) 100%
+  );
+  z-index: 4;
+}
+
+.scope-ring {
+  position: relative;
+  width: min(46vmin, 420px);
+  height: min(46vmin, 420px);
+  border-radius: 50%;
+  border: 2px solid rgba(114, 244, 255, 0.78);
+  box-shadow:
+    0 0 0 6px rgba(10, 18, 28, 0.85),
+    inset 0 0 28px rgba(72, 215, 242, 0.14);
+}
+
+.scope-crosshair-h {
+  position: absolute;
+  top: 50%;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(114, 244, 255, 0.75) 0%,
+    rgba(114, 244, 255, 0.45) 45%,
+    transparent 49%,
+    transparent 51%,
+    rgba(114, 244, 255, 0.45) 55%,
+    rgba(114, 244, 255, 0.75) 100%
+  );
+  transform: translateY(-0.5px);
+}
+
+.scope-crosshair-v {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  bottom: 8%;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(114, 244, 255, 0.75) 0%,
+    rgba(114, 244, 255, 0.45) 45%,
+    transparent 49%,
+    transparent 51%,
+    rgba(114, 244, 255, 0.45) 55%,
+    rgba(114, 244, 255, 0.75) 100%
+  );
+  transform: translateX(-0.5px);
+}
+
+.scope-center-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #72f4ff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 8px rgba(114, 244, 255, 0.9);
+}
+
+.scope-label {
+  position: absolute;
+  bottom: calc(50% - min(23vmin, 210px) - 24px);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(140, 232, 255, 0.85);
+}
+
+.reticle.is-aiming {
+  transform: translate(-50%, -50%) scale(0.72);
+  opacity: 0.75;
+}
+
+.reticle.is-scoped {
+  opacity: 0;
+}
+
+/* UNRENDER Exclusive Power-Up HUD Meter & States */
+.hud-unrender-card {
+  min-width: 246px;
+}
+
+.hud-unrender-energy {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #8ee5ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-unrender-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.hud-dash-bar.is-unrender {
+  background: linear-gradient(90deg, #2d8fd5 0%, #6ee7ff 100%);
+}
+
+.hud-unrender-card.is-active .hud-dash-bar.is-unrender {
+  background: linear-gradient(90deg, #3fb8ff 0%, #99f3ff 100%);
+}
+
+.hud-unrender-card.is-low .hud-unrender-energy {
+  color: #f6c453;
+}
+
+.hud-unrender-card.is-low .hud-dash-bar.is-unrender {
+  background: linear-gradient(90deg, #d88f28 0%, #f6c453 100%);
+}
+
+.hud-unrender-card.is-critical .hud-unrender-energy,
+.hud-unrender-card.is-depleted .hud-unrender-energy,
+.hud-unrender-card.is-safe-return .hud-unrender-energy {
+  color: #ff7b7b;
+}
+
+.hud-unrender-card.is-critical .hud-dash-bar.is-unrender,
+.hud-unrender-card.is-depleted .hud-dash-bar.is-unrender,
+.hud-unrender-card.is-safe-return .hud-dash-bar.is-unrender {
+  background: linear-gradient(90deg, #c93b3b 0%, #ff7b7b 100%);
+}
+
+.hud-unrender-card.is-recharging .hud-unrender-energy {
+  color: #7df5c7;
+}
+
+.hud-unrender-card.is-recharging .hud-dash-bar.is-unrender {
+  background: linear-gradient(90deg, #28a882 0%, #7df5c7 100%);
+}
+
+.hud-dash-state.is-low {
+  color: #f6c453;
+}
+
+.hud-dash-state.is-critical,
+.hud-dash-state.is-depleted,
+.hud-dash-state.is-safe-return {
+  color: #ff7b7b;
+}
+
+.hud-dash-state.is-recharging {
+  color: #7df5c7;
+}
+
+/* Compact Contextual Causality Protocol HUD Card */
+.hud-causality-card {
+  margin-top: 8px;
+  padding: 8px 10px;
+  max-width: 288px;
+  border-radius: 6px;
+  background: rgba(11, 19, 30, 0.84);
+  border: 1px solid rgba(110, 175, 225, 0.32);
+  backdrop-filter: blur(4px);
+}
+
+.hud-causality-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.hud-causality-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #a6d8ff;
+}
+
+.hud-causality-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.hud-causality-badge.is-fault {
+  color: #ffb87a;
+  background: rgba(190, 88, 32, 0.25);
+  border: 1px solid rgba(255, 160, 82, 0.5);
+}
+
+.hud-causality-badge.is-isolated {
+  color: #ff8e8e;
+  background: rgba(185, 42, 42, 0.28);
+  border: 1px solid rgba(255, 112, 112, 0.55);
+}
+
+.hud-causality-badge.is-restored {
+  color: #7df5c7;
+  background: rgba(34, 152, 116, 0.28);
+  border: 1px solid rgba(98, 232, 186, 0.55);
+}
+
+.hud-causality-line {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--axon-text-secondary);
+  line-height: 1.35;
+}
+
+.hud-causality-consequence {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #edf6ff;
+}
