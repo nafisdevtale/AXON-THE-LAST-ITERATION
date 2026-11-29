@@ -1,0 +1,87 @@
+{
+  "validManifestIntegrity": true,
+  "errors": [],
+  "totalRequired": 83,
+  "readyCount": 0,
+  "provisionalCount": 0,
+  "missingCount": 83,
+  "staleCount": 0,
+  "invalidCount": 0,
+  "approvedCoveragePercent": 0,
+  "bySpeaker": {
+    "EVE": {
+      "total": 39,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 39
+    },
+    "AXON": {
+      "total": 10,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 10
+    },
+    "SENTINEL": {
+      "total": 6,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 6
+    },
+    "MASON": {
+      "total": 6,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 6
+    },
+    "PARADOX": {
+      "total": 6,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 6
+    },
+    "DR_MIRA_SEN": {
+      "total": 9,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 9
+    },
+    "SYSTEM": {
+      "total": 7,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 7
+    }
+  },
+  "byChapter": {
+    "prologue": {
+      "total": 13,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 13
+    },
+    "chapter-01": {
+      "total": 19,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 19
+    },
+    "chapter-02": {
+      "total": 15,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 15
+    },
+    "chapter-03": {
+      "total": 16,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 16
+    },
+    "chapter-04": {
+      "total": 20,
+      "ready": 0,
+      "provisional": 0,
+      "missing": 20
+    }
+  }
+}
