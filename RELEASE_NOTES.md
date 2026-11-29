@@ -1,26 +1,27 @@
-# Release Notes — AXON: THE LAST ITERATION `v1.0.0-rc.2`
+# Release Notes — AXON: THE LAST ITERATION `v1.0.0-rc.4`
 
 > *Every escape has happened before.*
 
-**Version:** `v1.0.0-rc.2` (Release Candidate 2 — Post-RC Gameplay Expansion & Cinematic Visual Refinement; Pending Final Manual Desktop Playtest & Public Deployment Approval)  
+**Version:** `v1.0.0-rc.4` (Release Candidate 4 — UNRENDER Exclusive Limited-Energy Skill, Safe Forced Return & Reality Energy Terminals; Pending Final Manual Desktop Playtest & Public Deployment Approval)  
 **Date:** `2026-11-29`
 
 ---
 
-## What's New in `v1.0.0-rc.2`
-- **Physics-Based Jumping (`Space`) & Revised Controls (`F` Phase Dash):** Introduces calibrated Rapier 3D jumping (`~1.1 m` height, `40%` air control, `100 ms` coyote time, `120 ms` jump buffering, ceiling detection, subtle landing compression, no fall damage) while moving Phase Dash cleanly to **`F`** and preventing Jump + Dash chasm/gate bypass exploits.
-- **Vitality Recovery (`H`) & Five AETHERION Recovery Stations (`E`):** Adds intentional suit-integrated healing (`3` charges, `1.0 s` channel, `5.0 s` cooldown, `40 / 35 / 30 HP` across Story / Standard / Hard, interrupted cleanly by incoming damage or Phase Dash) with five physically grounded, collision-free sector Recovery Stations (locked during active Guardian encounters) and a dedicated Vitality Recovery HUD card.
-- **Realistic Futuristic Industrial Sci-Fi Visual Overhaul:** Replaces dark neon-heavy lighting and repetitive floating rings with bright, physically legible architecture (`hemiLight: 1.25`, `dirLight: 1.95`, reduced fog `0.007–0.009`) and distinct sector material families (white ceramic labs in Awakening/Core, clean composite lab in Research, warm poured concrete & steel in Structural Foundry, titanium-slate with restrained violet focal accents in Dimensional Wing) — reserving dark cyan wireframes strictly for Diagnostic Mode (`Q`).
-- **Refined Animations, Grounded Effects & Expanded Audio:** Redesigned ceramic/steel RENDERER viewmodel with damped jump/landing/healing springs; damped state-driven enemy, Guardian, and AXON mechanical articulation (eliminating repetitive fast spinning and erratic stalker jitter); compact localized combat impacts within the strict 32-mesh pool; toned-down peripheral CSS flashes; and **7 new procedural SFX** (141 total).
+## What's New in `v1.0.0-rc.4`
+- **Primary Rendered Reality & Exclusive `UNRENDER` Ability (`[Q]`):** Supersedes unlimited reality switching. Rendered Mode is now the primary simulation environment (Control Terminals, Ammo Supply Stations, Reality Energy Terminals, clear cover, `+15%` kinetic stability), while pressing **`[Q]`** activates **`UNRENDER`** using finite suit energy (`100` max; `3.5 / 5.0 / 6.25 per sec` across `STORY / STANDARD / HARD`; `0` passive regen) to access Diagnostic Mode. Press `[Q]` early to preserve remaining energy cleanly.
+- **Anti-Embed Safety (`SAFE_RETURN_PENDING`) & Permanent World Changes:** Running out of energy while sheltered inside `RENDERED_ONLY` cover never embeds the player in solid walls — the suit safely holds Diagnostic visuals until NK-07 steps into clear space while blocking new Diagnostic Anchor exploits. Stabilized bridges, unlocked doors, and disabled shields stay permanent after returning to Rendered Mode.
+- **Seven `REALITY ENERGY TERMINAL` Stations (`[E]`):** Recharges UNRENDER atomically (`2.0 s` channel -> `100%`) across all five sectors outside active Guardian encounters (walking away, pausing, dashing, or shifting cancels without partial credit).
+- **Zero-Softlock Guardian Safeguards:** Active Guardian phase transitions restore bounded UNRENDER surges, and a `10.0 s` survival Boss Emergency Suit Capacitor restores `+45` energy if run completely dry mid-boss (`>= 75` energy guaranteed on campaign checkpoints, `100` on boss retry/restart).
+- **Audio & HUD Upgrades:** Adds **7 UNRENDER procedural SFX** (`160` total; preserving all `83` Kokoro-82M voice MP3s and `40` soundtrack MP3s untouched) plus a dedicated `#hud-unrender-card` meter showing `%`, estimated active seconds, low/critical warnings (`<=25%` / `<=10%`), recharge progress, and `SAFE RETURN` banners.
 
-## Verified Quality Gates (`v1.0.0-rc.2`)
+## Verified Quality Gates (`v1.0.0-rc.4`)
 - **TypeScript:** `0` errors (`npm run typecheck`)
-- **Automated Tests:** `49 / 49` test files, `125 / 125` tests passing (`npm test`, preserving all 118 baseline tests + 7 new jump/healing/visual/gate-safety suites)
-- **Audio Production Assets (Preserved Unchanged):** `83 / 83` Kokoro-82M voice MP3s `READY` + `40 / 40` original soundtrack MP3s `READY` (strict release SHA-256 & revision verified)
-- **Production Bundle (`dist/`):** `207` modules built in `482 ms`; `130` dist files (`47.60 MB`), `0` forbidden files; dynamic async Rapier WASM chunking preserved
-- **Release Package (`release/`):** `axon-the-last-iteration-v1.0.0-rc.2-web.zip` (`43.11 MB`; verified SHA-256 recorded in `release/SHA256SUMS.txt`)
+- **Automated Tests:** `52 / 52` test files, `138 / 138` tests passing (`npm test`, including full HARD difficulty UNRENDER E2E campaign run)
+- **Audio Production Assets (Preserved Unchanged):** `83 / 83` Kokoro-82M voice MP3s `READY` + `40 / 40` original soundtrack MP3s `READY`
+- **Production Bundle (`dist/`):** `222` modules built cleanly; `130` dist files (`47.69 MB`), `0` forbidden files
+- **Release Package (`release/`):** `axon-the-last-iteration-v1.0.0-rc.4-web.zip` (`43.13 MB`; SHA-256 verified in `release/SHA256SUMS.txt`)
 
 ## Release Candidate Caveats
 - **Desktop Browser Only:** Keyboard + Mouse + Pointer Lock + WebGL2 + Web Audio API required; mobile touch devices are unsupported.
-- **Serve Over HTTP:** Always run the extracted package via a static HTTP server (e.g., `npx serve .` or `npm run preview`), never via `file://`.
-- **Manual Playtest Gate Open:** Live Chrome/Safari visual inspection of the new bright industrial lighting, subjective audio balance, live GPU FPS profiling, and public deployment approval remain pending prior to tagging `v1.0.0` (see `docs/MANUAL_PLAYTEST_GUIDE.md`).
+- **Serve Over HTTP:** Always run via a static HTTP server (`npx serve .` or `npm run preview`), never via `file://`.
+- **Manual Playtest Gate Open:** Live Chrome/Safari playtesting of `UNRENDER` energy feel, `[E]` station channels, dynamic shadows, weapon optics, and public release sign-off remain pending before tagging `v1.0.0` (see `docs/MANUAL_PLAYTEST_GUIDE.md` and `UNRENDER_SKILL_IMPLEMENTATION_REPORT.md`).
