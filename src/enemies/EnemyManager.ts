@@ -32,6 +32,7 @@ export class EnemyManager {
   private readonly eventBus: TypedEventBus<EngineEventMap> | undefined;
 
   private aiAccumSeconds = 0;
+  private lastFixedDt = 1 / 60;
   private readonly aiStepInterval: number;
   private difficultyTelegraphMultiplier = 1.0;
   private staggerIndex = 0;
@@ -184,6 +185,7 @@ export class EnemyManager {
   ): void {
     if (!isPlaying || fixedDt <= 0) return;
 
+    this.lastFixedDt = fixedDt;
     this.aiAccumSeconds += fixedDt;
     if (this.aiAccumSeconds < this.aiStepInterval) {
       return;
@@ -205,9 +207,18 @@ export class EnemyManager {
   }
 
   updateVisuals(frameDelta: number, currentReality: RealityMode, alpha = 1): void {
+    // Map 60 Hz engine sub-step alpha smoothly onto the 30 Hz AI cadence so enemies never snap backward.
+    const clampedAlpha = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
+    const aiAlpha =
+      frameDelta <= 0
+        ? 1
+        : Math.max(
+            0,
+            Math.min(1, (this.aiAccumSeconds + clampedAlpha * this.lastFixedDt) / this.aiStepInterval),
+          );
     for (const enemy of this.enemies.values()) {
       if (enemy.isDead) continue;
-      enemy.updateVisuals(frameDelta, currentReality, alpha);
+      enemy.updateVisuals(frameDelta, currentReality, aiAlpha);
     }
   }
 

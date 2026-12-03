@@ -27,6 +27,11 @@ export class SentinelVisualFactory {
     root.name = 'sentinel-boss-root';
     root.position.set(initialPos.x, initialPos.y, initialPos.z);
 
+    // Cohesive hover/tilt rig so hull, optic core, and stabilizer rings articulate together
+    const bodyRig = new THREE.Group();
+    bodyRig.name = 'sentinel-body-rig';
+    root.add(bodyRig);
+
     // 1. Satin white-ceramic & steel octagonal monolith chassis
     const hullGeo = this.track(new THREE.CylinderGeometry(1.05, 0.82, 2.75, 8));
     const hullMat = this.track(
@@ -47,7 +52,7 @@ export class SentinelVisualFactory {
     );
     const hullMesh = new THREE.Mesh(hullGeo, hullMat);
     hullMesh.castShadow = true;
-    root.add(hullMesh);
+    bodyRig.add(hullMesh);
 
     const hullEdgesGeo = this.track(new THREE.EdgesGeometry(hullGeo, 15));
     const diagWireMat = this.track(
@@ -55,9 +60,11 @@ export class SentinelVisualFactory {
         color: 0x45e6ff,
         transparent: true,
         opacity: 0.85,
+        depthWrite: false,
       }),
     );
     const hullWire = new THREE.LineSegments(hullEdgesGeo, diagWireMat);
+    hullWire.scale.setScalar(1.005);
     hullMesh.add(hullWire);
     registry?.register({
       id: 'sentinel-hull',
@@ -80,7 +87,7 @@ export class SentinelVisualFactory {
     );
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
     coreMesh.position.set(0, 0, 0.88);
-    root.add(coreMesh);
+    bodyRig.add(coreMesh);
 
     // 3. Brushed stainless-steel stabilizer rings (grounded industrial alloy, not glowing neon)
     const ringGeoOuter = this.track(new THREE.TorusGeometry(1.48, 0.075, 8, 28));
@@ -95,8 +102,8 @@ export class SentinelVisualFactory {
     const outerRing = new THREE.Mesh(ringGeoOuter, ringMat);
     const innerRing = new THREE.Mesh(ringGeoInner, ringMat);
     innerRing.rotation.x = Math.PI * 0.35;
-    root.add(outerRing);
-    root.add(innerRing);
+    bodyRig.add(outerRing);
+    bodyRig.add(innerRing);
 
     // 4. Articulating Structural Shield Assembly (4 dark-steel & safety-amber barrier plates)
     const shieldAssembly = new THREE.Group();
@@ -119,6 +126,7 @@ export class SentinelVisualFactory {
         color: 0xe6a83e,
         transparent: true,
         opacity: 0.82,
+        depthWrite: false,
       }),
     );
 
@@ -138,6 +146,7 @@ export class SentinelVisualFactory {
     let flashTimer = 0;
     let smoothedY = 0;
     let smoothedPitch = 0;
+    let smoothedRoll = 0;
     let smoothedShieldRadius = 1.62;
 
     return {
@@ -157,12 +166,17 @@ export class SentinelVisualFactory {
           return;
         }
         root.visible = true;
+        const isDiag = snapshot.activeReality === 'DIAGNOSTIC';
+        hullWire.visible = isDiag;
+        shieldAssembly.visible = snapshot.shieldActive;
+        if (snapshot.shieldActive) {
+          plateMat.opacity = isDiag ? 0.48 : 0.32;
+          plateAmberLineMat.color.setHex(isDiag ? 0x4ce6ff : 0xe6a83e);
+        }
         if (deltaSeconds <= 0) return;
 
         const dt = Math.min(0.05, deltaSeconds);
         const damp = 1 - Math.exp(-8 * dt);
-        const isDiag = snapshot.activeReality === 'DIAGNOSTIC';
-        hullWire.visible = isDiag;
 
         // Weighted hover poise, telegraph brace tilt, and heavy stagger drop
         const targetY =
@@ -170,7 +184,7 @@ export class SentinelVisualFactory {
             ? -0.22
             : Math.sin(snapshot.timeSeconds * 1.45) * 0.065;
         smoothedY += (targetY - smoothedY) * damp;
-        hullMesh.position.y = smoothedY;
+        bodyRig.position.y = smoothedY;
 
         const targetPitch =
           snapshot.abilityPhaseState === 'WINDUP'
@@ -179,11 +193,14 @@ export class SentinelVisualFactory {
               ? 0.1
               : 0;
         smoothedPitch += (targetPitch - smoothedPitch) * damp;
-        hullMesh.rotation.x = smoothedPitch;
-        hullMesh.rotation.z =
+        bodyRig.rotation.x = smoothedPitch;
+
+        const targetRoll =
           snapshot.lifecycleState === 'STAGGERED'
             ? Math.sin(snapshot.timeSeconds * 12) * 0.08
             : 0;
+        smoothedRoll += (targetRoll - smoothedRoll) * damp;
+        bodyRig.rotation.z = smoothedRoll;
 
         // State-reactive stabilizer ring articulation (calm at rest, braced during windup)
         const ringSpeed =
@@ -196,7 +213,6 @@ export class SentinelVisualFactory {
         innerRing.rotation.y -= dt * ringSpeed * 0.85;
 
         // Shield assembly expands smoothly when active & tracks phase pressure
-        shieldAssembly.visible = snapshot.shieldActive;
         if (snapshot.shieldActive) {
           shieldAssembly.rotation.y += dt * (0.28 + snapshot.phaseIndex * 0.1);
           const targetRadius = snapshot.abilityPhaseState === 'WINDUP' ? 1.82 : 1.62;
@@ -209,8 +225,6 @@ export class SentinelVisualFactory {
               Math.cos(angle) * smoothedShieldRadius,
             );
           }
-          plateMat.opacity = isDiag ? 0.48 : 0.32;
-          plateAmberLineMat.color.setHex(isDiag ? 0x4ce6ff : 0xe6a83e);
         }
 
         // Purposeful central optic telemetry state
@@ -252,12 +266,25 @@ export class SentinelVisualFactory {
         flashTimer = 0;
         smoothedY = 0;
         smoothedPitch = 0;
+        smoothedRoll = 0;
         smoothedShieldRadius = 1.62;
         root.visible = false;
-        hullMesh.position.y = 0;
-        hullMesh.rotation.set(0, 0, 0);
+        bodyRig.position.y = 0;
+        bodyRig.rotation.set(0, 0, 0);
+        outerRing.rotation.set(0, 0, 0);
+        innerRing.rotation.set(Math.PI * 0.35, 0, 0);
+        coreMesh.rotation.set(0, 0, 0);
+        coreMat.color.setHex(0x7fd8f0);
+        coreMat.emissive.setHex(0x359ec4);
+        coreMat.emissiveIntensity = 0.95;
+        plateMat.opacity = 0.36;
+        plateAmberLineMat.color.setHex(0xe6a83e);
         shieldAssembly.visible = true;
         shieldAssembly.rotation.set(0, 0, 0);
+        for (let i = 0; i < shieldPlates.length; i++) {
+          const angle = (i * Math.PI) / 2;
+          shieldPlates[i]!.position.set(Math.sin(angle) * 1.62, 0, Math.cos(angle) * 1.62);
+        }
       },
 
       dispose: (): void => {

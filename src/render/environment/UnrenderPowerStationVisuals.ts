@@ -8,6 +8,7 @@ interface PowerStationVisualEntry {
   readonly ringMat: THREE.MeshStandardMaterial;
   readonly barMat: THREE.MeshStandardMaterial;
   readonly fillBar: THREE.Mesh;
+  smoothedFill: number;
   pulseTimer: number;
 }
 
@@ -22,6 +23,7 @@ export class UnrenderPowerStationVisuals {
   private readonly entries = new Map<string, PowerStationVisualEntry>();
   private readonly sharedGeometries: THREE.BufferGeometry[] = [];
   private readonly sharedMaterials: THREE.Material[] = [];
+  private disposed = false;
 
   constructor(
     definitions: readonly UnrenderPowerStationDefinition[],
@@ -50,6 +52,7 @@ export class UnrenderPowerStationVisuals {
       metalness: 0.12,
       transparent: true,
       opacity: 0.38,
+      depthWrite: false,
     });
     this.sharedMaterials.push(chassisMat, trimMat, plinthMat, glassMat);
 
@@ -58,8 +61,8 @@ export class UnrenderPowerStationVisuals {
     const capGeo = new THREE.BoxGeometry(0.74, 0.14, 0.48);
     const railGeo = new THREE.BoxGeometry(0.06, 1.48, 0.46);
     const recessGeo = new THREE.BoxGeometry(0.42, 0.62, 0.04);
-    const glassGeo = new THREE.BoxGeometry(0.46, 0.66, 0.02);
-    const fillBarGeo = new THREE.BoxGeometry(0.28, 0.5, 0.03);
+    const glassGeo = new THREE.BoxGeometry(0.46, 0.66, 0.012);
+    const fillBarGeo = new THREE.BoxGeometry(0.28, 0.5, 0.012);
     const ringGeo = new THREE.TorusGeometry(0.14, 0.026, 8, 20);
     this.sharedGeometries.push(
       plinthGeo,
@@ -100,8 +103,9 @@ export class UnrenderPowerStationVisuals {
       rightRail.position.set(0.34, 0.91, 0);
       root.add(rightRail);
 
+      // Separated Z layers eliminate recess/fillBar/glass coplanar Z-fighting
       const bayRecess = new THREE.Mesh(recessGeo, plinthMat);
-      bayRecess.position.set(0, 1.18, 0.21);
+      bayRecess.position.set(0, 1.18, 0.205);
       root.add(bayRecess);
 
       const barMat = new THREE.MeshStandardMaterial({
@@ -121,11 +125,12 @@ export class UnrenderPowerStationVisuals {
       this.sharedMaterials.push(barMat, ringMat);
 
       const fillBar = new THREE.Mesh(fillBarGeo, barMat);
-      fillBar.position.set(0, 1.18, 0.22);
+      fillBar.position.set(0, 1.18, 0.233);
       root.add(fillBar);
 
       const glass = new THREE.Mesh(glassGeo, glassMat);
-      glass.position.set(0, 1.18, 0.24);
+      glass.position.set(0, 1.18, 0.252);
+      glass.renderOrder = 2;
       root.add(glass);
 
       const ring = new THREE.Mesh(ringGeo, ringMat);
@@ -145,6 +150,7 @@ export class UnrenderPowerStationVisuals {
         ringMat,
         barMat,
         fillBar,
+        smoothedFill: 1.0,
         pulseTimer: 0,
       });
     }
@@ -158,22 +164,49 @@ export class UnrenderPowerStationVisuals {
     }
   }
 
-  update(dt: number, snapshot: UnrenderSnapshot, isBossActive: boolean): void {
+  /** Reset transient pulse and gauge smoothing state cleanly across resets/checkpoints. */
+  reset(): void {
     for (const entry of this.entries.values()) {
-      if (entry.pulseTimer > 0) {
-        entry.pulseTimer = Math.max(0, entry.pulseTimer - dt);
+      entry.pulseTimer = 0;
+      entry.smoothedFill = 1.0;
+      entry.fillBar.scale.y = 1.0;
+    }
+  }
+
+  update(
+    dt: number,
+    snapshot: UnrenderSnapshot,
+    isBossActive: boolean,
+    isStationUnlocked?: (stationId: string) => boolean,
+  ): void {
+    if (this.disposed) return;
+    const safeDt = Math.min(0.05, Math.max(0, dt));
+    const fillLerp = safeDt > 0 ? 1 - Math.exp(-10 * safeDt) : 1;
+
+    for (const entry of this.entries.values()) {
+      if (entry.pulseTimer > 0 && safeDt > 0) {
+        entry.pulseTimer = Math.max(0, entry.pulseTimer - safeDt);
       }
 
+      const unlocked = isStationUnlocked ? isStationUnlocked(entry.id) : true;
       const boost = entry.pulseTimer > 0 ? (entry.pulseTimer / 0.75) * 0.45 : 0;
       const isThisRecharging =
-        snapshot.isRecharging && snapshot.activeRechargeStationId === entry.id;
+        unlocked && snapshot.isRecharging && snapshot.activeRechargeStationId === entry.id;
 
-      const gaugeFill = isThisRecharging
-        ? Math.max(0.15, snapshot.rechargeProgress)
-        : Math.max(0.18, snapshot.normalizedEnergy);
-      entry.fillBar.scale.y = gaugeFill;
+      const targetFill = !unlocked
+        ? 0.08
+        : isThisRecharging
+          ? Math.max(0.15, snapshot.rechargeProgress)
+          : Math.max(0.18, snapshot.normalizedEnergy);
+      entry.smoothedFill += (targetFill - entry.smoothedFill) * fillLerp;
+      entry.fillBar.scale.y = entry.smoothedFill;
 
-      if (isBossActive) {
+      if (!unlocked) {
+        entry.barMat.emissive.setHex(0x202a34);
+        entry.barMat.emissiveIntensity = 0.1;
+        entry.ringMat.emissive.setHex(0x283440);
+        entry.ringMat.emissiveIntensity = 0.12;
+      } else if (isBossActive) {
         entry.barMat.emissive.setHex(0xb8762d);
         entry.barMat.emissiveIntensity = 0.36;
         entry.ringMat.emissive.setHex(0xb8762d);
@@ -198,6 +231,9 @@ export class UnrenderPowerStationVisuals {
   }
 
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.group.clear();
     for (const geo of this.sharedGeometries) {
       geo.dispose();
     }

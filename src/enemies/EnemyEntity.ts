@@ -210,6 +210,7 @@ export class EnemyEntity implements CombatTarget {
     }
 
     this.syncTransforms();
+    this.snapVisualPresentation();
   }
 
   get vulnerabilityPolicy(): RealityVulnerabilityPolicy {

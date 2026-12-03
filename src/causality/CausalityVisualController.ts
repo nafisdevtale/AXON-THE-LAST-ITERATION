@@ -31,6 +31,7 @@ export class CausalityVisualController implements CausalityVisualDriver {
   private readonly fracturedGapLeft: THREE.Mesh;
   private readonly fracturedGapRight: THREE.Mesh;
   private readonly repairedBridgeMesh: THREE.Mesh;
+  private readonly emergRing: THREE.Mesh;
   private readonly shuttleGroup = new THREE.Group();
   private readonly pistonGroup = new THREE.Group();
   private disposed = false;
@@ -98,13 +99,15 @@ export class CausalityVisualController implements CausalityVisualDriver {
     faultRoot.position.set(13.2, 0, -55.2);
     const pylon = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.6, 2.2, 0.6)), frameMat);
     pylon.position.y = 1.1;
-    const stubGeo = this.trackGeo(new THREE.BoxGeometry(0.55, 0.2, 0.2));
+    // Firmly anchored into pylon sides (±0.30) with a distinct center fracture gap at y = 2.25
+    const stubGeo = this.trackGeo(new THREE.BoxGeometry(0.56, 0.2, 0.2));
     this.fracturedGapLeft = new THREE.Mesh(stubGeo, this.faultSparkMat);
-    this.fracturedGapLeft.position.set(-0.62, 2.25, 0);
+    this.fracturedGapLeft.position.set(-0.54, 2.25, 0);
     this.fracturedGapRight = new THREE.Mesh(stubGeo, this.faultSparkMat);
-    this.fracturedGapRight.position.set(0.62, 2.25, 0);
+    this.fracturedGapRight.position.set(0.54, 2.25, 0);
+    // Slightly proud copper sleeve encasing the materialized 1.85 x 0.24 x 0.28 conduit (no 6-face Z-fighting)
     this.repairedBridgeMesh = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(1.85, 0.24, 0.28)),
+      this.trackGeo(new THREE.BoxGeometry(1.9, 0.28, 0.32)),
       copperMat,
     );
     this.repairedBridgeMesh.position.set(0, 2.25, 0);
@@ -118,71 +121,77 @@ export class CausalityVisualController implements CausalityVisualDriver {
       this.conduitBusMat,
     );
     mainConduit.position.set(13.5, 0.08, -60.2);
+    // Stops cleanly before emergency station pad at z = -65.7 (no plinth overlap)
     const backupConduit = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(0.24, 0.14, 5.8)),
+      this.trackGeo(new THREE.BoxGeometry(0.24, 0.14, 5.1)),
       this.backupBusMat,
     );
-    backupConduit.position.set(21.5, 0.08, -63.4);
+    backupConduit.position.set(21.5, 0.08, -63.05);
     this.group.add(mainConduit, backupConduit);
 
-    // 4. Kinematic Transfer Shuttle Visual Rig (tracks CausalityController position)
+    // 4. Kinematic Transfer Shuttle Accent Rig (proud trim & fin around ModularFacilityKit kinematic box — zero Z-fighting)
     this.shuttleGroup.position.set(
       CAUSALITY_SHUTTLE_POSITIONS.disengaged.x,
       CAUSALITY_SHUTTLE_POSITIONS.disengaged.y,
       CAUSALITY_SHUTTLE_POSITIONS.disengaged.z,
-    );
-    const shuttleCore = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(2.1, 0.78, 1.6)),
-      frameMat,
     );
     const shuttleTrim = new THREE.Mesh(
       this.trackGeo(new THREE.BoxGeometry(2.18, 0.18, 1.66)),
       this.conduitBusMat,
     );
     shuttleTrim.position.y = -0.28;
-    this.shuttleGroup.add(shuttleCore, shuttleTrim);
+    const shuttleFin = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(0.42, 0.14, 1.18)),
+      frameMat,
+    );
+    shuttleFin.position.y = 0.46;
+    this.shuttleGroup.add(shuttleTrim, shuttleFin);
     this.group.add(this.shuttleGroup);
 
-    // 5. Kinematic Backup Piston Rig
+    // 5. Kinematic Backup Piston Accent Rig (proud collar & support stem around ModularFacilityKit box — zero Z-fighting)
     this.pistonGroup.position.set(
       CAUSALITY_PISTON_POSITIONS.stowed.x,
       CAUSALITY_PISTON_POSITIONS.stowed.y,
       CAUSALITY_PISTON_POSITIONS.stowed.z,
     );
-    const pistonCore = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.46, 0.56, 1.2, 12)),
-      frameMat,
-    );
     const pistonCollar = new THREE.Mesh(
-      this.trackGeo(new THREE.CylinderGeometry(0.58, 0.58, 0.2, 12)),
+      this.trackGeo(new THREE.CylinderGeometry(0.68, 0.68, 0.2, 12)),
       this.backupBusMat,
     );
     pistonCollar.position.y = 0.42;
-    this.pistonGroup.add(pistonCore, pistonCollar);
+    const pistonShaft = new THREE.Mesh(
+      this.trackGeo(new THREE.CylinderGeometry(0.26, 0.3, 0.95, 10)),
+      frameMat,
+    );
+    pistonShaft.position.y = -1.07;
+    this.pistonGroup.add(pistonCollar, pistonShaft);
     this.group.add(this.pistonGroup);
 
-    // 6. Status Beacons above Main Route Gate & Maintenance Hatch
-    const beaconGeo = this.trackGeo(new THREE.BoxGeometry(1.4, 0.2, 0.24));
-    const mainBeacon = new THREE.Mesh(beaconGeo, this.mainGateBeaconMat);
-    mainBeacon.position.set(19.2, 3.85, -58.2);
-    const maintBeacon = new THREE.Mesh(beaconGeo, this.maintBeaconMat);
-    maintBeacon.position.set(21.5, 4.0, -62.2);
-    const emergRing = new THREE.Mesh(
-      this.trackGeo(new THREE.BoxGeometry(1.1, 0.12, 1.1)),
+    // 6. Status Beacons aligned to Main Route Gate (Z-aligned) & Maintenance Lintel face (unburied)
+    const mainBeaconGeo = this.trackGeo(new THREE.BoxGeometry(0.24, 0.18, 1.4));
+    const mainBeacon = new THREE.Mesh(mainBeaconGeo, this.mainGateBeaconMat);
+    mainBeacon.position.set(19.2, 3.74, -58.2);
+    const maintBeaconGeo = this.trackGeo(new THREE.BoxGeometry(1.4, 0.18, 0.2));
+    const maintBeacon = new THREE.Mesh(maintBeaconGeo, this.maintBeaconMat);
+    maintBeacon.position.set(21.5, 4.02, -61.88);
+    this.emergRing = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(1.24, 0.04, 0.96)),
       this.backupBusMat,
     );
-    emergRing.position.set(
+    this.emergRing.position.set(
       CAUSALITY_EMERGENCY_STATION_DEF.position.x,
-      0.06,
+      0.02,
       CAUSALITY_EMERGENCY_STATION_DEF.position.z,
     );
-    this.group.add(mainBeacon, maintBeacon, emergRing);
+    this.group.add(mainBeacon, maintBeacon, this.emergRing);
   }
 
   syncState(snapshot: CausalitySnapshot, currentReality: RealityMode): void {
     if (this.disposed) return;
 
-    this.terminalRoot.visible = currentReality === 'RENDERED';
+    const inRendered = currentReality === 'RENDERED';
+    this.terminalRoot.visible = inRendered;
+    this.emergRing.visible = inRendered;
 
     const repaired = snapshot.circuitCondition === 'REPAIRED';
     this.repairedBridgeMesh.visible = repaired;
@@ -201,27 +210,46 @@ export class CausalityVisualController implements CausalityVisualDriver {
     );
 
     if (snapshot.gridCondition === 'MAIN_RESTORED') {
+      this.terminalScreenMat.color.setHex(0x62e5bd);
       this.terminalScreenMat.emissive.setHex(0x28b88c);
+      this.terminalRingMat.color.setHex(0x8ff5d4);
       this.terminalRingMat.emissive.setHex(0x47e8b6);
+      this.conduitBusMat.color.setHex(0x52b6f0);
       this.conduitBusMat.emissive.setHex(0x2e9de0);
+      this.mainGateBeaconMat.color.setHex(0x6cf0be);
       this.mainGateBeaconMat.emissive.setHex(0x3ad99c);
     } else if (snapshot.gridCondition === 'ISOLATED_BACKUP') {
+      this.terminalScreenMat.color.setHex(0xee6c60);
       this.terminalScreenMat.emissive.setHex(0xd9483b);
+      this.terminalRingMat.color.setHex(0xff8e7d);
       this.terminalRingMat.emissive.setHex(0xff6b57);
+      this.conduitBusMat.color.setHex(0xb8443a);
       this.conduitBusMat.emissive.setHex(0x9e2c22);
+      this.mainGateBeaconMat.color.setHex(0xe85a4d);
       this.mainGateBeaconMat.emissive.setHex(0xd93829);
     } else {
+      this.terminalScreenMat.color.setHex(repaired ? 0x70c4f5 : 0xf4b942);
       this.terminalScreenMat.emissive.setHex(repaired ? 0x35a4e8 : 0xc87d1a);
+      this.terminalRingMat.color.setHex(repaired ? 0x99dfff : 0xffe082);
       this.terminalRingMat.emissive.setHex(repaired ? 0x5fd0ff : 0xe69524);
+      this.conduitBusMat.color.setHex(0x3b4856);
       this.conduitBusMat.emissive.setHex(0x1a2630);
+      this.mainGateBeaconMat.color.setHex(0xe05244);
       this.mainGateBeaconMat.emissive.setHex(0xc93528);
     }
 
-    if (snapshot.backupPowerState === 'ACTIVE') {
+    const backupAuthorized =
+      snapshot.backupPowerState === 'ACTIVE' ||
+      snapshot.backupPowerState === 'TRANSFERRED_TO_MAIN';
+    if (backupAuthorized) {
+      this.backupBusMat.color.setHex(0x69c7ff);
       this.backupBusMat.emissive.setHex(0x38b6ff);
+      this.maintBeaconMat.color.setHex(0x7be8b5);
       this.maintBeaconMat.emissive.setHex(0x52d49a);
     } else {
+      this.backupBusMat.color.setHex(0x2c3f4a);
       this.backupBusMat.emissive.setHex(0x1a2d36);
+      this.maintBeaconMat.color.setHex(0x4d5966);
       this.maintBeaconMat.emissive.setHex(0x242e38);
     }
   }

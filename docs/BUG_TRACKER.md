@@ -1,8 +1,8 @@
 # Defect & Bug Tracker — AXON: THE LAST ITERATION
 
-**Last Updated:** 2026-12-03
-**Open P0 Defects:** `0`  
-**Open P1 Defects:** `0`  
+**Last Updated:** 2026-12-04
+**Open P0 Defects:** `0`
+**Open P1 Defects:** `0`
 **Open P2 Defects (External/Environment):** `1` (`QA-BLOCK-01` — Chrome Remote Debugging / Manual Desktop Playtest Gate)
 
 | ID | Severity | Status | Summary |
@@ -15,7 +15,11 @@
 | `BUG-006` | P2 | **FIXED & VERIFIED** | Monolithic `5.68 MB` JS bundle bundled Rapier WASM synchronously and shipped `9.81 MB` public `.js.map` in `dist/` |
 | `BUG-007` | P0 | **FIXED & VERIFIED** | Per-frame redundant gate `world.step()`/visual thrashing, disabled static barrier `wouldColliderEmbedPlayer()` blind spot, duplicate `mason-entrance-gate` lock, checkpoint puzzle omission, and gate UX/test gaps |
 | `BUG-008` | P0 | **FIXED & VERIFIED** | Clicking `CREDITS` from Main Menu produced a blank frozen screen and `COMPLETED` ending presentation risked freezing because `TimeManager.consumeFrame()` returned `clampedDelta: 0` while gameplay simulation was paused |
-| `QA-BLOCK-01` | P2 (Gate) | **OPEN (MANUAL ACTION)** | Live Chrome DevTools automation (including Phase 29 local preview credits walkthrough) blocked by missing `DevToolsActivePort` (`chrome://inspect/#remote-debugging` disabled); manual desktop browser & listening QA required prior to v1.0.0 public release |
+| `BUG-009` | P1 | **FIXED & VERIFIED** | `CombatEffectsManager.spawnTargetFragmentation()` threw out-of-bounds `TypeError` on enemy/target kill under `ULTRA` graphics (`particleDensity: 1.25`) |
+| `BUG-010` | P1 | **FIXED & VERIFIED** | Walkable `Y = 0` floor-on-floor Z-fighting across all 5 sectors, `0.50 m` missing PARADOX → AXON floor gap, `StructuralSector` bounds gap in East Structural Foundry, reversed/wall-buried signage/props, and roofless sector chambers |
+| `BUG-011` | P1 | **FIXED & VERIFIED** | Diagnostic Mode transparency `depthWrite` sorting conflicts, outline Z-fighting, culled-region Diagnostic outline loss on re-entry, abrupt sector lighting pops, aim FOV clobbering, and per-footstep shadow invalidation |
+| `BUG-012` | P1 | **FIXED & VERIFIED** | 30 Hz enemy backward-snap interpolation jitter, `(0,0,0)` spawn streaks, boss hull/core shearing & defeated weak-point persistence, vertical-tumbling core/console rings, stale checkpoint anchor/arena moves, Outcome B → A piston desync, and GPU disposal leaks |
+| `QA-BLOCK-01` | P2 (Gate) | **OPEN (MANUAL ACTION)** | Live Chrome DevTools automation (including Phase 29 credits & Phase 30 visual/screenshot walkthroughs) blocked by missing `DevToolsActivePort` (`chrome://inspect/#remote-debugging` disabled); manual desktop browser & listening QA required prior to v1.0.0 public release |
 
 ---
 
@@ -93,10 +97,52 @@
 - **Regression Test:** `tests/GameLoop.test.ts` (`4/4`), `tests/Phase23PerformanceOptimization.test.ts` (`7/7`), `tests/Phase27CinematicCredits.test.ts` (`4/4`), `tests/Phase29PresentationClockAndCredits.test.ts` (`5/5`); full `60`-file (`175`-test) suite passing.
 - **Verification Status:** **VERIFIED (AUTOMATED)**; live browser verification remains gated by `QA-BLOCK-01` (**BLOCKED** locally).
 
+### `BUG-009` — ULTRA Particle Density Target Fragmentation Crash (P1 — FIXED)
+- **Reproduction Steps:** Select `ULTRA` graphics preset (`particleDensity: 1.25`) and destroy any combat target or enemy (`CombatEffectsManager.spawnTargetFragmentation()`).
+- **Expected Behaviour:** Bounded pooled debris shards burst cleanly without runtime exceptions.
+- **Actual Behaviour:** `Math.round(8 * 1.25) = 10` indexed past the 8-element `dirs` array (`dirs[8]`/`dirs[9]` undefined), throwing `TypeError`. Additionally, `spawnImpact()` initialized burst scale at `baseScale` instead of `baseScale * 0.75` and omitted `reducedFlash` spawn scaling.
+- **Root Cause:** Fixed 8-entry direction tuple without bounds clamping against `particleDensity > 1.0`.
+- **Fix:** Added a 10-element module-level `FRAGMENT_DIRECTIONS` table with `Math.min(FRAGMENT_DIRECTIONS.length, ...)`, aligned initial burst scale to `baseScale * 0.75`, and applied `reducedFlash` (`0.55x`) consistently on spawn in `src/render/CombatEffectsManager.ts`.
+- **Regression Test:** `tests/Phase30RenderingAnimationAndVisualFidelity.test.ts`.
+- **Verification Status:** **VERIFIED**.
+
+### `BUG-010` — Five-Sector Floor Z-Fighting, Spine Gap, Bounds Mismatch & Roofless Chambers (P1 — FIXED)
+- **Reproduction Steps:** Inspect floor seams across all five sectors, walk the PARADOX → AXON corridor at `z = -139.25`, stand inside East Structural Foundry at `z = -54.75`, or look up in Awakening / Guardian chambers.
+- **Expected Behaviour:** Seamless non-overlapping walkable floor slabs, continuous spine floor/collider coverage, accurate sector bounds, outward-facing unburied signage/props, and believable architectural ceilings across all five sectors.
+- **Actual Behaviour:** Overlapping `Y = 0` floor slabs caused Z-fighting at chamber/wing junctions (`sentinel`, `mason`, `structural-foundry`, `causality-maintenance`, `paradox`, `dimensional-wing`, `core-atrium`); `paradox-chamber-floor` stopped at `z = -139.0` while `axon-chamber-floor` started at `-139.5` (0.50m gap); `StructuralSector.bounds.maxZ = -55.0` dropped to `research-sector`/`null` inside Structural Foundry; multiple signs/props/columns/terminals clipped walls or faced backward; and chambers outside Research Sector lacked overhead ceilings.
+- **Root Cause:** Overlapping raw box extents in sector definitions, misaligned prop/sign/column/terminal coordinates, wall UV wrapping on 6m boxes, mismatched ceramic bump map on concrete, and missing ceiling geometry in `SectorEnvironmentBuilder.ts`.
+- **Fix:** Butt-joined all walkable floors with zero XZ overlap and added `core-atrium-floor-south-bridge`; extended `paradox-chamber-floor` to `-139.5`; fixed `StructuralSector.bounds.maxZ` (`-53.8`); fixed coplanar walls/ceilings, signage orientation/placement, prop/terminal/column clearances, Awakening light slot 2, per-face UV mapping (`ModularFacilityKit.ts`), dedicated `concreteBump` (`FacilityTextures.ts` / `FacilityMaterials.ts`), tone-mapped signage (`EnvironmentSignageFactory.ts`), and region-culled architectural ceilings + trusses (`SectorEnvironmentBuilder.ts`).
+- **Regression Test:** `tests/Phase30RenderingAnimationAndVisualFidelity.test.ts`, `tests/FacilityEnvironment.test.ts`, `tests/Phase23PerformanceOptimization.test.ts`.
+- **Verification Status:** **VERIFIED (AUTOMATED)**.
+
+### `BUG-011` — Diagnostic Transparency Sorting, Region Re-entry Outlines, Lighting Snaps & Shadow Churn (P1 — FIXED)
+- **Reproduction Steps:** Toggle Diagnostic Mode (`Q`), walk across sector boundaries and return, ADS while changing graphics/accessibility settings, or inspect shadow map updates while walking.
+- **Expected Behaviour:** Transparent wireframes/fills/glass never occlude behind-geometry via depth buffer; Diagnostic outlines remain crisp without Z-fighting and restore on region re-entry; sector lighting cross-fades smoothly; ADS FOV persists across settings updates; and `shadowMap.autoUpdate = false` avoids unnecessary per-step shadow renders.
+- **Actual Behaviour:** Transparent Diagnostic wireframes/fills/lines and station glass left `depthWrite: true`; `setVisibleRegions()` bypassed `RealityRenderRegistry`, dropping `diagnosticOutline.visible` on region re-entry; `SceneManager` snapped sector lighting in 1 frame and overwrote `aimFovDelta` during settings/reduced-motion updates; and `GameEngine` invalidated shadows on every `movedSq > 0.002` player step.
+- **Root Cause:** Missing `depthWrite: false` and `polygonOffset` on Diagnostic materials, uncoordinated visibility writes outside `RealityRenderRegistry`, immediate light setters in `SceneManager`, and overly sensitive `movedSq` shadow invalidation in `GameEngine`.
+- **Fix:** Added `depthWrite: false` and `polygonOffset` across `DiagnosticMaterials.ts` and transparent entity/station materials; added `RealityRenderRegistry.setObjectRegionHidden()`; implemented smooth exponential sector lighting cross-fades + `aimFovDelta` preservation + `resetTransientEffects()` in `SceneManager.ts`; removed redundant footstep shadow invalidation in `GameEngine.ts`; and added `visualViewport` resize + portrait viewmodel FOV adaptation + landing-compression interpolation.
+- **Regression Test:** `tests/Phase30RenderingAnimationAndVisualFidelity.test.ts`, `tests/Phase20CrouchDualRealityAndVisuals.test.ts`, `tests/Phase23PerformanceOptimization.test.ts`.
+- **Verification Status:** **VERIFIED (AUTOMATED)**.
+
+### `BUG-012` — 30 Hz Enemy Jitter, Boss/Ring/Causality Animation Desyncs & GPU Disposal Leaks (P1 — FIXED)
+- **Reproduction Steps:** Observe moving enemies at 60+ Hz, spawn new encounters, stagger/defeat Guardians, trigger Causality Outcome B → Outcome A, restore checkpoints mid-anchor/arena translation, or dispose enemies/environments.
+- **Expected Behaviour:** Monotonic sub-step interpolation across enemies, projectiles, anchors, and arena structures; cohesive boss hover/stagger rigs with hidden defeated weak points; horizontal `Y`-axis spinning core/console rings; clean Outcome B → A piston retraction; and complete GPU disposal.
+- **Actual Behaviour:** `EnemyManager` forwarded 60 Hz `alpha` directly to 30 Hz AI snapshots (causing backward snaps); newly spawned enemies lacked initial `snapVisualPresentation()`; Sentinel/Mason hulls sheared through cores and snapped out of stagger; Mason limbs/crowns ignored Diagnostic Mode; defeated Paradox/Axon retained visible Diagnostic weak points; `GuardianCoreManager` and `AxonFinalSequence` spun horizontal rings around `Z`; checkpoint restores left orphaned anchor/arena moves running; Outcome B → A left `causality-backup-piston` deployed; and per-enemy materials/temporary `BoxGeometry`/`TorusGeometry`/`InstancedMesh`/`shadow.map` leaked on disposal.
+- **Root Cause:** Unmapped 60 Hz→30 Hz interpolation cadence, missing `bodyRig` parenting and defeat/reset cleanup, wrong Euler rotation axis on XZ-baked tori, missing move cancellation hooks, and missing `.dispose()` calls.
+- **Fix:** Mapped `aiAlpha` monotonically in `EnemyManager.ts`; snapped `EnemyEntity`/`BossEntity` presentation on spawn/start; added projectile and `ArenaReconstructionController` sub-step interpolation + `applyConfiguration()`/`setAnchorState()` move cancellation; retracted `causality-backup-piston` on Outcome B → A and deduplicated `CausalityVisualController` geometry; unified `Sentinel`/`Mason` `bodyRig`s, damped stagger/phase transitions, hid defeated `Paradox`/`Axon` weak points, fixed `Y`-axis ring rotations and immediate `AxonFinalSequence` `COMPLETED` dimming; initialized `DIAGNOSTIC` archive beacons hidden; polished all station/armory visuals; and fixed GPU disposal across factories, builders, and `SceneManager`.
+- **Regression Test:** `tests/Phase30RenderingAnimationAndVisualFidelity.test.ts`, `tests/Phase14VisualsAndAnimation.test.ts`, `tests/Phase22DominoCausalityProtocol.test.ts`.
+- **Verification Status:** **VERIFIED (AUTOMATED)**.
+
 ### `QA-BLOCK-01` — Live Graphical Browser Verification Pending (External Environment Blocker)
 - **Reproduction Steps:** Invoke `browser` subagent (`chrome_devtools` MCP `list_pages`) against production (`https://axon-the-last-iteration.vercel.app`) / local production preview (`http://127.0.0.1:4173/`).
-- **Expected Behaviour:** Attach to live Chrome tab for WebGL, Pointer Lock, walkthrough, cinematic credits, and audio QA.
-- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (both previously and during Phase 29 local production preview credits verification).
+- **Expected Behaviour:** Attach to live Chrome tab for WebGL, Pointer Lock, walkthrough, visual screenshots, cinematic credits, and audio QA.
+- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (previously, during Phase 29 credits verification, and during Phase 30 visual screenshot verification).
 - **Root Cause:** Remote debugging (`chrome://inspect/#remote-debugging`) is not enabled on the local user's Chrome instance.
 - **Resolution Path:** User manual desktop playtest per `docs/MANUAL_PLAYTEST_GUIDE.md` OR user enables `chrome://inspect/#remote-debugging` prior to promoting to `v1.0.0`.
 - **Verification Status:** **OPEN (EXPLICIT RELEASE BLOCKER FOR v1.0.0)**.
+
+---
+
+## Remaining Known Limitations (Phase 30 Audit)
+- **Non-collidable Decorative Props & Interactive Kiosks:** Decorative props (`EnvironmentPropFactory`) and station kiosks (`RecoveryStationVisuals`, `UnrenderPowerStationVisuals`, `AmmoSupplyVisuals`, `PhysicalSystemsVisuals`) remain intentionally non-collidable in Rapier to guarantee zero corridor/doorway snags or progression regressions across all 5 sectors.
+- **Measured Frame-Rate Profiling & Visual Screenshots:** Live GPU frame-time profiling (`F3`) and live browser WebGL screenshot inspection across all five sectors remain blocked locally by `QA-BLOCK-01` (`DevToolsActivePort` unavailable); automated structural/geometry/interpolation/culling verification covers code invariants only and makes no measured FPS claims.

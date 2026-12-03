@@ -27,6 +27,11 @@ export class MasonVisualFactory {
     root.name = 'mason-boss-root';
     root.position.set(initialPos.x, initialPos.y, initialPos.z);
 
+    // Cohesive hover/stagger rig so torso, chest core, and shutters move together without shearing
+    const bodyRig = new THREE.Group();
+    bodyRig.name = 'mason-body-rig';
+    root.add(bodyRig);
+
     // 1. Heavy cast industrial steel & concrete monolith torso
     const torsoGeo = this.track(new THREE.BoxGeometry(1.72, 2.25, 1.48));
     const torsoMat = this.track(
@@ -47,7 +52,7 @@ export class MasonVisualFactory {
     );
     const torsoMesh = new THREE.Mesh(torsoGeo, torsoMat);
     torsoMesh.castShadow = true;
-    root.add(torsoMesh);
+    bodyRig.add(torsoMesh);
 
     const torsoEdgesGeo = this.track(new THREE.EdgesGeometry(torsoGeo, 15));
     const diagWireMat = this.track(
@@ -55,9 +60,11 @@ export class MasonVisualFactory {
         color: 0x45e6ff,
         transparent: true,
         opacity: 0.85,
+        depthWrite: false,
       }),
     );
     const torsoWire = new THREE.LineSegments(torsoEdgesGeo, diagWireMat);
+    torsoWire.scale.setScalar(1.005);
     torsoMesh.add(torsoWire);
     registry?.register({
       id: 'mason-torso',
@@ -78,9 +85,23 @@ export class MasonVisualFactory {
     );
     const limbLeft = new THREE.Mesh(limbGeo, limbMat);
     limbLeft.position.set(-1.38, -0.1, 0);
+    limbLeft.castShadow = true;
     const limbRight = new THREE.Mesh(limbGeo, limbMat);
     limbRight.position.set(1.38, -0.1, 0);
+    limbRight.castShadow = true;
     root.add(limbLeft, limbRight);
+    registry?.register({
+      id: 'mason-limb-left',
+      object: limbLeft,
+      visibility: 'BOTH',
+      diagnosticMaterial: diagTorsoMat,
+    });
+    registry?.register({
+      id: 'mason-limb-right',
+      object: limbRight,
+      visibility: 'BOTH',
+      diagnosticMaterial: diagTorsoMat,
+    });
 
     // 3. Central Foundry Core cube (+Z forward)
     const coreGeo = this.track(new THREE.BoxGeometry(0.76, 0.76, 0.76));
@@ -95,7 +116,7 @@ export class MasonVisualFactory {
     );
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
     coreMesh.position.set(0, 0.15, 0.82);
-    root.add(coreMesh);
+    bodyRig.add(coreMesh);
 
     // 4. Heavy Armored Hydraulic Split Shutters (painted industrial ochre-steel, not translucent neon)
     const armorGeo = this.track(new THREE.BoxGeometry(0.95, 1.85, 0.24));
@@ -114,7 +135,7 @@ export class MasonVisualFactory {
     const armorRight = new THREE.Mesh(armorGeo, armorMat);
     armorLeft.position.set(-0.52, 0.05, 1.04);
     armorRight.position.set(0.52, 0.05, 1.04);
-    root.add(armorLeft, armorRight);
+    bodyRig.add(armorLeft, armorRight);
 
     // 5. Overhead counterweight stabilizer blocks
     const crownGeo = this.track(new THREE.BoxGeometry(0.44, 0.44, 0.44));
@@ -125,12 +146,19 @@ export class MasonVisualFactory {
       blk.position.set(Math.cos(a) * 1.4, 1.85, Math.sin(a) * 1.4);
       root.add(blk);
       crownBlocks.push(blk);
+      registry?.register({
+        id: `mason-crown-${i}`,
+        object: blk,
+        visibility: 'BOTH',
+        diagnosticMaterial: diagTorsoMat,
+      });
     }
 
     this.group.add(root);
     let flashTimer = 0;
     let crownAngle = 0;
     let smoothedTorsoY = 0;
+    let smoothedRoll = 0;
     let smoothedLimbRaise = 0;
 
     return {
@@ -150,12 +178,15 @@ export class MasonVisualFactory {
           return;
         }
         root.visible = true;
+        const isDiag = snapshot.activeReality === 'DIAGNOSTIC';
+        torsoWire.visible = isDiag;
+        const nextArmorOpacity = snapshot.shieldActive ? (isDiag ? 0.55 : 0.95) : 0.3;
+        armorMat.opacity = nextArmorOpacity;
+        armorMat.depthWrite = nextArmorOpacity >= 0.9;
         if (deltaSeconds <= 0) return;
 
         const dt = Math.min(0.05, deltaSeconds);
         const damp = 1 - Math.exp(-7 * dt);
-        const isDiag = snapshot.activeReality === 'DIAGNOSTIC';
-        torsoWire.visible = isDiag;
 
         // Heavy vertical pneumatic weight & stagger settle (no cumulative root Y drift!)
         const targetTorsoY =
@@ -163,11 +194,14 @@ export class MasonVisualFactory {
             ? -0.2
             : Math.sin(snapshot.timeSeconds * 1.1) * 0.05;
         smoothedTorsoY += (targetTorsoY - smoothedTorsoY) * damp;
-        torsoMesh.position.y = smoothedTorsoY;
-        torsoMesh.rotation.z =
+        bodyRig.position.y = smoothedTorsoY;
+
+        const targetRoll =
           snapshot.lifecycleState === 'STAGGERED'
             ? Math.sin(snapshot.timeSeconds * 10) * 0.07
             : 0;
+        smoothedRoll += (targetRoll - smoothedRoll) * damp;
+        bodyRig.rotation.z = smoothedRoll;
 
         // Pneumatic monolith shoulders heave upward during attack windup and slam down on execute
         const targetLimbRaise =
@@ -185,7 +219,6 @@ export class MasonVisualFactory {
         const shutterAlpha = 1 - Math.exp(-6.5 * dt);
         armorLeft.position.x += (-targetOpen - armorLeft.position.x) * shutterAlpha;
         armorRight.position.x += (targetOpen - armorRight.position.x) * shutterAlpha;
-        armorMat.opacity = snapshot.shieldActive ? (isDiag ? 0.55 : 0.95) : 0.3;
 
         // Deliberate weighted counterweight rotation (faster during reconstruction/windup, calm at rest)
         const orbitSpeed =
@@ -239,12 +272,26 @@ export class MasonVisualFactory {
         flashTimer = 0;
         crownAngle = 0;
         smoothedTorsoY = 0;
+        smoothedRoll = 0;
         smoothedLimbRaise = 0;
         root.visible = false;
-        torsoMesh.position.y = 0;
-        torsoMesh.rotation.set(0, 0, 0);
+        bodyRig.position.y = 0;
+        bodyRig.rotation.set(0, 0, 0);
+        limbLeft.position.set(-1.38, -0.1, 0);
+        limbRight.position.set(1.38, -0.1, 0);
         armorLeft.position.set(-0.54, 0.05, 1.04);
         armorRight.position.set(0.54, 0.05, 1.04);
+        armorMat.opacity = 0.94;
+        armorMat.depthWrite = true;
+        coreMesh.rotation.set(0, 0, 0);
+        coreMat.color.setHex(0x7ad6eb);
+        coreMat.emissive.setHex(0x3098bd);
+        coreMat.emissiveIntensity = 0.95;
+        for (let i = 0; i < crownBlocks.length; i++) {
+          const a = (i * Math.PI) / 2;
+          crownBlocks[i]!.position.set(Math.cos(a) * 1.4, 1.85, Math.sin(a) * 1.4);
+          crownBlocks[i]!.rotation.set(0, 0, 0);
+        }
       },
 
       dispose: (): void => {

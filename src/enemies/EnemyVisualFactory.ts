@@ -42,10 +42,10 @@ export class EnemyVisualFactory {
       stalkerWingGeo: this.track(new THREE.TetrahedronGeometry(0.32, 0)),
       weakPointGeo: this.track(new THREE.OctahedronGeometry(0.22, 0)),
       wireMatCyan: this.track(
-        new THREE.LineBasicMaterial({ color: 0x4ae6ff, transparent: true, opacity: 0.82 }),
+        new THREE.LineBasicMaterial({ color: 0x4ae6ff, transparent: true, opacity: 0.82, depthWrite: false }),
       ),
       wireMatViolet: this.track(
-        new THREE.LineBasicMaterial({ color: 0xb978ff, transparent: true, opacity: 0.85 }),
+        new THREE.LineBasicMaterial({ color: 0xb978ff, transparent: true, opacity: 0.85, depthWrite: false }),
       ),
       weakPointMat: this.track(
         new THREE.MeshStandardMaterial({
@@ -64,8 +64,18 @@ export class EnemyVisualFactory {
     root.name = id;
     root.position.set(initialPos.x, initialPos.y, initialPos.z);
 
+    // Unscaled animated body rig keeps all sub-meshes (weak points, rings, shields, wings) synchronized without shear
+    const bodyRig = new THREE.Group();
+    root.add(bodyRig);
+
+    const localDisposables: Array<{ dispose(): void }> = [];
+    const trackLocal = <T extends { dispose(): void }>(asset: T): T => {
+      localDisposables.push(asset);
+      return this.track(asset);
+    };
+
     // Physically plausible ceramic/alloy armor hulls rather than dark neon blocks
-    const chassisMat = this.track(
+    const chassisMat = trackLocal(
       new THREE.MeshStandardMaterial({
         color: classId === 'WARDEN' ? 0x56626f : classId === 'GLITCH_STALKER' ? 0x495066 : 0xcad3dc,
         roughness: classId === 'FRAGMENT' ? 0.42 : 0.5,
@@ -75,7 +85,7 @@ export class EnemyVisualFactory {
       }),
     );
 
-    const frameMat = this.track(
+    const frameMat = trackLocal(
       new THREE.MeshStandardMaterial({
         color: classId === 'WARDEN' ? 0x3b444f : 0x6f7d8b,
         roughness: 0.4,
@@ -86,7 +96,7 @@ export class EnemyVisualFactory {
     );
 
     const coreColor = classId === 'WARDEN' ? 0xe59c3c : classId === 'GLITCH_STALKER' ? 0x9c72e8 : 0x52b8d8;
-    const coreMat = this.track(
+    const coreMat = trackLocal(
       new THREE.MeshStandardMaterial({
         color: coreColor,
         emissive: coreColor,
@@ -111,33 +121,34 @@ export class EnemyVisualFactory {
     if (classId === 'FRAGMENT') {
       mainMesh = new THREE.Mesh(this.assets.fragmentBodyGeo, chassisMat);
       mainMesh.castShadow = true;
-      root.add(mainMesh);
+      bodyRig.add(mainMesh);
 
-      const edgesGeo = this.track(new THREE.EdgesGeometry(this.assets.fragmentBodyGeo));
+      const edgesGeo = trackLocal(new THREE.EdgesGeometry(this.assets.fragmentBodyGeo));
       diagnosticOutline = new THREE.LineSegments(edgesGeo, this.assets.wireMatCyan);
+      diagnosticOutline.scale.setScalar(1.005);
       diagnosticOutline.visible = false;
       mainMesh.add(diagnosticOutline);
 
       const ringMesh = new THREE.Mesh(this.assets.fragmentRingGeo, frameMat);
       ringMesh.rotation.x = Math.PI * 0.5;
-      root.add(ringMesh);
+      bodyRig.add(ringMesh);
       rotatingSegment = ringMesh;
 
       const innerRing = new THREE.Mesh(this.assets.fragmentRingGeo, coreMat);
       innerRing.scale.setScalar(0.72);
       innerRing.rotation.y = Math.PI * 0.25;
-      root.add(innerRing);
+      bodyRig.add(innerRing);
       secondarySegment = innerRing;
 
       weakPointMesh = new THREE.Mesh(this.assets.weakPointGeo, this.assets.weakPointMat);
       weakPointMesh.position.set(0, 0, 0.42);
       weakPointMesh.visible = false;
-      root.add(weakPointMesh);
+      bodyRig.add(weakPointMesh);
     } else if (classId === 'WARDEN') {
       mainMesh = new THREE.Mesh(this.assets.wardenTorsoGeo, chassisMat);
       mainMesh.castShadow = true;
       mainMesh.receiveShadow = true;
-      root.add(mainMesh);
+      bodyRig.add(mainMesh);
 
       const leftShoulder = new THREE.Mesh(this.assets.wardenShoulderGeo, frameMat);
       leftShoulder.position.set(-0.74, 0.32, 0);
@@ -154,12 +165,13 @@ export class EnemyVisualFactory {
       visor.scale.set(1.8, 0.42, 0.35);
       mainMesh.add(visor);
 
-      const edgesGeo = this.track(new THREE.EdgesGeometry(this.assets.wardenTorsoGeo));
+      const edgesGeo = trackLocal(new THREE.EdgesGeometry(this.assets.wardenTorsoGeo));
       diagnosticOutline = new THREE.LineSegments(edgesGeo, this.assets.wireMatCyan);
+      diagnosticOutline.scale.setScalar(1.005);
       diagnosticOutline.visible = false;
       mainMesh.add(diagnosticOutline);
 
-      const shieldMat = this.track(
+      const shieldMat = trackLocal(
         new THREE.MeshStandardMaterial({
           color: 0xe3a84f,
           emissive: 0xc2771d,
@@ -171,20 +183,21 @@ export class EnemyVisualFactory {
         }),
       );
       shieldMesh = new THREE.Mesh(this.assets.wardenShieldGeo, shieldMat);
-      root.add(shieldMesh);
+      bodyRig.add(shieldMesh);
 
       weakPointMesh = new THREE.Mesh(this.assets.weakPointGeo, this.assets.weakPointMat);
       weakPointMesh.position.set(0, 0.25, 0.58);
       weakPointMesh.visible = false;
-      root.add(weakPointMesh);
+      bodyRig.add(weakPointMesh);
     } else {
       mainMesh = new THREE.Mesh(this.assets.stalkerCoreGeo, chassisMat);
       mainMesh.scale.set(1.0, 1.52, 0.84);
       mainMesh.castShadow = true;
-      root.add(mainMesh);
+      bodyRig.add(mainMesh);
 
-      const edgesGeo = this.track(new THREE.EdgesGeometry(this.assets.stalkerCoreGeo));
+      const edgesGeo = trackLocal(new THREE.EdgesGeometry(this.assets.stalkerCoreGeo));
       diagnosticOutline = new THREE.LineSegments(edgesGeo, this.assets.wireMatViolet);
+      diagnosticOutline.scale.setScalar(1.005);
       diagnosticOutline.visible = false;
       mainMesh.add(diagnosticOutline);
 
@@ -196,7 +209,7 @@ export class EnemyVisualFactory {
         shardGroup.add(wing);
         stalkerWings.push(wing);
       }
-      root.add(shardGroup);
+      bodyRig.add(shardGroup);
       rotatingSegment = shardGroup;
 
       const sensorEye = new THREE.Mesh(this.assets.weakPointGeo, coreMat);
@@ -207,7 +220,7 @@ export class EnemyVisualFactory {
       weakPointMesh = new THREE.Mesh(this.assets.weakPointGeo, this.assets.weakPointMat);
       weakPointMesh.position.set(0, 0.22, 0.44);
       weakPointMesh.visible = false;
-      root.add(weakPointMesh);
+      bodyRig.add(weakPointMesh);
     }
 
     this.group.add(root);
@@ -232,33 +245,60 @@ export class EnemyVisualFactory {
           return;
         }
         root.visible = true;
-        if (deltaSeconds <= 0) return;
-
-        const dt = Math.min(0.05, deltaSeconds);
-        const damp = 1 - Math.exp(-10 * dt);
         const isDiag = snapshot.activeReality === 'DIAGNOSTIC';
 
+        // Sync reality visibility even when paused (dt === 0) without advancing animations
         if (diagnosticOutline) {
           diagnosticOutline.visible = isDiag;
         }
         if (weakPointMesh) {
           weakPointMesh.visible = isDiag;
-          weakPointMesh.rotation.y += dt * 1.4;
         }
         if (shieldMesh) {
           shieldMesh.visible = snapshot.shieldActive;
           const shieldMat = shieldMesh.material as THREE.MeshStandardMaterial;
           shieldMat.opacity = isDiag ? 0.38 : 0.22;
+        }
+        if (classId === 'GLITCH_STALKER') {
+          const phaseMatches = snapshot.phase === snapshot.activeReality;
+          const baseOpacity = phaseMatches ? 0.96 : 0.26;
+          const finalOpacity = snapshot.isDimensionalTransitioning
+            ? Math.min(baseOpacity, snapshot.transitionAlpha)
+            : baseOpacity;
+          const translucent = finalOpacity < 0.9;
+          chassisMat.opacity = finalOpacity;
+          frameMat.opacity = finalOpacity;
+          coreMat.opacity = finalOpacity;
+          chassisMat.depthWrite = !translucent;
+          frameMat.depthWrite = !translucent;
+          coreMat.depthWrite = !translucent;
+          chassisMat.wireframe = isDiag && !phaseMatches;
+          coreMat.color.setHex(snapshot.phase === 'DIAGNOSTIC' ? 0x56cfe8 : 0x9c72e8);
+          coreMat.emissive.setHex(snapshot.phase === 'DIAGNOSTIC' ? 0x3ba8c9 : 0x7c50c7);
+        } else {
+          chassisMat.wireframe = isDiag && classId === 'FRAGMENT';
+        }
+        root.userData.visualState = snapshot.state;
+
+        if (deltaSeconds <= 0) return;
+
+        const dt = Math.min(0.05, deltaSeconds);
+        const damp = 1 - Math.exp(-10 * dt);
+
+        if (weakPointMesh) {
+          weakPointMesh.rotation.y += dt * 1.4;
+        }
+        if (shieldMesh) {
           shieldMesh.rotation.y += dt * 0.24;
         }
 
-        // Weighted vertical poise per enemy archetype (minimal bob on heavy Wardens)
+        // Weighted vertical poise per enemy archetype (applied to bodyRig so sub-meshes move cohesively)
         const bobAmp = classId === 'WARDEN' ? 0.022 : classId === 'GLITCH_STALKER' ? 0.055 : 0.06;
         const bobFreq = classId === 'WARDEN' ? 2.4 : classId === 'GLITCH_STALKER' ? 3.0 : 2.1;
         const recoveryDip = snapshot.state === 'RECOVERY' ? -0.09 : snapshot.state === 'STAGGER' ? -0.11 : 0;
         const targetY = Math.sin(snapshot.timeSeconds * bobFreq) * bobAmp + recoveryDip;
         smoothedY += (targetY - smoothedY) * damp;
-        mainMesh.position.y = smoothedY;
+        bodyRig.position.y = smoothedY;
 
         // Deliberate forward lean / telegraph pullback / attack lunge with damped inertia
         const targetPitch =
@@ -272,7 +312,7 @@ export class EnemyVisualFactory {
                   ? 0.06
                   : 0;
         smoothedPitch += (targetPitch - smoothedPitch) * damp;
-        mainMesh.rotation.x = smoothedPitch;
+        bodyRig.rotation.x = smoothedPitch;
 
         const targetRoll =
           snapshot.state === 'STAGGER'
@@ -281,7 +321,7 @@ export class EnemyVisualFactory {
               ? Math.sin(snapshot.timeSeconds * 4.2) * 0.035
               : 0;
         smoothedRoll += (targetRoll - smoothedRoll) * damp;
-        mainMesh.rotation.z = smoothedRoll;
+        bodyRig.rotation.z = smoothedRoll;
 
         // Warden heavy shoulder hydraulics brace outward during telegraph/attack
         if (leftShoulderMesh && rightShoulderMesh) {
@@ -329,17 +369,6 @@ export class EnemyVisualFactory {
         // Smooth Glitch Stalker assembly/disassembly spread (eliminates erratic jitter flicker)
         if (classId === 'GLITCH_STALKER') {
           const phaseMatches = snapshot.phase === snapshot.activeReality;
-          const baseOpacity = phaseMatches ? 0.96 : 0.26;
-          const finalOpacity = snapshot.isDimensionalTransitioning
-            ? Math.min(baseOpacity, snapshot.transitionAlpha)
-            : baseOpacity;
-          chassisMat.opacity = finalOpacity;
-          frameMat.opacity = finalOpacity;
-          coreMat.opacity = finalOpacity;
-          chassisMat.wireframe = isDiag && !phaseMatches;
-          coreMat.color.setHex(snapshot.phase === 'DIAGNOSTIC' ? 0x56cfe8 : 0x9c72e8);
-          coreMat.emissive.setHex(snapshot.phase === 'DIAGNOSTIC' ? 0x3ba8c9 : 0x7c50c7);
-
           const targetSpread =
             snapshot.isDimensionalTransitioning || !phaseMatches
               ? 0.88
@@ -355,12 +384,10 @@ export class EnemyVisualFactory {
               Math.sin(angle) * smoothedSpread,
             );
           }
-          mainMesh.position.x = 0;
+          bodyRig.position.x = 0;
         } else {
-          mainMesh.position.x = 0;
-          chassisMat.wireframe = isDiag && classId === 'FRAGMENT';
+          bodyRig.position.x = 0;
         }
-        root.userData.visualState = snapshot.state;
 
         if (flashRemaining > 0) {
           flashRemaining = Math.max(0, flashRemaining - dt);
@@ -389,17 +416,50 @@ export class EnemyVisualFactory {
         smoothedSpread = 0.62;
         root.visible = true;
         root.position.set(initialPos.x, initialPos.y, initialPos.z);
+        bodyRig.position.set(0, 0, 0);
+        bodyRig.rotation.set(0, 0, 0);
         mainMesh.position.set(0, 0, 0);
         mainMesh.rotation.set(0, 0, 0);
+        if (leftShoulderMesh) {
+          leftShoulderMesh.position.set(-0.74, 0.32, 0);
+          leftShoulderMesh.rotation.set(0, 0, 0);
+        }
+        if (rightShoulderMesh) {
+          rightShoulderMesh.position.set(0.74, 0.32, 0);
+          rightShoulderMesh.rotation.set(0, 0, 0);
+        }
+        if (rotatingSegment) {
+          rotatingSegment.rotation.y = 0;
+          rotatingSegment.scale.setScalar(1);
+        }
+        if (secondarySegment) {
+          secondarySegment.rotation.z = 0;
+        }
+        for (let i = 0; i < stalkerWings.length; i++) {
+          const angle = (i * Math.PI * 2) / 3;
+          stalkerWings[i]!.position.set(Math.cos(angle) * 0.62, (i - 1) * 0.24, Math.sin(angle) * 0.62);
+        }
+        if (diagnosticOutline) diagnosticOutline.visible = false;
+        if (weakPointMesh) weakPointMesh.visible = false;
+        if (shieldMesh) shieldMesh.visible = true;
         chassisMat.opacity = 1;
+        chassisMat.depthWrite = true;
         chassisMat.wireframe = false;
         frameMat.opacity = 1;
+        frameMat.depthWrite = true;
         coreMat.opacity = 1;
+        coreMat.depthWrite = true;
         coreMat.emissiveIntensity = 0.78;
       },
 
       dispose: (): void => {
         this.group.remove(root);
+        for (const asset of localDisposables) {
+          asset.dispose();
+          const idx = this.disposables.indexOf(asset);
+          if (idx !== -1) this.disposables.splice(idx, 1);
+        }
+        localDisposables.length = 0;
       },
     };
   }

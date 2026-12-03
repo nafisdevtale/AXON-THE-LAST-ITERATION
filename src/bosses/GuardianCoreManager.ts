@@ -173,11 +173,14 @@ export class GuardianCoreManager {
 
   updateVisuals(deltaSeconds: number): void {
     if (this.disposed || !this.availableCore || deltaSeconds <= 0) return;
-    this.elapsedTime += deltaSeconds;
-    this.coreMesh.rotation.y += deltaSeconds * 1.9;
-    this.haloMesh.rotation.z += deltaSeconds * 1.3;
-    this.coreMesh.position.y =
-      this.availableCore.position.y + Math.sin(this.elapsedTime * 4.0) * 0.1;
+    const dt = Math.min(0.05, deltaSeconds);
+    this.elapsedTime += dt;
+    this.coreMesh.rotation.y += dt * 1.9;
+    // Spin horizontally around Y so the XZ-baked torus orbits smoothly without tumbling vertically
+    this.haloMesh.rotation.y += dt * 1.3;
+    const bobOffset = Math.sin(this.elapsedTime * 4.0) * 0.1;
+    this.coreMesh.position.y = this.availableCore.position.y + bobOffset;
+    this.haloMesh.position.y = this.availableCore.position.y - 0.1 + bobOffset * 0.5;
   }
 
   clearAvailableCore(): void {

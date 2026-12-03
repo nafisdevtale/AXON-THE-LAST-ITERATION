@@ -59,6 +59,8 @@ export function createFacilityMaterials(textures: FacilityTextureSet): FacilityM
 
   const floorConcrete = new THREE.MeshStandardMaterial({
     map: textures.concreteAlbedo,
+    bumpMap: textures.concreteBump,
+    bumpScale: 0.025,
     color: 0xbcb5ab,
     roughness: 0.92,
     metalness: 0.06,
@@ -102,8 +104,8 @@ export function createFacilityMaterials(textures: FacilityTextureSet): FacilityM
 
   const wallIndustrialConcrete = new THREE.MeshStandardMaterial({
     map: textures.concreteAlbedo,
-    bumpMap: textures.wallPanelBump,
-    bumpScale: 0.05,
+    bumpMap: textures.concreteBump,
+    bumpScale: 0.045,
     color: 0xd4cbc0,
     roughness: 0.88,
     metalness: 0.08,

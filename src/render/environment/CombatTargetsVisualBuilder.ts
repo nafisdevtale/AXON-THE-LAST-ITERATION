@@ -32,7 +32,9 @@ export function buildCombatCalibrationVisuals(
   sectorGroup.name = 'aetherion-combat-calibration-sector';
 
   // Firing range floor boundary outline in North-East Bay (Diagnostic schematic only)
-  const zoneGeo = tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(12.6, 0.014, 7.2)));
+  const tmpZoneBox = new THREE.BoxGeometry(12.6, 0.014, 7.2);
+  const zoneGeo = tracker.trackGeometry(new THREE.EdgesGeometry(tmpZoneBox));
+  tmpZoneBox.dispose();
   const zoneBorder = new THREE.LineSegments(zoneGeo, diagnosticPalette.outlineCyan);
   zoneBorder.position.set(13.1, 0.016, -15.8);
   sectorGroup.add(zoneBorder);
@@ -40,7 +42,17 @@ export function buildCombatCalibrationVisuals(
 
   const handles = new Map<string, TrainingTargetVisualHandle>();
   const animatedCores: THREE.Object3D[] = [];
-  const flashTimers = new Map<string, { timer: number; mat: THREE.MeshStandardMaterial; baseHex: number }>();
+  const flashTimers = new Map<
+    string,
+    {
+      timer: number;
+      mat: THREE.MeshStandardMaterial;
+      diagMat: THREE.MeshStandardMaterial;
+      baseHex: number;
+      diagBaseEmissive: number;
+      diagBaseEmissiveIntensity: number;
+    }
+  >();
 
   const weakPointMat = tracker.trackMaterial(
     new THREE.MeshStandardMaterial({
@@ -107,10 +119,13 @@ export function buildCombatCalibrationVisuals(
     hullMesh.add(hullOutline);
     targetGroup.add(hullMesh);
 
-    const diagHullMat =
+    const baseDiagMat =
       def.vulnerabilityPolicy === 'DIAGNOSTIC_ONLY'
         ? diagnosticPalette.inactivePlatformFill
         : diagnosticPalette.darkPlatform;
+    const diagHullMat = tracker.trackMaterial(baseDiagMat.clone());
+    const diagBaseEmissive = diagHullMat.emissive.getHex();
+    const diagBaseEmissiveIntensity = diagHullMat.emissiveIntensity;
 
     registry.register({
       id: `${def.id}-hull`,
@@ -152,11 +167,11 @@ export function buildCombatCalibrationVisuals(
       });
     }
 
-    // Optional Amber Energy Shield dome/shell
+    // Optional Amber Energy Shield dome/shell (bottom sits cleanly above floor y = 0)
     let shieldMesh: THREE.Mesh | null = null;
     if (def.shield) {
       const shieldGeo = tracker.trackGeometry(
-        new THREE.CylinderGeometry(def.size.x * 0.85, def.size.x * 0.92, def.size.y + 0.35, 16),
+        new THREE.CylinderGeometry(def.size.x * 0.85, def.size.x * 0.92, def.size.y + 0.14, 16),
       );
       const shieldEdgesGeo = tracker.trackGeometry(new THREE.EdgesGeometry(shieldGeo, 20));
       shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
@@ -164,6 +179,7 @@ export function buildCombatCalibrationVisuals(
       shieldMesh.position.set(0, 0.08, 0);
 
       const shieldOutline = new THREE.LineSegments(shieldEdgesGeo, diagnosticPalette.amberMarkerLine);
+      shieldOutline.visible = false;
       shieldMesh.add(shieldOutline);
 
       targetGroup.add(shieldMesh);
@@ -171,6 +187,7 @@ export function buildCombatCalibrationVisuals(
         id: `${def.id}-shield`,
         object: shieldMesh,
         visibility: 'BOTH',
+        diagnosticOutline: shieldOutline,
       });
     }
 
@@ -179,7 +196,10 @@ export function buildCombatCalibrationVisuals(
     flashTimers.set(def.id, {
       timer: 0,
       mat: hullRenderedMat,
+      diagMat: diagHullMat,
       baseHex: hullColor,
+      diagBaseEmissive,
+      diagBaseEmissiveIntensity,
     });
 
     handles.set(def.id, {
@@ -207,6 +227,8 @@ export function buildCombatCalibrationVisuals(
           entry.timer = 0.12;
           entry.mat.emissive.setHex(0x4be6ff);
           entry.mat.emissiveIntensity = 1.2;
+          entry.diagMat.emissive.setHex(0x66f4ff);
+          entry.diagMat.emissiveIntensity = 1.5;
         }
       },
     });
@@ -229,6 +251,8 @@ export function buildCombatCalibrationVisuals(
             entry.mat.color.setHex(entry.baseHex);
             entry.mat.emissive.setHex(0x000000);
             entry.mat.emissiveIntensity = 0;
+            entry.diagMat.emissive.setHex(entry.diagBaseEmissive);
+            entry.diagMat.emissiveIntensity = entry.diagBaseEmissiveIntensity;
           }
         }
       }

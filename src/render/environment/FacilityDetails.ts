@@ -24,8 +24,8 @@ export function buildFacilityDetails(
 
   const rotatingRotors: Array<{ mesh: THREE.Object3D; speed: number; axis: 'z' | 'y' }> = [];
 
-  const steadyStatusCyan = tracker.trackMaterial(palette.emissiveCyan.clone());
-  const steadyStatusAmber = tracker.trackMaterial(palette.emissiveAmber.clone());
+  const steadyStatusCyan = palette.emissiveCyan;
+  const steadyStatusAmber = palette.emissiveAmber;
 
   buildCentralTelemetryConsole(
     detailsGroup,
@@ -37,11 +37,12 @@ export function buildFacilityDetails(
     steadyStatusAmber,
   );
 
+  // Flush-mounted wall vent units (mounted tightly to inner wall plane ±20.0)
   const ventPlacements: Array<{ x: number; y: number; z: number; ry: number; speed: number }> = [
-    { x: -12.0, y: 2.3, z: -19.95, ry: 0, speed: 2.4 },
-    { x: 14.0, y: 2.3, z: -19.95, ry: 0, speed: -2.1 },
-    { x: -19.95, y: 2.3, z: -6.0, ry: Math.PI / 2, speed: 2.2 },
-    { x: -19.95, y: 2.3, z: 6.0, ry: Math.PI / 2, speed: -2.5 },
+    { x: -12.0, y: 2.3, z: -19.99, ry: 0, speed: 2.4 },
+    { x: 14.0, y: 2.3, z: -19.99, ry: 0, speed: -2.1 },
+    { x: -19.99, y: 2.3, z: -6.0, ry: Math.PI / 2, speed: 2.2 },
+    { x: -19.99, y: 2.3, z: 6.0, ry: Math.PI / 2, speed: -2.5 },
   ];
   for (const vp of ventPlacements) {
     const rotor = buildWallVentUnit(detailsGroup, palette, diagnosticPalette, tracker, registry, vp);
@@ -145,17 +146,18 @@ function buildCentralTelemetryConsole(
     diagnosticOutline: hoodOutline,
   });
 
-  const screenGeo = tracker.trackGeometry(new THREE.PlaneGeometry(1.22, 0.56));
+  // Positioned clear of solid hood (|z| <= 0.35) so tilted displays never clip into the housing
+  const screenGeo = tracker.trackGeometry(new THREE.PlaneGeometry(1.22, 0.52));
   const screenSouth = new THREE.Mesh(screenGeo, palette.consoleScreen);
-  screenSouth.position.set(0, 1.62, 0.36);
-  screenSouth.rotation.x = -0.35;
+  screenSouth.position.set(0, 1.58, 0.46);
+  screenSouth.rotation.x = -0.32;
   consoleGroup.add(screenSouth);
   registry.register({ object: screenSouth, visibility: 'RENDERED_ONLY' });
 
   const screenNorth = new THREE.Mesh(screenGeo, palette.consoleScreen);
-  screenNorth.position.set(0, 1.62, -0.36);
+  screenNorth.position.set(0, 1.58, -0.46);
   screenNorth.rotation.y = Math.PI;
-  screenNorth.rotation.x = -0.35;
+  screenNorth.rotation.x = -0.32;
   consoleGroup.add(screenNorth);
   registry.register({ object: screenNorth, visibility: 'RENDERED_ONLY' });
 
@@ -192,16 +194,18 @@ function buildWallVentUnit(
 
   const backGeo = tracker.trackGeometry(new THREE.PlaneGeometry(1.5, 1.1));
   const back = new THREE.Mesh(backGeo, palette.cableSheath);
-  back.position.set(0, 0, 0.082);
+  back.position.set(0, 0, 0.086);
   ventGroup.add(back);
   registry.register({ object: back, visibility: 'RENDERED_ONLY' });
 
   const rotorGroup = new THREE.Group();
-  rotorGroup.position.set(0, 0, 0.09);
-  const bladeGeo = tracker.trackGeometry(new THREE.BoxGeometry(0.92, 0.12, 0.02));
+  rotorGroup.position.set(0, 0, 0.104);
+  const bladeGeo = tracker.trackGeometry(new THREE.BoxGeometry(0.92, 0.12, 0.016));
   const bladeA = new THREE.Mesh(bladeGeo, palette.paintedMetal);
+  bladeA.position.z = -0.008;
   const bladeB = new THREE.Mesh(bladeGeo, palette.paintedMetal);
   bladeB.rotation.z = Math.PI / 2;
+  bladeB.position.z = 0.01;
   rotorGroup.add(bladeA, bladeB);
   ventGroup.add(rotorGroup);
   registry.register({
@@ -215,11 +219,17 @@ function buildWallVentUnit(
     diagnosticMaterial: diagnosticPalette.wireframeCyan,
   });
 
-  const grilleGeo = tracker.trackGeometry(new THREE.PlaneGeometry(1.54, 1.14));
-  const grille = new THREE.Mesh(grilleGeo, palette.ventGrille);
-  grille.position.set(0, 0, 0.11);
-  ventGroup.add(grille);
-  registry.register({ object: grille, visibility: 'RENDERED_ONLY' });
+  // Open slatted industrial louver bars so the spinning ventilation rotor reads cleanly in Rendered Mode
+  const louverGeo = tracker.trackGeometry(new THREE.BoxGeometry(1.54, 0.045, 0.02));
+  for (const ly of [-0.36, 0, 0.36]) {
+    const louver = new THREE.Mesh(louverGeo, palette.brushedAluminium);
+    louver.position.set(0, ly, 0.132);
+    ventGroup.add(louver);
+    registry.register({
+      object: louver,
+      visibility: 'RENDERED_ONLY',
+    });
+  }
 
   parent.add(ventGroup);
   return rotorGroup;
@@ -233,12 +243,12 @@ function buildOverheadPipesAndJunctions(
   registry: RealityRenderRegistry,
   pulsingCyan: THREE.MeshStandardMaterial,
 ): void {
-  const pipeGeoNS = tracker.trackGeometry(new THREE.CylinderGeometry(0.11, 0.11, 38, 12));
+  const pipeGeo = tracker.trackGeometry(new THREE.CylinderGeometry(0.11, 0.11, 38, 12));
   for (const [py, px] of [
     [4.75, -19.65],
     [5.1, -19.65],
   ] as const) {
-    const pipe = new THREE.Mesh(pipeGeoNS, palette.paintedMetal);
+    const pipe = new THREE.Mesh(pipeGeo, palette.paintedMetal);
     pipe.rotation.x = Math.PI / 2;
     pipe.position.set(px, py, 0);
     parent.add(pipe);
@@ -249,12 +259,11 @@ function buildOverheadPipesAndJunctions(
     });
   }
 
-  const pipeGeoEW = tracker.trackGeometry(new THREE.CylinderGeometry(0.11, 0.11, 38, 12));
   for (const [py, pz] of [
-    [4.75, -19.65],
-    [5.1, -19.65],
+    [5.25, -19.65],
+    [5.55, -19.65],
   ] as const) {
-    const pipe = new THREE.Mesh(pipeGeoEW, palette.paintedMetal);
+    const pipe = new THREE.Mesh(pipeGeo, palette.paintedMetal);
     pipe.rotation.z = Math.PI / 2;
     pipe.position.set(0, py, pz);
     parent.add(pipe);
@@ -266,7 +275,7 @@ function buildOverheadPipesAndJunctions(
   }
 
   const riserGeo = tracker.trackGeometry(new THREE.CylinderGeometry(0.08, 0.08, 5.5, 10));
-  for (const rx of [2.2, 2.8]) {
+  for (const rx of [8.1, 8.7]) {
     const riser = new THREE.Mesh(riserGeo, palette.cableSheath);
     riser.position.set(rx, 2.75, -19.9);
     parent.add(riser);
@@ -304,9 +313,10 @@ function buildNorthCoolingManifold(
   registry: RealityRenderRegistry,
   steadyStatusAmber: THREE.MeshStandardMaterial,
 ): THREE.Object3D {
+  // Positioned cleanly east of SENTINEL doorway (x in [6.2, 10.6]) so doorway & signage stay unobstructed
   const bay = new THREE.Group();
   bay.name = 'north-cooling-manifold';
-  bay.position.set(2.5, 3.6, -19.65);
+  bay.position.set(8.4, 3.6, -19.65);
 
   const housingGeo = tracker.trackGeometry(new THREE.BoxGeometry(4.4, 2.9, 0.55));
   const housingEdgesGeo = tracker.trackGeometry(new THREE.EdgesGeometry(housingGeo, 15));
@@ -324,24 +334,37 @@ function buildNorthCoolingManifold(
 
   const torusGeo = tracker.trackGeometry(new THREE.TorusGeometry(0.95, 0.14, 12, 28));
   const turbineRing = new THREE.Mesh(torusGeo, palette.paintedMetal);
-  turbineRing.position.set(0, 0, 0.34);
+  turbineRing.position.set(0, 0, 0.36);
   registry.register({
     object: turbineRing,
     visibility: 'BOTH',
     diagnosticMaterial: diagnosticPalette.wireframeCyan,
   });
 
-  const spokeGeo = tracker.trackGeometry(new THREE.BoxGeometry(1.75, 0.1, 0.08));
+  // Offset crossed spokes in Z and register both with RealityRenderRegistry for Diagnostic parity
+  const spokeGeo = tracker.trackGeometry(new THREE.BoxGeometry(1.75, 0.1, 0.05));
   const spokeA = new THREE.Mesh(spokeGeo, palette.brushedAluminium);
+  spokeA.position.z = -0.028;
   const spokeB = new THREE.Mesh(spokeGeo, palette.brushedAluminium);
   spokeB.rotation.z = Math.PI / 2;
+  spokeB.position.z = 0.028;
   turbineRing.add(spokeA, spokeB);
+  registry.register({
+    object: spokeA,
+    visibility: 'BOTH',
+    diagnosticMaterial: diagnosticPalette.wireframeCyan,
+  });
+  registry.register({
+    object: spokeB,
+    visibility: 'BOTH',
+    diagnosticMaterial: diagnosticPalette.wireframeCyan,
+  });
   bay.add(turbineRing);
 
   const coreGeo = tracker.trackGeometry(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 20));
   const core = new THREE.Mesh(coreGeo, palette.mechanicalBrass);
   core.rotation.x = Math.PI / 2;
-  core.position.set(0, 0, 0.32);
+  core.position.set(0, 0, 0.36);
   bay.add(core);
   registry.register({
     object: core,

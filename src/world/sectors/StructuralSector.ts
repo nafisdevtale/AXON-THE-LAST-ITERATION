@@ -14,11 +14,11 @@ import type { WorldSectorDefinition } from '../WorldTypes';
  */
 export function createStructuralSector(): WorldSectorDefinition {
   const boxes: LabBoxDefinition[] = [
-    // 10. GUARDIAN CHAMBER 02 — STRUCTURAL CONTROL (z in [-95.8, -57.0], x in [-16.0, 16.0])
+    // 10. GUARDIAN CHAMBER 02 — STRUCTURAL CONTROL (z in [-96.0, -56.7], x in [-16.0, 16.0])
     {
       id: 'mason-chamber-floor',
-      center: { x: 0, y: -0.5, z: -76.5 },
-      size: { x: 32.0, y: 1.0, z: 39.6 },
+      center: { x: 0, y: -0.5, z: -76.35 },
+      size: { x: 32.0, y: 1.0, z: 39.3 },
       material: 'floor',
     },
     {
@@ -102,11 +102,11 @@ export function createStructuralSector(): WorldSectorDefinition {
       material: 'platform',
     },
 
-    // East Structural Foundry & Heavy Repair Wing (x in [1.8, 28.6], z in [-63.0, -53.4])
+    // East Structural Foundry & Heavy Repair Wing (butt-joined at x = 16.0 to avoid floor Z-fighting)
     {
       id: 'structural-foundry-floor',
-      center: { x: 15.2, y: -0.5, z: -58.2 },
-      size: { x: 26.8, y: 1.0, z: 9.6 },
+      center: { x: 22.3, y: -0.5, z: -58.2 },
+      size: { x: 12.6, y: 1.0, z: 9.6 },
       material: 'floor',
     },
     {
@@ -129,8 +129,8 @@ export function createStructuralSector(): WorldSectorDefinition {
     },
     {
       id: 'causality-maintenance-floor',
-      center: { x: 21.5, y: -0.5, z: -65.5 },
-      size: { x: 6.4, y: 1.0, z: 5.4 },
+      center: { x: 21.5, y: -0.5, z: -65.6 },
+      size: { x: 6.4, y: 1.0, z: 5.2 },
       material: 'floor',
     },
     {
@@ -153,7 +153,7 @@ export function createStructuralSector(): WorldSectorDefinition {
     },
     {
       id: 'causality-maintenance-ceiling',
-      center: { x: 21.5, y: 5.1, z: -65.5 },
+      center: { x: 21.5, y: 5.2, z: -65.5 },
       size: { x: 6.4, y: 0.4, z: 5.4 },
       material: 'trim',
     },
@@ -382,7 +382,7 @@ export function createStructuralSector(): WorldSectorDefinition {
         minY: -2.0,
         maxY: 14.0,
         minZ: -93.5,
-        maxZ: -55.0,
+        maxZ: -53.8,
       },
       subZones: [
         {
@@ -468,7 +468,7 @@ export function createStructuralSector(): WorldSectorDefinition {
         title: 'STRUCTURAL FOUNDRY // REPAIR BAY',
         subtitle: 'CHAPTER 02 — RECONSTRUCTION',
         accentHex: '#ffaa44',
-        position: { x: 3.2, y: 3.8, z: -58.8 },
+        position: { x: 3.44, y: 4.75, z: -58.8 },
         rotationYRad: -Math.PI * 0.5,
         width: 3.1,
         height: 0.9,

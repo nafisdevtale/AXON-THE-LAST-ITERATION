@@ -162,19 +162,33 @@ export class GeometryAnchorManager {
   /** Explicitly unlock or deactivate an anchor programmatically if required by a puzzle/event. */
   setAnchorState(anchorId: string, nextState: AnchorLifecycleState): void {
     const record = this.anchors.get(anchorId);
-    if (!record || record.state === nextState) return;
+    if (!record) return;
+    if (nextState !== 'ACTIVATING') {
+      this.executor.cancelTranslation(anchorId);
+    }
+    if (record.state === nextState) return;
     this.transitionState(record, nextState);
     this.refreshPrerequisiteLocks();
   }
 
   /** Restore all resettable anchors and their controlled world targets to initial state. */
   resetAll(): void {
+    const prevTargeted = this.targetedAnchorId;
     this.targetedAnchorId = null;
     for (const record of this.anchors.values()) {
-      if (record.definition.resettable === false) continue;
+      if (record.definition.resettable === false) {
+        if (prevTargeted === record.definition.id) {
+          this.visuals.setAnchorVisualState(record.definition.id, record.state, false);
+        }
+        continue;
+      }
       this.executor.resetAction(record.definition.id, record.definition.action);
       const initialState = this.resolveInitialState(record.definition);
-      this.transitionState(record, initialState);
+      if (record.state === initialState) {
+        this.visuals.setAnchorVisualState(record.definition.id, initialState, false);
+      } else {
+        this.transitionState(record, initialState);
+      }
     }
     this.refreshPrerequisiteLocks();
   }

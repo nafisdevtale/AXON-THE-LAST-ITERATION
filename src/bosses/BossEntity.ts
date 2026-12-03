@@ -436,6 +436,7 @@ export class BossEntity implements CombatTarget {
     this.yaw = this.initialYaw;
     this.setCollidersEnabled(true);
     this.syncTransforms();
+    this.snapVisualPresentation();
 
     this.fsm.transition('INTRODUCTION');
     if (this.id === 'axon') {
@@ -637,6 +638,9 @@ export class BossEntity implements CombatTarget {
     }
 
     if (this.fsm.state === 'STAGGERED') {
+      // Keep in-flight arena reconstructions and dimensional echoes smoothly settling during stagger
+      this.arenaController?.update(dt, true);
+      this.echoManager?.updateFixed(dt, currentReality, true);
       if (this.fsm.stateElapsed >= this.definition.staggerDuration) {
         this.statusBannerMsg = 'CORE EXPOSED';
         this.fsm.transition('ACTIVE');
@@ -809,6 +813,9 @@ export class BossEntity implements CombatTarget {
       this.prevVisualPosition.z + (this.position.z - this.prevVisualPosition.z) * t;
     const yawDiff = normalizeAngle(this.yaw - this.prevVisualYaw);
     this.visual.syncTransform(this.interpVisualPosition, this.prevVisualYaw + yawDiff * t);
+    if (this.fsm.state !== 'INACTIVE') {
+      this.arenaController?.syncInterpolatedVisuals(t);
+    }
 
     this.visualSnapshot.lifecycleState = this.fsm.state;
     this.visualSnapshot.phaseIndex = this.phaseController.currentPhaseNumber;

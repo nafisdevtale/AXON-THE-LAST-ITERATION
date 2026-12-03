@@ -43,6 +43,8 @@ interface ActiveStructureMove {
   elapsedSeconds: number;
   lastProgress: number;
   blocked: boolean;
+  prevPos: { x: number; y: number; z: number };
+  currPos: { x: number; y: number; z: number };
 }
 
 function easeInOutCubic(t: number): number {
@@ -74,6 +76,7 @@ export class ArenaReconstructionController {
 
   private readonly states = new Map<string, ArenaStructureRuntimeState>();
   private readonly activeMoves = new Map<string, ActiveStructureMove>();
+  private readonly interpScratch: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
   private activeConfigurationId = '';
 
   constructor(
@@ -222,6 +225,8 @@ export class ArenaReconstructionController {
       elapsedSeconds: 0,
       lastProgress: 0,
       blocked: false,
+      prevPos: { ...startPos },
+      currPos: { ...startPos },
     });
 
     this.eventBus?.emit('arena:structureTransformStarted', {
@@ -299,6 +304,18 @@ export class ArenaReconstructionController {
     const config = this.registry.getConfiguration(configId);
     if (!config) return false;
 
+    // Cancel any in-flight translations so stale moves cannot overwrite the new configuration
+    if (this.activeMoves.size > 0) {
+      for (const id of this.activeMoves.keys()) {
+        const s = this.states.get(id);
+        if (s) {
+          s.moving = false;
+          s.blocked = false;
+        }
+      }
+      this.activeMoves.clear();
+    }
+
     this.activeConfigurationId = configId;
     this.eventBus?.emit('arena:reconstructionStarted', {
       arenaId: this.arenaId,
@@ -371,6 +388,12 @@ export class ArenaReconstructionController {
 
       job.blocked = false;
       state.blocked = false;
+      job.prevPos.x = job.currPos.x;
+      job.prevPos.y = job.currPos.y;
+      job.prevPos.z = job.currPos.z;
+      job.currPos.x = moveRes.position.x;
+      job.currPos.y = moveRes.position.y;
+      job.currPos.z = moveRes.position.z;
       state.position = { ...moveRes.position };
       this.visuals.setObjectPosition(id, moveRes.position);
       job.elapsedSeconds = nextElapsed;
@@ -385,6 +408,20 @@ export class ArenaReconstructionController {
           structureId: id,
         });
       }
+    }
+  }
+
+  /**
+   * Smoothly interpolates in-flight kinematic arena structures between fixed simulation steps.
+   */
+  syncInterpolatedVisuals(alpha: number): void {
+    if (this.activeMoves.size === 0) return;
+    const t = Math.max(0, Math.min(1, alpha));
+    for (const [id, job] of this.activeMoves.entries()) {
+      this.interpScratch.x = job.prevPos.x + (job.currPos.x - job.prevPos.x) * t;
+      this.interpScratch.y = job.prevPos.y + (job.currPos.y - job.prevPos.y) * t;
+      this.interpScratch.z = job.prevPos.z + (job.currPos.z - job.prevPos.z) * t;
+      this.visuals.setObjectPosition(id, this.interpScratch);
     }
   }
 

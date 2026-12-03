@@ -66,7 +66,12 @@ export class AxonVisualFactory {
     );
     const bladeEdgeGeo = this.track(new THREE.EdgesGeometry(bladeGeo, 15));
     const cyanLineMat = this.track(
-      new THREE.LineBasicMaterial({ color: 0x4ae6ff, transparent: true, opacity: 0.9 }),
+      new THREE.LineBasicMaterial({
+        color: 0x4ae6ff,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+      }),
     );
 
     const wingRig = new THREE.Group();
@@ -76,6 +81,7 @@ export class AxonVisualFactory {
       const blade = new THREE.Mesh(bladeGeo, compositeMat);
       blade.castShadow = true;
       const wire = new THREE.LineSegments(bladeEdgeGeo, cyanLineMat);
+      wire.scale.setScalar(1.005);
       blade.add(wire);
       wingRig.add(blade);
       wings.push(blade);
@@ -161,6 +167,7 @@ export class AxonVisualFactory {
         metalness: 0.55,
         transparent: true,
         opacity: 0.85,
+        depthWrite: false,
       }),
     );
     const convergenceHalo = new THREE.Mesh(convergenceHaloGeo, convergenceHaloMat);
@@ -177,6 +184,7 @@ export class AxonVisualFactory {
         wireframe: true,
         transparent: true,
         opacity: 0.24,
+        depthWrite: false,
       }),
     );
     const shellMesh = new THREE.Mesh(shellGeo, shellMat);
@@ -212,6 +220,8 @@ export class AxonVisualFactory {
     let isDefeated = false;
     let smoothedRadius = 1.05;
     let smoothedTilt = 0.08;
+    let smoothedCoreScale = 1.0;
+    const smoothedWingY = [0, 0, 0, 0];
 
     return {
       id: 'axon',
@@ -230,8 +240,20 @@ export class AxonVisualFactory {
         root.visible = true;
 
         const phase = snapshot.phaseIndex;
+        const syncCount = snapshot.coreSyncCount ?? 0;
         root.userData.visualPhase = phase;
         convergenceHalo.visible = !isDefeated && phase === 4;
+        midRing.visible = !isDefeated && phase >= 2;
+        innerRing.visible = !isDefeated && phase >= 3;
+        shellMesh.visible =
+          !isDefeated && (snapshot.shieldActive || snapshot.dimensionalState === 'TRANSITIONING');
+        for (let i = 0; i < satellites.length; i++) {
+          satellites[i]!.visible =
+            !isDefeated && phase === 4 && (i < syncCount || snapshot.coreOverloadReady === true);
+        }
+        if (isDefeated) {
+          wpMesh.visible = false;
+        }
 
         if (deltaSeconds <= 0) return;
 
@@ -250,6 +272,7 @@ export class AxonVisualFactory {
           coreMat.emissiveIntensity = Math.max(0.08, 0.7 * (1 - defeatedAnimProgress));
           shellMesh.visible = false;
           convergenceHalo.visible = false;
+          wpMesh.visible = false;
           for (const sat of satellites) sat.visible = false;
           return;
         }
@@ -257,13 +280,14 @@ export class AxonVisualFactory {
         const t = snapshot.timeSeconds;
         const chargeExpand =
           snapshot.abilityPhaseState === 'WINDUP' ? 0.2 * snapshot.windupProgress : 0;
-        const coreScale =
+        const targetCoreScale =
           snapshot.abilityPhaseState === 'WINDUP'
             ? 1 + 0.14 * snapshot.windupProgress
             : snapshot.abilityPhaseState === 'EXECUTING'
               ? 1.12
               : 1.0 + Math.sin(t * 1.6) * 0.025;
-        coreMesh.scale.setScalar(coreScale);
+        smoothedCoreScale += (targetCoreScale - smoothedCoreScale) * damp;
+        coreMesh.scale.setScalar(smoothedCoreScale);
 
         // Smooth damped architectural phase reconfiguration
         const targetBaseRadius =
@@ -283,10 +307,11 @@ export class AxonVisualFactory {
         for (let i = 0; i < wings.length; i++) {
           const ang = baseWingAngles[i]!;
           const wing = wings[i]!;
-          const verticalShift = phase === 3 ? Math.sin(t * 1.4 + i * 1.4) * 0.24 : 0;
+          const targetVerticalShift = phase === 3 ? Math.sin(t * 1.4 + i * 1.4) * 0.24 : 0;
+          smoothedWingY[i] = (smoothedWingY[i] ?? 0) + (targetVerticalShift - (smoothedWingY[i] ?? 0)) * damp;
           wing.position.set(
             Math.cos(ang) * smoothedRadius,
-            verticalShift,
+            smoothedWingY[i]!,
             Math.sin(ang) * smoothedRadius,
           );
           wing.rotation.y = -ang;
@@ -295,13 +320,10 @@ export class AxonVisualFactory {
 
         outerRing.rotation.z += dt * (phase >= 3 ? 0.55 : 0.3);
         outerRing.rotation.x = Math.sin(t * 0.5) * 0.16;
-        midRing.visible = phase >= 2;
         midRing.rotation.y -= dt * 0.42;
-        innerRing.visible = phase >= 3;
         innerRing.rotation.x += dt * 0.58;
 
         // Guardian resonance satellites & Phase 4 Convergence Halo
-        const syncCount = snapshot.coreSyncCount ?? 0;
         if (convergenceHalo.visible) {
           convergenceHalo.rotation.z += dt * (snapshot.coreOverloadReady ? 0.95 : 0.45);
           convergenceHalo.scale.setScalar(
@@ -311,7 +333,6 @@ export class AxonVisualFactory {
         }
         for (let i = 0; i < satellites.length; i++) {
           const sat = satellites[i]!;
-          sat.visible = phase === 4 && (i < syncCount || snapshot.coreOverloadReady === true);
           if (sat.visible) {
             const satAng = t * 0.85 + (i * Math.PI * 2) / 3;
             sat.position.set(
@@ -350,7 +371,6 @@ export class AxonVisualFactory {
           outerRingMat.emissive.setHex(0x265e80);
         }
 
-        shellMesh.visible = snapshot.shieldActive || snapshot.dimensionalState === 'TRANSITIONING';
         if (shellMesh.visible) {
           shellMesh.rotation.y += dt * 0.25;
           shellMat.color.setHex(phase === 2 ? 0xd9a048 : phase === 3 ? 0x9c72e8 : 0x7acde6);
@@ -364,8 +384,10 @@ export class AxonVisualFactory {
       },
       setDefeated: (defeated: boolean) => {
         isDefeated = defeated;
+        registry?.updateEntry('axon-weak-point', { hidden: defeated });
         if (defeated) {
           defeatedAnimProgress = 0;
+          wpMesh.visible = false;
         }
       },
       resetVisuals: () => {
@@ -374,10 +396,33 @@ export class AxonVisualFactory {
         hitFlashRemaining = 0;
         smoothedRadius = 1.05;
         smoothedTilt = 0.08;
+        smoothedCoreScale = 1.0;
+        smoothedWingY.fill(0);
+        registry?.updateEntry('axon-weak-point', { hidden: false });
+        coreMesh.scale.setScalar(1);
+        coreMat.color.setHex(0xc2ecfa);
+        coreMat.emissive.setHex(0x3ba6d4);
+        coreMat.emissiveIntensity = 1.05;
+        outerRingMat.emissive.setHex(0x265e80);
         wingRig.scale.setScalar(1);
+        wingRig.rotation.set(0, 0, 0);
+        for (let i = 0; i < wings.length; i++) {
+          const ang = baseWingAngles[i]!;
+          wings[i]!.position.set(Math.cos(ang) * 1.05, 0, Math.sin(ang) * 1.05);
+          wings[i]!.rotation.set(0, -ang, 0.08);
+        }
         outerRing.scale.setScalar(1);
+        outerRing.rotation.set(0, 0, 0);
+        midRing.visible = false;
+        midRing.rotation.set(Math.PI * 0.32, 0, 0);
+        innerRing.visible = false;
+        innerRing.rotation.set(0, Math.PI * 0.4, 0);
         shellMesh.visible = false;
+        shellMesh.rotation.set(0, 0, 0);
         convergenceHalo.visible = false;
+        convergenceHalo.rotation.set(Math.PI * 0.5, 0, 0);
+        convergenceHalo.scale.setScalar(1);
+        convergenceHaloMat.emissiveIntensity = 1.05;
         for (const sat of satellites) sat.visible = false;
         root.visible = false;
         root.position.set(initialPos.x, initialPos.y, initialPos.z);

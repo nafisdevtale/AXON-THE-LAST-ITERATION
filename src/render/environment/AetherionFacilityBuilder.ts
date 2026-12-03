@@ -117,7 +117,9 @@ export function buildAetherionFacility(
   ] as const;
 
   for (const ez of encounterZones) {
-    const borderGeo = tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(ez.w, 0.012, ez.d)));
+    const tmpBoxGeo = new THREE.BoxGeometry(ez.w, 0.012, ez.d);
+    const borderGeo = tracker.trackGeometry(new THREE.EdgesGeometry(tmpBoxGeo));
+    tmpBoxGeo.dispose();
     const borderMesh = new THREE.LineSegments(borderGeo, ez.mat);
     borderMesh.name = ez.name;
     borderMesh.position.set(ez.x, 0.01, ez.z);
@@ -128,6 +130,23 @@ export function buildAetherionFacility(
     realityRegistry.register({ object: borderMesh, visibility: 'DIAGNOSTIC_ONLY' });
   }
 
+  // Register Research Sector detail groups for region visibility culling so distant sectors skip them.
+  const researchDetailGroupNames = [
+    'aetherion-ceiling',
+    'aetherion-wall-ribs',
+    'aetherion-doorway-bulkhead',
+    'aetherion-east-corridor',
+    'aetherion-platform-and-ramp',
+    'aetherion-floor-markings',
+    'aetherion-combat-calibration-sector',
+  ] as const;
+  for (const groupName of researchDetailGroupNames) {
+    const grp = root.getObjectByName(groupName);
+    if (grp) {
+      boxMembership.push({ mesh: grp, regionIds: ['research-sector'] });
+    }
+  }
+
   const animatedHandle: AnimatedFacilityHandle = buildFacilityDetails(
     root,
     materials,
@@ -135,6 +154,10 @@ export function buildAetherionFacility(
     tracker,
     realityRegistry,
   );
+  const envDetailsGroup = root.getObjectByName('aetherion-environmental-details');
+  if (envDetailsGroup) {
+    boxMembership.push({ mesh: envDetailsGroup, regionIds: ['research-sector'] });
+  }
 
   const sectorEnvHandle: SectorEnvironmentHandle = buildSectorEnvironment(
     root,
@@ -273,7 +296,8 @@ export function buildAetherionFacility(
     anchorVisualDriver,
     combatTargetVisuals: combatVisuals.handles,
     stats: {
-      colliderBoxCount: layout.boxes.length + layout.realityBoxes.length,
+      colliderBoxCount:
+        layout.boxes.length + layout.realityBoxes.length + (layout.kinematicBoxes?.length ?? 0),
       geometryCount: tracker.geometryCount,
       realityRegisteredCount: realityRegistry.count,
       sectorPropCount: sectorEnvHandle.propCount,
@@ -293,25 +317,30 @@ export function buildAetherionFacility(
       for (let i = 0; i < boxMembership.length; i++) {
         const entry = boxMembership[i]!;
         const show = isBoxInActiveRegion(entry.regionIds);
-        entry.mesh.userData.__regionHidden = !show;
-        entry.mesh.visible = show && (entry.mesh.userData.__realityVisible ?? true);
+        realityRegistry.setObjectRegionHidden(entry.mesh, !show);
       }
     },
     update(deltaSeconds: number, decorativeCadenceHz = 60): void {
       if (disposed || deltaSeconds <= 0) return;
       const dt = Math.min(0.1, deltaSeconds);
       elapsedTime += dt;
-      combatVisuals.update(dt);
+      if (activeRegionSet.has('research-sector')) {
+        combatVisuals.update(dt);
+      }
 
       const cadence = Math.max(10, Math.min(60, decorativeCadenceHz));
       if (cadence >= 58) {
-        animatedHandle.update(dt);
+        if (activeRegionSet.has('research-sector')) {
+          animatedHandle.update(dt);
+        }
         sectorEnvHandle.update(dt);
       } else {
         decorativeAccum += dt;
         const stepInterval = 1 / cadence;
         if (decorativeAccum >= stepInterval) {
-          animatedHandle.update(decorativeAccum);
+          if (activeRegionSet.has('research-sector')) {
+            animatedHandle.update(decorativeAccum);
+          }
           sectorEnvHandle.update(decorativeAccum);
           decorativeAccum = 0;
         }

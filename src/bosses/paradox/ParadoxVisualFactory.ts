@@ -66,6 +66,7 @@ export class ParadoxVisualFactory {
         color: 0x45e6ff,
         transparent: true,
         opacity: 0.85,
+        depthWrite: false,
       }),
     );
 
@@ -86,6 +87,7 @@ export class ParadoxVisualFactory {
       shard.castShadow = true;
 
       const wire = new THREE.LineSegments(shardEdgeGeo, cyanLineMat);
+      wire.scale.setScalar(1.005);
       shard.add(wire);
       fragmentRig.add(shard);
       shards.push(shard);
@@ -126,6 +128,7 @@ export class ParadoxVisualFactory {
         wireframe: true,
         transparent: true,
         opacity: 0.26,
+        depthWrite: false,
       }),
     );
     const shellMesh = new THREE.Mesh(shellGeo, shellMat);
@@ -176,6 +179,11 @@ export class ParadoxVisualFactory {
           return;
         }
         root.visible = true;
+        const dimState = snapshot.dimensionalState ?? 'RENDERED_ALIGNED';
+        shellMesh.visible = !isDefeated && (snapshot.shieldActive || dimState === 'TRANSITIONING');
+        if (isDefeated) {
+          wpMesh.visible = false;
+        }
         if (deltaSeconds <= 0) return;
 
         const dt = Math.min(0.05, deltaSeconds);
@@ -191,11 +199,11 @@ export class ParadoxVisualFactory {
           outerRing.scale.setScalar(Math.max(0.3, 1 - defeatedAnimProgress * 0.6));
           coreMat.emissiveIntensity = Math.max(0.08, 1.0 * (1 - defeatedAnimProgress));
           shellMesh.visible = false;
+          wpMesh.visible = false;
           return;
         }
 
         const t = snapshot.timeSeconds;
-        const dimState = snapshot.dimensionalState ?? 'RENDERED_ALIGNED';
 
         // Damped structural spread reflecting alignment & windup states
         const baseSpread =
@@ -257,7 +265,6 @@ export class ParadoxVisualFactory {
           ringMat.emissive.setHex(0x3b4e78);
         }
 
-        shellMesh.visible = snapshot.shieldActive || dimState === 'TRANSITIONING';
         if (shellMesh.visible) {
           shellMesh.rotation.y -= dt * 0.35;
           shellMat.color.setHex(dimState === 'TRANSITIONING' ? 0x66c9e8 : 0x9c72e8);
@@ -271,8 +278,10 @@ export class ParadoxVisualFactory {
       },
       setDefeated: (defeated: boolean) => {
         isDefeated = defeated;
+        registry?.updateEntry('paradox-weak-point', { hidden: defeated });
         if (defeated) {
           defeatedAnimProgress = 0;
+          wpMesh.visible = false;
         }
       },
       resetVisuals: () => {
@@ -280,14 +289,23 @@ export class ParadoxVisualFactory {
         defeatedAnimProgress = 0;
         hitFlashRemaining = 0;
         smoothedSpread = 1.0;
+        registry?.updateEntry('paradox-weak-point', { hidden: false });
         fragmentRig.scale.setScalar(1);
+        fragmentRig.rotation.set(0, 0, 0);
         outerRing.scale.setScalar(1);
+        outerRing.rotation.set(0, 0, 0);
+        innerRing.rotation.set(Math.PI * 0.35, Math.PI * 0.25, 0);
         shellMesh.visible = false;
+        shellMesh.rotation.set(0, 0, 0);
+        coreMat.emissive.setHex(0x7b42cc);
+        coreMat.emissiveIntensity = 1.05;
+        ringMat.emissive.setHex(0x3b4e78);
         root.visible = false;
         root.position.set(initialPos.x, initialPos.y, initialPos.z);
         for (let i = 0; i < shards.length; i++) {
           const off = shardBaseOffsets[i]!;
           shards[i]!.position.set(off.x, off.y, off.z);
+          shards[i]!.rotation.set(0, 0, 0);
         }
       },
       dispose: () => {

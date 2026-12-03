@@ -58,6 +58,7 @@ export class AnchorActionExecutor {
   private readonly physics: AnchorPhysicsDriver;
   private readonly visuals: AnchorVisualDriver;
   private readonly activeTranslations = new Map<string, ActiveTranslateJob>();
+  private readonly interpScratch = { x: 0, y: 0, z: 0 };
 
   constructor(physics: AnchorPhysicsDriver, visuals: AnchorVisualDriver) {
     this.physics = physics;
@@ -66,6 +67,11 @@ export class AnchorActionExecutor {
 
   hasActiveTranslation(anchorId: string): boolean {
     return this.activeTranslations.has(anchorId);
+  }
+
+  /** Cancel any in-flight TRANSLATE job cleanly (e.g. during checkpoint restoration). */
+  cancelTranslation(anchorId: string): void {
+    this.activeTranslations.delete(anchorId);
   }
 
   /** Begin executing the anchor's configured environmental action. */
@@ -161,6 +167,9 @@ export class AnchorActionExecutor {
             this.physics.moveKinematicBoxSafely(revertId, prevPos);
             this.visuals.setObjectPosition(revertId, prevPos);
           }
+          job.currPos.x = prevPos.x;
+          job.currPos.y = prevPos.y;
+          job.currPos.z = prevPos.z;
           break;
         }
         job.currPos.x = res.position.x;
@@ -190,13 +199,11 @@ export class AnchorActionExecutor {
     if (this.activeTranslations.size === 0) return;
     const t = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
     for (const job of this.activeTranslations.values()) {
-      const interp = {
-        x: job.prevPos.x + (job.currPos.x - job.prevPos.x) * t,
-        y: job.prevPos.y + (job.currPos.y - job.prevPos.y) * t,
-        z: job.prevPos.z + (job.currPos.z - job.prevPos.z) * t,
-      };
+      this.interpScratch.x = job.prevPos.x + (job.currPos.x - job.prevPos.x) * t;
+      this.interpScratch.y = job.prevPos.y + (job.currPos.y - job.prevPos.y) * t;
+      this.interpScratch.z = job.prevPos.z + (job.currPos.z - job.prevPos.z) * t;
       for (const targetId of job.action.targetIds) {
-        this.visuals.setObjectPosition(targetId, interp);
+        this.visuals.setObjectPosition(targetId, this.interpScratch);
       }
     }
   }

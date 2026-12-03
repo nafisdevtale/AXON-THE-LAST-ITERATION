@@ -7,6 +7,7 @@ import type { GeometryTracker } from './ModularFacilityKit';
 
 export interface SignageFactoryHandle {
   readonly signCount: number;
+  setVisibleRegions?(visibleRegions: ReadonlySet<string>): void;
   dispose(): void;
 }
 
@@ -71,6 +72,10 @@ export function buildSectorSignage(
   const unitBackGeo = tracker.trackGeometry(new THREE.BoxGeometry(1, 1, 0.08));
   const unitFaceGeo = tracker.trackGeometry(new THREE.PlaneGeometry(0.94, 0.88));
   const disposables: { texture?: THREE.Texture; material: THREE.Material }[] = [];
+  const regionSignEntries = new Map<
+    string,
+    Array<{ group: THREE.Group; registered: THREE.Object3D[] }>
+  >();
 
   for (const sign of signageList) {
     const group = new THREE.Group();
@@ -86,12 +91,18 @@ export function buildSectorSignage(
       visibility: 'BOTH',
       diagnosticMaterial: diagnosticMaterials.darkSurface,
     });
+    const registered: THREE.Object3D[] = [frameMesh];
 
     const tex = createSignageCanvasTexture(sign);
     if (tex) {
-      const faceMat = new THREE.MeshBasicMaterial({
+      // Tone-mapped satin backlit display plaque integrates naturally with sector lighting
+      const faceMat = new THREE.MeshStandardMaterial({
         map: tex,
-        toneMapped: false,
+        emissiveMap: tex,
+        emissive: 0xdcebf5,
+        emissiveIntensity: 0.48,
+        roughness: 0.34,
+        metalness: 0.08,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -105,6 +116,7 @@ export function buildSectorSignage(
         object: faceMesh,
         visibility: 'BOTH',
       });
+      registered.push(faceMesh);
     } else {
       // Lightweight fallback for headless Node tests without DOM 2D canvas
       const fallbackMesh = new THREE.Mesh(unitFaceGeo, materials.emissiveCyan);
@@ -116,6 +128,7 @@ export function buildSectorSignage(
         visibility: 'BOTH',
         diagnosticMaterial: diagnosticMaterials.wireframeCyan,
       });
+      registered.push(fallbackMesh);
     }
 
     root.add(group);
@@ -123,16 +136,36 @@ export function buildSectorSignage(
     group.updateMatrix();
     frameMesh.matrixAutoUpdate = false;
     frameMesh.updateMatrix();
+
+    const list = regionSignEntries.get(sign.regionId);
+    if (list) {
+      list.push({ group, registered });
+    } else {
+      regionSignEntries.set(sign.regionId, [{ group, registered }]);
+    }
   }
 
   return {
     signCount: signageList.length,
+    setVisibleRegions(visibleRegions: ReadonlySet<string>): void {
+      for (const [regionId, entries] of regionSignEntries.entries()) {
+        const show = visibleRegions.has(regionId);
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i]!;
+          entry.group.visible = show;
+          for (let j = 0; j < entry.registered.length; j++) {
+            realityRegistry.setObjectRegionHidden(entry.registered[j]!, !show);
+          }
+        }
+      }
+    },
     dispose(): void {
       for (const item of disposables) {
         item.texture?.dispose();
         item.material.dispose();
       }
       disposables.length = 0;
+      regionSignEntries.clear();
     },
   };
 }

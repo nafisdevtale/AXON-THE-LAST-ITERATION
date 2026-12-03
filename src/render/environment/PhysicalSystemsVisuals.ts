@@ -99,13 +99,14 @@ export class PhysicalSystemsVisuals {
       top.castShadow = true;
       root.add(top);
 
+      // Offset bezel and screen cleanly proud of tilted top face normal (eliminates bezel Z-fighting)
       const bezel = new THREE.Mesh(bezelGeo, trimMat);
-      bezel.position.set(0, 1.24, 0.16);
+      bezel.position.set(0, 1.258, 0.194);
       bezel.rotation.x = -0.35;
       root.add(bezel);
 
       const screenMesh = new THREE.Mesh(screenGeo, this.standbyScreenMat);
-      screenMesh.position.set(0, 1.25, 0.184);
+      screenMesh.position.set(0, 1.267, 0.218);
       screenMesh.rotation.x = -0.35;
       root.add(screenMesh);
 

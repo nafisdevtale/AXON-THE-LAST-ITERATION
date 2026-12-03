@@ -33,18 +33,27 @@ export function createDiagnosticMaterials(): DiagnosticMaterialPalette {
     color: 0x050a12,
     roughness: 0.92,
     metalness: 0.12,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
 
   const darkSurface = new THREE.MeshStandardMaterial({
     color: 0x07111e,
     roughness: 0.86,
     metalness: 0.2,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
 
   const darkPlatform = new THREE.MeshStandardMaterial({
     color: 0x0a1c30,
     roughness: 0.72,
     metalness: 0.28,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
 
   const wireframeBlue = new THREE.MeshBasicMaterial({
@@ -52,6 +61,7 @@ export function createDiagnosticMaterials(): DiagnosticMaterialPalette {
     wireframe: true,
     transparent: true,
     opacity: 0.55,
+    depthWrite: false,
   });
 
   const wireframeCyan = new THREE.MeshBasicMaterial({
@@ -59,24 +69,28 @@ export function createDiagnosticMaterials(): DiagnosticMaterialPalette {
     wireframe: true,
     transparent: true,
     opacity: 0.6,
+    depthWrite: false,
   });
 
   const outlineCyan = new THREE.LineBasicMaterial({
     color: 0x45e5ff,
     transparent: true,
     opacity: 0.88,
+    depthWrite: false,
   });
 
   const outlineBlue = new THREE.LineBasicMaterial({
     color: 0x2a86ff,
     transparent: true,
     opacity: 0.65,
+    depthWrite: false,
   });
 
   const outlineViolet = new THREE.LineBasicMaterial({
     color: 0xb455ff,
     transparent: true,
     opacity: 0.85,
+    depthWrite: false,
   });
 
   const hiddenStructureFill = new THREE.MeshStandardMaterial({
@@ -87,6 +101,10 @@ export function createDiagnosticMaterials(): DiagnosticMaterialPalette {
     metalness: 0.25,
     transparent: true,
     opacity: 0.86,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
 
   const inactivePlatformFill = new THREE.MeshStandardMaterial({
@@ -104,6 +122,7 @@ export function createDiagnosticMaterials(): DiagnosticMaterialPalette {
     color: 0x4ad6ff,
     transparent: true,
     opacity: 0.62,
+    depthWrite: false,
   });
 
   const amberMarkerCore = new THREE.MeshStandardMaterial({
@@ -142,12 +161,14 @@ export function createDiagnosticMaterials(): DiagnosticMaterialPalette {
     color: 0xffb020,
     transparent: true,
     opacity: 0.9,
+    depthWrite: false,
   });
 
   const anchorLockedLine = new THREE.LineBasicMaterial({
     color: 0x995030,
     transparent: true,
     opacity: 0.65,
+    depthWrite: false,
   });
 
   const renderedBarrierMat = new THREE.MeshStandardMaterial({

@@ -57,6 +57,18 @@ const BURST_POOL_SIZE = 8;
 const SHARD_POOL_SIZE = 14;
 const RING_POOL_SIZE = 6;
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
+const FRAGMENT_DIRECTIONS = [
+  [1.8, 2.2, 0.8],
+  [-1.7, 2.0, -0.9],
+  [0.9, 2.5, -1.6],
+  [-1.1, 1.8, 1.5],
+  [1.4, 1.2, -1.3],
+  [-1.4, 1.4, 0.5],
+  [0.4, 2.7, 1.7],
+  [-0.6, 2.3, -1.8],
+  [1.6, 1.9, 1.3],
+  [-1.5, 2.4, 1.0],
+] as const;
 
 /**
  * Bounded 32-mesh pooled Three.js VFX manager for crisp, localized Energy Pulse
@@ -226,11 +238,12 @@ export class CombatEffectsManager {
     this.midVec.addVectors(this.startVec, this.endVec).multiplyScalar(0.5);
     this.dirVec.subVectors(this.endVec, this.startVec).normalize();
 
+    const flashMult = this.reducedFlash ? 0.55 : 1.0;
     beam.mesh.position.copy(this.midVec);
     beam.mesh.quaternion.setFromUnitVectors(UP_AXIS, this.dirVec);
     beam.mesh.scale.set(1, distance, 1);
     beam.mesh.visible = true;
-    beam.material.opacity = this.reducedFlash ? 0.44 : 0.78;
+    beam.material.opacity = 0.78 * flashMult;
     beam.active = true;
     beam.age = 0;
     this.hasActiveEffects = true;
@@ -240,11 +253,12 @@ export class CombatEffectsManager {
   spawnImpact(point: Vec3Tuple, outcome: DamageOutcome | 'MISS'): void {
     if (this.disposed) return;
 
+    const flashMult = this.reducedFlash ? 0.55 : 1.0;
     const burst = this.acquireSlot(this.bursts);
     const baseScale = outcome === 'WEAK_POINT_HIT' ? 1.35 : 0.85;
     burst.baseScale = baseScale;
     burst.mesh.position.set(point.x, point.y, point.z);
-    burst.mesh.scale.setScalar(baseScale);
+    burst.mesh.scale.setScalar(baseScale * 0.75);
     burst.mesh.visible = true;
 
     let colorHex = 0xa8e6f7;
@@ -256,7 +270,7 @@ export class CombatEffectsManager {
       colorHex = 0xf5d678;
     }
     burst.material.color.setHex(colorHex);
-    burst.material.opacity = this.reducedFlash ? 0.45 : 0.8;
+    burst.material.opacity = 0.8 * flashMult;
     burst.active = true;
     burst.age = 0;
     this.hasActiveEffects = true;
@@ -269,6 +283,7 @@ export class CombatEffectsManager {
   /** Spawn a compact localized shockwave ring for anchors, shields, or weak-point crits. */
   spawnPulseRing(center: Vec3Tuple, colorHex = 0x8ad6eb, maxScale = 1.75): void {
     if (this.disposed || this.effectsQuality === 'LOW') return;
+    const flashMult = this.reducedFlash ? 0.55 : 1.0;
     const clampedScale = Math.min(2.1, Math.max(0.9, maxScale * 0.55));
     const ring = this.acquireSlot(this.rings);
     ring.mesh.position.set(center.x, center.y, center.z);
@@ -276,7 +291,7 @@ export class CombatEffectsManager {
     ring.mesh.scale.setScalar(0.35);
     ring.mesh.visible = true;
     ring.material.color.setHex(colorHex);
-    ring.material.opacity = this.reducedFlash ? 0.32 : 0.62;
+    ring.material.opacity = 0.62 * flashMult;
     ring.maxScale = clampedScale;
     ring.active = true;
     ring.age = 0;
@@ -287,27 +302,20 @@ export class CombatEffectsManager {
   spawnTargetFragmentation(center: Vec3Tuple): void {
     if (this.disposed) return;
 
-    const directions = [
-      [1.8, 2.2, 0.8],
-      [-1.7, 2.0, -0.9],
-      [0.9, 2.5, -1.6],
-      [-1.1, 1.8, 1.5],
-      [1.4, 1.2, -1.3],
-      [-1.4, 1.4, 0.5],
-      [0.4, 2.7, 1.7],
-      [-0.6, 2.3, -1.8],
-    ] as const;
-
-    const maxCount = Math.max(2, Math.round(directions.length * this.particleDensity));
+    const flashMult = this.reducedFlash ? 0.55 : 1.0;
+    const maxCount = Math.min(
+      FRAGMENT_DIRECTIONS.length,
+      Math.max(2, Math.round(8 * this.particleDensity)),
+    );
     for (let i = 0; i < maxCount; i++) {
-      const tuple = directions[i]!;
+      const tuple = FRAGMENT_DIRECTIONS[i]!;
       const shard = this.acquireSlot(this.shards);
       shard.mesh.position.set(center.x, center.y + 0.2, center.z);
       shard.mesh.rotation.set(i * 0.5, i * 0.7, 0);
       shard.mesh.scale.setScalar(1.0);
       shard.mesh.visible = true;
       shard.material.color.setHex(i % 2 === 0 ? 0xb4c0cc : 0xd99e42);
-      shard.material.opacity = this.reducedFlash ? 0.55 : 0.85;
+      shard.material.opacity = 0.85 * flashMult;
       shard.velocity.set(tuple[0], tuple[1], tuple[2]);
       shard.active = true;
       shard.age = 0;

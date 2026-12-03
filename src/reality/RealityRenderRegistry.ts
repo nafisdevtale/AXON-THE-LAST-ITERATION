@@ -43,6 +43,7 @@ function hasMaterialProperty(obj: THREE.Object3D): obj is THREE.Mesh {
 export class RealityRenderRegistry {
   private readonly entries: InternalRenderEntry[] = [];
   private readonly entriesById = new Map<string, InternalRenderEntry>();
+  private readonly entriesByObject = new Map<THREE.Object3D, InternalRenderEntry>();
   private activeMode: RealityMode = 'RENDERED';
 
   get count(): number {
@@ -71,10 +72,25 @@ export class RealityRenderRegistry {
     };
 
     this.entries.push(entry);
+    this.entriesByObject.set(descriptor.object, entry);
     if (entryId) {
       this.entriesById.set(entryId, entry);
     }
     this.applyEntryState(entry, this.activeMode);
+  }
+
+  /**
+   * Synchronize region-based visibility culling on an object while preserving its
+   * RealityMode state and restoring any attached `diagnosticOutline` cleanly on re-entry.
+   */
+  setObjectRegionHidden(object: THREE.Object3D, regionHidden: boolean): void {
+    object.userData.__regionHidden = regionHidden;
+    const entry = this.entriesByObject.get(object);
+    if (entry) {
+      this.applyEntryState(entry, this.activeMode);
+    } else {
+      object.visible = !regionHidden && (object.userData.__realityVisible ?? true);
+    }
   }
 
   /** Dynamically update visibility or material variants for an anchor-controlled object. */
@@ -113,6 +129,7 @@ export class RealityRenderRegistry {
   clear(): void {
     this.entries.length = 0;
     this.entriesById.clear();
+    this.entriesByObject.clear();
     this.activeMode = 'RENDERED';
   }
 

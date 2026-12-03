@@ -39,6 +39,25 @@ export class SceneManager {
   private activeRegionId: WorldRegionId = 'research-sector';
   private activeRealityMode: RealityMode = 'RENDERED';
   private readonly renderedBg = new THREE.Color(0x222e3a);
+  private readonly targetBgColor = new THREE.Color(0x222e3a);
+  private readonly targetHemiSky = new THREE.Color(0xf0f5fa);
+  private readonly targetHemiGround = new THREE.Color(0x627280);
+  private readonly targetDirColor = new THREE.Color(0xf7f9fc);
+  private targetFogDensity = 0.008;
+  private targetSpotMainIntensity = 32;
+  private targetSpotRampIntensity = 28;
+  private readonly targetPointPositions = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ];
+  private readonly targetPointColors = [
+    new THREE.Color(),
+    new THREE.Color(),
+    new THREE.Color(),
+  ];
+  private readonly targetPointIntensities = [0, 0, 0];
+  private lightingBlending = false;
   private baseFov = BASE_FOV;
   private aimFovDelta = 0;
   private fogDensityScale = 1.0;
@@ -97,7 +116,7 @@ export class SceneManager {
   applyGraphicsSettings(settings: GraphicsSettingsSnapshot): void {
     if (this.disposed) return;
     this.baseFov = Math.max(60, Math.min(100, settings.fov));
-    this.camera.fov = this.baseFov + this.dashFovOffset;
+    this.camera.fov = Math.max(40, this.baseFov + this.aimFovDelta + this.dashFovOffset);
     this.camera.updateProjectionMatrix();
 
     this.shadowsEnabled = settings.shadowsEnabled;
@@ -116,8 +135,20 @@ export class SceneManager {
 
     this.fogDensityScale =
       settings.effectsQuality === 'LOW' ? 0.85 : settings.effectsQuality === 'MEDIUM' ? 0.95 : 1.0;
-    this.applyRegionLightingProfile(this.activeRegionId, this.activeRealityMode);
+    this.applyRegionLightingProfile(this.activeRegionId, this.activeRealityMode, true);
     this.shadowsDirty = true;
+  }
+
+  /** Reset transient FOV pulses and dash offsets cleanly on checkpoint restore or session reset. */
+  resetTransientEffects(): void {
+    this.transitionPulseRemaining = 0;
+    this.dashFovOffset = 0;
+    this.dashFovActive = false;
+    this.aimFovDelta = 0;
+    if (Math.abs(this.camera.fov - this.baseFov) > 0.005) {
+      this.camera.fov = this.baseFov;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   markShadowsDirty(): void {
@@ -144,8 +175,9 @@ export class SceneManager {
     if (reduced) {
       this.transitionPulseRemaining = 0;
       this.dashFovOffset = 0;
-      if (Math.abs(this.camera.fov - this.baseFov) > 0.005) {
-        this.camera.fov = this.baseFov;
+      const target = Math.max(40, this.baseFov + this.aimFovDelta);
+      if (Math.abs(this.camera.fov - target) > 0.005) {
+        this.camera.fov = target;
         this.camera.updateProjectionMatrix();
       }
     }
@@ -173,49 +205,85 @@ export class SceneManager {
     this.scene.add(built.root);
   }
 
-  /** Apply calibrated lighting & atmosphere adjustments for the currently occupied sector using pooled lights. */
-  applyRegionLightingProfile(regionId: WorldRegionId, mode: RealityMode = this.activeRealityMode): void {
+  /**
+   * Apply calibrated lighting & atmosphere adjustments for the currently occupied sector
+   * using pooled lights. Pass `immediate = false` during walking sector crossings to
+   * cross-fade atmosphere and regional lights smoothly without abrupt single-frame pops.
+   */
+  applyRegionLightingProfile(
+    regionId: WorldRegionId,
+    mode: RealityMode = this.activeRealityMode,
+    immediate = true,
+  ): void {
     if (this.disposed) return;
     this.activeRegionId = regionId;
     this.activeRealityMode = mode;
     const profile = getSectorLightingProfile(regionId);
     const isDiagnostic = mode === 'DIAGNOSTIC';
+    const snapNow = immediate || this.reducedMotion;
 
-    if (this.scene.background instanceof THREE.Color) {
-      this.scene.background.setHex(isDiagnostic ? profile.diagnosticBgHex : profile.renderedBgHex);
-    }
-    if (this.scene.fog instanceof THREE.FogExp2) {
-      this.scene.fog.color.setHex(isDiagnostic ? profile.diagnosticBgHex : profile.renderedBgHex);
-      this.scene.fog.density =
-        (isDiagnostic ? profile.diagnosticFogDensity : profile.renderedFogDensity) *
-        this.fogDensityScale;
-    }
+    const bgHex = isDiagnostic ? profile.diagnosticBgHex : profile.renderedBgHex;
+    this.targetBgColor.setHex(bgHex);
+    this.targetFogDensity =
+      (isDiagnostic ? profile.diagnosticFogDensity : profile.renderedFogDensity) *
+      this.fogDensityScale;
+
     if (!isDiagnostic) {
-      this.hemiLight.color.setHex(profile.renderedHemiSkyHex);
-      this.hemiLight.groundColor.setHex(profile.renderedHemiGroundHex);
-      this.dirLight.color.setHex(profile.renderedDirColorHex);
+      this.targetHemiSky.setHex(profile.renderedHemiSkyHex);
+      this.targetHemiGround.setHex(profile.renderedHemiGroundHex);
+      this.targetDirColor.setHex(profile.renderedDirColorHex);
+    } else {
+      this.targetHemiSky.setHex(0x49c6ff);
+      this.targetHemiGround.setHex(0x06101c);
+      this.targetDirColor.setHex(0x7ad8ff);
     }
 
-    // Reassign the 3 pooled regional PointLights smoothly with zero shader recompiles
+    const nearResearch = regionId === 'research-sector' || regionId === 'awakening-sector';
+    this.targetSpotMainIntensity = nearResearch ? (isDiagnostic ? 10 : 32) : 0;
+    this.targetSpotRampIntensity = nearResearch ? (isDiagnostic ? 10 : 28) : 0;
+
     const specs = SECTOR_POOLED_LIGHTS[regionId];
     for (let i = 0; i < this.regionalPointLights.length; i++) {
       const light = this.regionalPointLights[i]!;
       const spec = specs[i];
       if (spec) {
-        light.position.set(spec.position.x, spec.position.y, spec.position.z);
+        this.targetPointPositions[i]!.set(spec.position.x, spec.position.y, spec.position.z);
+        this.targetPointColors[i]!.setHex(
+          isDiagnostic ? spec.diagnosticColorHex : spec.renderedColorHex,
+        );
+        this.targetPointIntensities[i] = isDiagnostic
+          ? spec.diagnosticIntensity
+          : spec.renderedIntensity;
         light.distance = spec.distance;
         light.decay = spec.decay;
-        light.color.setHex(isDiagnostic ? spec.diagnosticColorHex : spec.renderedColorHex);
-        light.intensity = isDiagnostic ? spec.diagnosticIntensity : spec.renderedIntensity;
       } else {
-        light.intensity = 0;
+        this.targetPointIntensities[i] = 0;
       }
     }
 
-    // SpotLights illuminate the main Research Lab Atrium & Ramp; zero intensity in remote sectors
-    const nearResearch = regionId === 'research-sector' || regionId === 'awakening-sector';
-    this.spotMain.intensity = nearResearch ? (isDiagnostic ? 10 : 32) : 0;
-    this.spotRamp.intensity = nearResearch ? (isDiagnostic ? 10 : 28) : 0;
+    if (snapNow) {
+      this.lightingBlending = false;
+      if (this.scene.background instanceof THREE.Color) {
+        this.scene.background.copy(this.targetBgColor);
+      }
+      if (this.scene.fog instanceof THREE.FogExp2) {
+        this.scene.fog.color.copy(this.targetBgColor);
+        this.scene.fog.density = this.targetFogDensity;
+      }
+      this.hemiLight.color.copy(this.targetHemiSky);
+      this.hemiLight.groundColor.copy(this.targetHemiGround);
+      this.dirLight.color.copy(this.targetDirColor);
+      this.spotMain.intensity = this.targetSpotMainIntensity;
+      this.spotRamp.intensity = this.targetSpotRampIntensity;
+      for (let i = 0; i < this.regionalPointLights.length; i++) {
+        const light = this.regionalPointLights[i]!;
+        light.position.copy(this.targetPointPositions[i]!);
+        light.color.copy(this.targetPointColors[i]!);
+        light.intensity = this.targetPointIntensities[i]!;
+      }
+    } else {
+      this.lightingBlending = true;
+    }
   }
 
   /** Switch facility materials, visibility, fog, and lighting for the target RealityMode. */
@@ -284,22 +352,73 @@ export class SceneManager {
     return { x: this.shadowAnchorX, z: this.shadowAnchorZ };
   }
 
-  /** Advance subtle animated facility details and reality/dash/aim FOV effects. */
+  /** Advance subtle animated facility details, smooth lighting cross-fades, and FOV effects. */
   update(deltaSeconds: number, decorativeCadenceHz = 60): void {
     if (this.disposed) return;
     if (deltaSeconds <= 0) return;
-    this.facility?.update(this.reducedMotion ? deltaSeconds * 0.15 : deltaSeconds, decorativeCadenceHz);
+    const dt = Math.min(0.05, deltaSeconds);
+    this.facility?.update(this.reducedMotion ? dt * 0.15 : dt, decorativeCadenceHz);
+
+    if (this.lightingBlending) {
+      const blend = 1 - Math.exp(-6.5 * dt);
+      let stillBlending = false;
+
+      if (this.scene.background instanceof THREE.Color) {
+        this.scene.background.lerp(this.targetBgColor, blend);
+        if (
+          Math.abs(this.scene.background.r - this.targetBgColor.r) +
+            Math.abs(this.scene.background.g - this.targetBgColor.g) +
+            Math.abs(this.scene.background.b - this.targetBgColor.b) >
+          0.002
+        ) {
+          stillBlending = true;
+        }
+      }
+      if (this.scene.fog instanceof THREE.FogExp2) {
+        this.scene.fog.color.lerp(this.targetBgColor, blend);
+        this.scene.fog.density += (this.targetFogDensity - this.scene.fog.density) * blend;
+        if (Math.abs(this.scene.fog.density - this.targetFogDensity) > 0.0001) {
+          stillBlending = true;
+        }
+      }
+
+      this.hemiLight.color.lerp(this.targetHemiSky, blend);
+      this.hemiLight.groundColor.lerp(this.targetHemiGround, blend);
+      this.dirLight.color.lerp(this.targetDirColor, blend);
+      this.spotMain.intensity += (this.targetSpotMainIntensity - this.spotMain.intensity) * blend;
+      this.spotRamp.intensity += (this.targetSpotRampIntensity - this.spotRamp.intensity) * blend;
+
+      for (let i = 0; i < this.regionalPointLights.length; i++) {
+        const light = this.regionalPointLights[i]!;
+        const targetPos = this.targetPointPositions[i]!;
+        const targetColor = this.targetPointColors[i]!;
+        const targetInt = this.targetPointIntensities[i]!;
+        light.position.lerp(targetPos, blend);
+        light.color.lerp(targetColor, blend);
+        light.intensity += (targetInt - light.intensity) * blend;
+        if (
+          light.position.distanceToSquared(targetPos) > 0.01 ||
+          Math.abs(light.intensity - targetInt) > 0.05
+        ) {
+          stillBlending = true;
+        }
+      }
+
+      if (!stillBlending) {
+        this.applyRegionLightingProfile(this.activeRegionId, this.activeRealityMode, true);
+      }
+    }
 
     let realityFovOffset = 0;
     if (!this.reducedMotion && this.transitionPulseRemaining > 0) {
-      this.transitionPulseRemaining = Math.max(0, this.transitionPulseRemaining - deltaSeconds);
+      this.transitionPulseRemaining = Math.max(0, this.transitionPulseRemaining - dt);
       const t = this.transitionPulseRemaining / TRANSITION_FOV_PULSE_DURATION;
       realityFovOffset = Math.sin(t * Math.PI) * 1.6;
     }
 
     const targetDashFov = !this.reducedMotion && this.dashFovActive ? DASH_FOV_EXPANSION : 0;
     const rate = this.dashFovActive ? 28 : 14;
-    this.dashFovOffset += (targetDashFov - this.dashFovOffset) * (1 - Math.exp(-rate * deltaSeconds));
+    this.dashFovOffset += (targetDashFov - this.dashFovOffset) * (1 - Math.exp(-rate * dt));
     if ((!this.dashFovActive || this.reducedMotion) && Math.abs(this.dashFovOffset) < 0.01) {
       this.dashFovOffset = 0;
     }
@@ -322,6 +441,18 @@ export class SceneManager {
       this.scene.remove(this.facility.root);
       this.facility.dispose();
       this.facility = null;
+    }
+
+    if (this.dirLight?.shadow?.map) {
+      this.dirLight.shadow.map.dispose();
+      this.dirLight.shadow.map = null;
+    }
+    this.dirLight?.dispose?.();
+    this.hemiLight?.dispose?.();
+    this.spotMain?.dispose?.();
+    this.spotRamp?.dispose?.();
+    for (const pl of this.regionalPointLights) {
+      pl.dispose?.();
     }
 
     for (const target of this.lightTargets) {

@@ -40,6 +40,9 @@ interface PooledProjectile {
   remainingLifetime: number;
   radius: number;
   requiredReality: RealityMode | 'BOTH';
+  prevX: number;
+  prevY: number;
+  prevZ: number;
   posX: number;
   posY: number;
   posZ: number;
@@ -103,6 +106,7 @@ export class EnemyProjectileManager {
         color: 0xff6b4a,
         transparent: true,
         opacity: 1.0,
+        depthWrite: false,
       });
       const mesh = new THREE.Mesh(this.sharedGeo, material);
       mesh.visible = false;
@@ -117,6 +121,9 @@ export class EnemyProjectileManager {
         remainingLifetime: 0,
         radius: 0.14,
         requiredReality: 'BOTH',
+        prevX: 0,
+        prevY: 0,
+        prevZ: 0,
         posX: 0,
         posY: 0,
         posZ: 0,
@@ -154,6 +161,9 @@ export class EnemyProjectileManager {
     slot.radius = request.radius;
     slot.requiredReality = request.requiredReality ?? 'BOTH';
 
+    slot.prevX = request.origin.x;
+    slot.prevY = request.origin.y;
+    slot.prevZ = request.origin.z;
     slot.posX = request.origin.x;
     slot.posY = request.origin.y;
     slot.posZ = request.origin.z;
@@ -163,6 +173,7 @@ export class EnemyProjectileManager {
     slot.velZ = (dz / len) * request.speed;
 
     slot.material.color.setHex(request.colorHex ?? 0xff6b4a);
+    slot.material.opacity = 1.0;
     slot.mesh.position.set(slot.posX, slot.posY, slot.posZ);
     slot.mesh.scale.setScalar(request.radius);
     slot.mesh.visible = true;
@@ -263,10 +274,27 @@ export class EnemyProjectileManager {
         continue;
       }
 
+      p.prevX = p.posX;
+      p.prevY = p.posY;
+      p.prevZ = p.posZ;
       p.posX = endX;
       p.posY = endY;
       p.posZ = endZ;
       p.mesh.position.set(endX, endY, endZ);
+    }
+  }
+
+  /** Interpolate active projectile mesh positions smoothly across render sub-steps. */
+  syncInterpolatedVisuals(alpha: number): void {
+    if (this.disposed) return;
+    const t = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
+    for (const p of this.pool) {
+      if (!p.active || p.hasImpacted) continue;
+      p.mesh.position.set(
+        p.prevX + (p.posX - p.prevX) * t,
+        p.prevY + (p.posY - p.prevY) * t,
+        p.prevZ + (p.posZ - p.prevZ) * t,
+      );
     }
   }
 

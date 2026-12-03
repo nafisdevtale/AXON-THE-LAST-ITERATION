@@ -43,6 +43,7 @@ export interface DemoVisualHandles {
 export class GeometryTracker {
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly customMaterials: THREE.Material[] = [];
+  private readonly instancedMeshes: THREE.InstancedMesh[] = [];
 
   trackGeometry<T extends THREE.BufferGeometry>(geo: T): T {
     this.geometries.push(geo);
@@ -54,11 +55,21 @@ export class GeometryTracker {
     return mat;
   }
 
+  trackInstancedMesh<T extends THREE.InstancedMesh>(mesh: T): T {
+    this.instancedMeshes.push(mesh);
+    return mesh;
+  }
+
   get geometryCount(): number {
     return this.geometries.length;
   }
 
   dispose(): void {
+    for (const mesh of this.instancedMeshes) {
+      mesh.dispose();
+    }
+    this.instancedMeshes.length = 0;
+
     for (const geo of this.geometries) {
       geo.dispose();
     }
@@ -77,7 +88,8 @@ function mapBoxMaterial(
 ): THREE.MeshStandardMaterial {
   const id = box.id;
   const isAwakening = id.startsWith('awakening-');
-  const isStructural = id.startsWith('structural-') || id.startsWith('mason-');
+  const isStructural =
+    id.startsWith('structural-') || id.startsWith('mason-') || id.startsWith('causality-');
   const isDimensional = id.startsWith('dimensional-') || id.startsWith('paradox-');
   const isCentralCore = id.startsWith('axon-') || id.startsWith('core-');
 
@@ -171,8 +183,15 @@ export class ModularFacilityKit {
       if (box.rotation) {
         mesh.quaternion.set(box.rotation.x, box.rotation.y, box.rotation.z, box.rotation.w);
       }
+      const isGroundCoverOrPillar =
+        box.material === 'trim' &&
+        box.size.y >= 1.2 &&
+        box.size.x >= 0.8 &&
+        box.size.z >= 0.8 &&
+        box.center.y - box.size.y * 0.5 <= 0.3;
       mesh.castShadow =
-        box.material !== 'floor' && box.material !== 'trim' && box.material !== 'step';
+        (box.material !== 'floor' && box.material !== 'trim' && box.material !== 'step') ||
+        isGroundCoverOrPillar;
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
@@ -237,12 +256,14 @@ export class ModularFacilityKit {
 
     // Instanced transverse steel ceiling trusses across Z bays (swap to wireframe in Diagnostic)
     const beamCount = 7;
-    const beamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(40, 0.45, 0.55));
-    const beams = new THREE.InstancedMesh(beamGeo, this.palette.darkStructuralBeam, beamCount);
+    const beamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(40, 0.36, 0.55));
+    const beams = this.tracker.trackInstancedMesh(
+      new THREE.InstancedMesh(beamGeo, this.palette.darkStructuralBeam, beamCount),
+    );
     beams.castShadow = true;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < beamCount; i++) {
-      dummy.position.set(0, 5.78, -15 + i * 5);
+      dummy.position.set(0, 5.56, -15 + i * 5);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -256,13 +277,15 @@ export class ModularFacilityKit {
       diagnosticMaterial: this.diagnosticPalette.wireframeBlue,
     });
 
-    // Longitudinal overhead girders along X
+    // Longitudinal overhead girders along X seated cleanly between ceiling deck and transverse beams
     const girderCount = 4;
-    const girderGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.45, 0.35, 40));
-    const girders = new THREE.InstancedMesh(girderGeo, this.palette.paintedMetal, girderCount);
+    const girderGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.45, 0.24, 40));
+    const girders = this.tracker.trackInstancedMesh(
+      new THREE.InstancedMesh(girderGeo, this.palette.paintedMetal, girderCount),
+    );
     const girderXs = [-14, -5, 4, 14];
     girderXs.forEach((gx, idx) => {
-      dummy.position.set(gx, 5.88, 0);
+      dummy.position.set(gx, 5.87, 0);
       dummy.updateMatrix();
       girders.setMatrixAt(idx, dummy.matrix);
     });
@@ -274,19 +297,21 @@ export class ModularFacilityKit {
       diagnosticMaterial: this.diagnosticPalette.wireframeCyan,
     });
 
-    // Overhead recessed architectural daylight LED light bays between ceiling trusses
-    const lightStripGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(10, 0.08, 0.34));
-    const lightStrips = new THREE.InstancedMesh(lightStripGeo, this.palette.ceilingLightFixture, 6);
+    // Overhead recessed architectural daylight LED light bays positioned cleanly between girders and trusses
+    const lightStripGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(7.6, 0.06, 0.34));
+    const lightStrips = this.tracker.trackInstancedMesh(
+      new THREE.InstancedMesh(lightStripGeo, this.palette.ceilingLightFixture, 6),
+    );
     const stripPositions: Array<[number, number]> = [
-      [-8, -12.5],
-      [-8, -2.5],
-      [-8, 7.5],
-      [2, 7.5],
-      [2, -7.5],
-      [14, 10.0],
+      [-9.5, -12.5],
+      [-9.5, -2.5],
+      [-9.5, 7.5],
+      [-0.5, 7.5],
+      [-0.5, -7.5],
+      [9.0, 10.0],
     ];
     stripPositions.forEach(([sx, sz], idx) => {
-      dummy.position.set(sx, 5.96, sz);
+      dummy.position.set(sx, 5.93, sz);
       dummy.updateMatrix();
       lightStrips.setMatrixAt(idx, dummy.matrix);
     });
@@ -311,13 +336,20 @@ export class ModularFacilityKit {
     const positions: Array<{ x: number; y: number; z: number; ry: number }> = [];
 
     for (let offset = -16; offset <= 16; offset += 4) {
-      positions.push({ x: offset, y: 4.2, z: -19.88, ry: 0 });
-      positions.push({ x: offset, y: 4.2, z: 19.88, ry: 0 });
+      // Keep north SENTINEL doorway (x in [-1.8, 1.8]) and south Awakening exit (x in [-15.8, -12.2]) clear
+      if (offset !== 0) {
+        positions.push({ x: offset, y: 4.2, z: -19.88, ry: 0 });
+      }
+      if (offset !== -16 && offset !== -12) {
+        positions.push({ x: offset, y: 4.2, z: 19.88, ry: 0 });
+      }
       positions.push({ x: -19.88, y: 4.2, z: offset, ry: Math.PI / 2 });
       positions.push({ x: 19.88, y: 4.2, z: offset, ry: Math.PI / 2 });
     }
 
-    const ribs = new THREE.InstancedMesh(ribGeo, this.palette.darkStructuralBeam, positions.length);
+    const ribs = this.tracker.trackInstancedMesh(
+      new THREE.InstancedMesh(ribGeo, this.palette.darkStructuralBeam, positions.length),
+    );
     positions.forEach((p, idx) => {
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(0, p.ry, 0);
@@ -332,10 +364,17 @@ export class ModularFacilityKit {
       diagnosticMaterial: this.diagnosticPalette.wireframeBlue,
     });
 
-    const beltNSGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(39.6, 0.08, 0.05));
-    for (const zPos of [-19.96, 19.96]) {
-      const belt = new THREE.Mesh(beltNSGeo, this.palette.brushedAluminium);
-      belt.position.set(0, 2.65, zPos);
+    // Split horizontal bumper rails around both north/south doorways so no bar spans an open doorway
+    const nsBeltSegments: ReadonlyArray<{ x: number; w: number; z: number }> = [
+      { x: -11.0, w: 17.6, z: -19.95 }, // North wall west of SENTINEL doorway
+      { x: 11.0, w: 17.6, z: -19.95 },  // North wall east of SENTINEL doorway
+      { x: -18.0, w: 3.6, z: 19.95 },   // South wall west of Awakening doorway
+      { x: 4.0, w: 31.6, z: 19.95 },    // South wall east of Awakening doorway
+    ];
+    for (const seg of nsBeltSegments) {
+      const segGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(seg.w, 0.08, 0.05));
+      const belt = new THREE.Mesh(segGeo, this.palette.brushedAluminium);
+      belt.position.set(seg.x, 2.65, seg.z);
       group.add(belt);
       this.registry.register({
         object: belt,
@@ -345,7 +384,7 @@ export class ModularFacilityKit {
     }
 
     const beltEWGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.05, 0.08, 39.6));
-    for (const xPos of [-19.96, 19.96]) {
+    for (const xPos of [-19.95, 19.95]) {
       const belt = new THREE.Mesh(beltEWGeo, this.palette.brushedAluminium);
       belt.position.set(xPos, 2.65, 0);
       group.add(belt);
@@ -445,12 +484,17 @@ export class ModularFacilityKit {
     const archCount = 5;
     const zPositions = [1.8, -1.2, -4.2, -7.2, -10.2];
 
-    const crossBeamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(3.8, 0.42, 0.34));
-    const crossBeams = new THREE.InstancedMesh(crossBeamGeo, this.palette.darkStructuralBeam, archCount);
+    const crossBeamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(3.76, 0.42, 0.34));
+    const crossBeams = this.tracker.trackInstancedMesh(
+      new THREE.InstancedMesh(crossBeamGeo, this.palette.darkStructuralBeam, archCount),
+    );
     crossBeams.castShadow = true;
 
-    const bracketGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.14, 1.9, 0.34));
-    const brackets = new THREE.InstancedMesh(bracketGeo, this.palette.darkStructuralBeam, archCount * 2);
+    // Wall brackets sit cleanly below crossBeams (y in [2.50, 4.06]) and inset 0.01m off corridor walls
+    const bracketGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.14, 1.56, 0.32));
+    const brackets = this.tracker.trackInstancedMesh(
+      new THREE.InstancedMesh(bracketGeo, this.palette.darkStructuralBeam, archCount * 2),
+    );
 
     zPositions.forEach((z, i) => {
       dummy.position.set(8.1, 4.28, z);
@@ -458,11 +502,11 @@ export class ModularFacilityKit {
       dummy.updateMatrix();
       crossBeams.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(6.27, 3.45, z);
+      dummy.position.set(6.28, 3.28, z);
       dummy.updateMatrix();
       brackets.setMatrixAt(i * 2, dummy.matrix);
 
-      dummy.position.set(9.93, 3.45, z);
+      dummy.position.set(9.92, 3.28, z);
       dummy.updateMatrix();
       brackets.setMatrixAt(i * 2 + 1, dummy.matrix);
     });
@@ -481,12 +525,22 @@ export class ModularFacilityKit {
       diagnosticMaterial: this.diagnosticPalette.wireframeBlue,
     });
 
-    const ceilingStripGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.28, 0.06, 14.2));
-    const ceilingStrip = new THREE.Mesh(ceilingStripGeo, this.palette.ceilingLightFixture);
-    ceilingStrip.position.set(8.1, 4.47, -4.0);
-    group.add(ceilingStrip);
+    // Segmented ceiling LED bays cleanly between the 5 transverse crossBeams (y = 4.44, clear of y = 4.50 ceiling)
+    const ceilingBayGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.28, 0.04, 2.2));
+    const ceilingBays = this.tracker.trackInstancedMesh(
+      new THREE.InstancedMesh(ceilingBayGeo, this.palette.ceilingLightFixture, archCount - 1),
+    );
+    for (let i = 0; i < archCount - 1; i++) {
+      const midZ = (zPositions[i]! + zPositions[i + 1]!) * 0.5;
+      dummy.position.set(8.1, 4.44, midZ);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      ceilingBays.setMatrixAt(i, dummy.matrix);
+    }
+    ceilingBays.instanceMatrix.needsUpdate = true;
+    group.add(ceilingBays);
     this.registry.register({
-      object: ceilingStrip,
+      object: ceilingBays,
       visibility: 'BOTH',
       diagnosticMaterial: this.diagnosticPalette.wireframeCyan,
     });
@@ -521,14 +575,15 @@ export class ModularFacilityKit {
     const group = new THREE.Group();
     group.name = 'aetherion-platform-and-ramp';
 
-    const frontRimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(8.02, 0.14, 0.04));
+    // Aligned strictly to physical platform-elevated bounds (x in [-10.6, -4.0], z in [-14.0, -8.0])
+    const frontRimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(6.62, 0.14, 0.04));
     const frontRim = new THREE.Mesh(frontRimGeo, this.palette.hazardTrim);
-    frontRim.position.set(-8.0, 1.52, -7.975);
+    frontRim.position.set(-7.3, 1.52, -7.975);
     group.add(frontRim);
     this.registry.register({ object: frontRim, visibility: 'RENDERED_ONLY' });
 
     const sideRimGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(0.04, 0.14, 6.02));
-    for (const xPos of [-12.025, -3.975]) {
+    for (const xPos of [-10.625, -3.975]) {
       const sideRim = new THREE.Mesh(sideRimGeo, this.palette.hazardTrim);
       sideRim.position.set(xPos, 1.52, -11.0);
       group.add(sideRim);
@@ -546,9 +601,9 @@ export class ModularFacilityKit {
     group.add(rampTopMarker);
     this.registry.register({ object: rampTopMarker, visibility: 'BOTH' });
 
-    const gantryBeamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(8.4, 0.32, 0.36));
+    const gantryBeamGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(6.8, 0.32, 0.36));
     const gantryBeam = new THREE.Mesh(gantryBeamGeo, this.palette.darkStructuralBeam);
-    gantryBeam.position.set(-8.0, 4.6, -11.0);
+    gantryBeam.position.set(-7.3, 4.6, -11.0);
     gantryBeam.castShadow = true;
     group.add(gantryBeam);
     this.registry.register({
@@ -557,9 +612,9 @@ export class ModularFacilityKit {
       diagnosticMaterial: this.diagnosticPalette.wireframeBlue,
     });
 
-    const gantryLightGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(4.6, 0.08, 0.22));
+    const gantryLightGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(4.4, 0.08, 0.22));
     const gantryLight = new THREE.Mesh(gantryLightGeo, this.palette.ceilingLightFixture);
-    gantryLight.position.set(-8.0, 4.42, -11.0);
+    gantryLight.position.set(-7.3, 4.42, -11.0);
     group.add(gantryLight);
     this.registry.register({
       object: gantryLight,
@@ -567,11 +622,12 @@ export class ModularFacilityKit {
       diagnosticMaterial: this.diagnosticPalette.wireframeCyan,
     });
 
+    // Step nosings sit 4mm proud of step tops (0.22, 0.44, 0.66) to eliminate coplanar Z-fighting
     const nosingGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(2.76, 0.03, 0.055));
     const stepNosings: Array<[number, number]> = [
-      [0.205, -6.01],
-      [0.425, -7.01],
-      [0.645, -8.01],
+      [0.209, -6.01],
+      [0.429, -7.01],
+      [0.649, -8.01],
     ];
     for (const [sy, sz] of stepNosings) {
       const nosing = new THREE.Mesh(nosingGeo, this.palette.brushedAluminium);
@@ -595,19 +651,21 @@ export class ModularFacilityKit {
     const decalGeo = this.tracker.trackGeometry(new THREE.PlaneGeometry(4.6, 2.3));
     const decal = new THREE.Mesh(decalGeo, this.palette.floorDecal);
     decal.rotation.x = -Math.PI / 2;
-    decal.position.set(0, 0.012, 7.6);
+    decal.position.set(0, 0.014, 7.6);
+    decal.renderOrder = 2;
     group.add(decal);
     this.registry.register({ object: decal, visibility: 'RENDERED_ONLY' });
 
+    // Non-overlapping butt-joined floor lane markings (zero coplanar intersections or wall/decal overlaps)
     const laneSpec: Array<{ x: number; z: number; w: number; d: number; mat: THREE.Material }> = [
-      { x: 0, z: 3.0, w: 0.1, d: 6.2, mat: this.palette.architecturalTrim },
-      { x: 1.25, z: -0.1, w: 2.5, d: 0.1, mat: this.palette.architecturalTrim },
-      { x: -3.2, z: -1.8, w: 9.6, d: 0.1, mat: this.palette.architecturalTrim },
-      { x: -8.0, z: -2.55, w: 0.1, d: 1.5, mat: this.palette.architecturalTrim },
-      { x: 4.0, z: 5.8, w: 8.0, d: 0.12, mat: this.palette.hazardTrim },
-      { x: 8.0, z: 5.0, w: 0.12, d: 1.6, mat: this.palette.hazardTrim },
-      // Guide trace from Spawn Hub west toward Reality Calibration Demo Bay
-      { x: -5.5, z: 8.0, w: 7.0, d: 0.1, mat: this.palette.architecturalTrim },
+      { x: 0, z: 2.8, w: 0.1, d: 5.7, mat: this.palette.architecturalTrim },
+      { x: 1.3, z: -0.1, w: 2.5, d: 0.1, mat: this.palette.architecturalTrim },
+      { x: -3.2, z: -1.8, w: 9.5, d: 0.1, mat: this.palette.architecturalTrim },
+      { x: -8.0, z: -2.6, w: 0.1, d: 1.5, mat: this.palette.architecturalTrim },
+      { x: 4.08, z: 5.8, w: 7.94, d: 0.12, mat: this.palette.hazardTrim },
+      { x: 8.0, z: 5.1, w: 0.12, d: 1.28, mat: this.palette.hazardTrim },
+      // Guide trace from Spawn Hub west toward Reality Calibration Demo Bay (stops clear of floor decal)
+      { x: -5.75, z: 8.0, w: 6.5, d: 0.1, mat: this.palette.architecturalTrim },
     ];
 
     for (const lane of laneSpec) {
@@ -622,9 +680,9 @@ export class ModularFacilityKit {
       });
     }
 
-    const cableTrackGeoA = this.tracker.trackGeometry(new THREE.BoxGeometry(0.26, 0.012, 16.5));
+    const cableTrackGeoA = this.tracker.trackGeometry(new THREE.BoxGeometry(0.26, 0.012, 16.0));
     const cableTrackA = new THREE.Mesh(cableTrackGeoA, this.palette.cableSheath);
-    cableTrackA.position.set(2.5, 0.006, -11.6);
+    cableTrackA.position.set(4.1, 0.006, -11.6);
     group.add(cableTrackA);
     this.registry.register({
       object: cableTrackA,
@@ -632,9 +690,10 @@ export class ModularFacilityKit {
       diagnosticMaterial: this.diagnosticPalette.outlineBlue ? this.diagnosticPalette.darkPlatform : this.palette.cableSheath,
     });
 
-    const cableTrackGeoB = this.tracker.trackGeometry(new THREE.BoxGeometry(11.5, 0.012, 0.26));
+    // Spans cleanly between calibration-annex-deck (x = -16.6) and platform-elevated (x = -10.6)
+    const cableTrackGeoB = this.tracker.trackGeometry(new THREE.BoxGeometry(5.8, 0.012, 0.26));
     const cableTrackB = new THREE.Mesh(cableTrackGeoB, this.palette.cableSheath);
-    cableTrackB.position.set(-14.2, 0.006, -11.0);
+    cableTrackB.position.set(-13.6, 0.006, -11.0);
     group.add(cableTrackB);
     this.registry.register({
       object: cableTrackB,
@@ -666,14 +725,18 @@ export class ModularFacilityKit {
     const objectsById = new Map<string, THREE.Object3D>();
 
     // Calibration floor zone frame at West Bay (analytical Diagnostic overlay only)
-    const padBorderGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(9.0, 0.01, 5.2)));
+    const tmpPadBox = new THREE.BoxGeometry(9.0, 0.01, 5.2);
+    const padBorderGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(tmpPadBox));
+    tmpPadBox.dispose();
     const padBorder = new THREE.LineSegments(padBorderGeo, this.diagnosticPalette.outlineCyan);
     padBorder.position.set(-13.2, 0.014, 8.0);
     group.add(padBorder);
     this.registry.register({ object: padBorder, visibility: 'DIAGNOSTIC_ONLY' });
 
     // Calibration Sequence 01 goal pad inside restricted NW annex (x=-18.3, z=-17.4, y=1.6)
-    const goalPadGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.6, 0.014, 3.2)));
+    const tmpGoalBox = new THREE.BoxGeometry(2.6, 0.014, 3.2);
+    const goalPadGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(tmpGoalBox));
+    tmpGoalBox.dispose();
     const goalPad = new THREE.LineSegments(goalPadGeo, this.diagnosticPalette.outlineCyan);
     goalPad.position.set(-18.3, 1.612, -17.4);
     goalPad.name = 'calibration-goal-pad';
@@ -704,9 +767,9 @@ export class ModularFacilityKit {
           visibility: 'RENDERED_ONLY',
         });
 
-        const footprintGeo = this.tracker.trackGeometry(
-          new THREE.EdgesGeometry(new THREE.BoxGeometry(box.size.x, 0.02, box.size.z)),
-        );
+        const tmpFootprintBox = new THREE.BoxGeometry(box.size.x, 0.02, box.size.z);
+        const footprintGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(tmpFootprintBox));
+        tmpFootprintBox.dispose();
         const footprint = new THREE.LineSegments(footprintGeo, this.diagnosticPalette.amberMarkerLine);
         footprint.position.set(box.center.x, 0.02, box.center.z);
         footprint.name = `${box.id}-footprint`;
@@ -782,10 +845,22 @@ export class ModularFacilityKit {
           diagnosticOutline: outline,
         });
 
-        // Permanent overhead portal header beacon (turns cyan when unlocked)
-        const beaconGeo = this.tracker.trackGeometry(new THREE.BoxGeometry(2.8, 0.14, 0.56));
+        // Permanent overhead portal header beacon aligned to gate axis and top (turns cyan when unlocked)
+        const isZAligned = box.size.z > box.size.x;
+        const span = Math.min(2.8, Math.max(1.2, (isZAligned ? box.size.z : box.size.x) * 0.78));
+        const beaconGeo = this.tracker.trackGeometry(
+          isZAligned
+            ? new THREE.BoxGeometry(0.46, 0.14, span)
+            : new THREE.BoxGeometry(span, 0.14, 0.46),
+        );
         const beaconMesh = new THREE.Mesh(beaconGeo, this.palette.emissiveAmber);
-        beaconMesh.position.set(box.center.x, 5.1, box.center.z);
+        const gateTopY = box.center.y + box.size.y * 0.5;
+        if (box.id === 'causality-maintenance-hatch') {
+          // Mount cleanly on the south face of the maintenance portal lintel instead of inside it
+          beaconMesh.position.set(box.center.x, gateTopY + 0.22, box.center.z + 0.56);
+        } else {
+          beaconMesh.position.set(box.center.x, gateTopY + 0.14, box.center.z);
+        }
         beaconMesh.name = `${box.id}-beacon`;
         group.add(beaconMesh);
         this.registry.register({ object: beaconMesh, visibility: 'BOTH' });
@@ -827,8 +902,12 @@ export class ModularFacilityKit {
 
     // Geometry Anchor visual nodes (Amber core + dual rotating rings + conduit links)
     const coreGeo = this.tracker.trackGeometry(new THREE.OctahedronGeometry(0.28, 0));
-    const outerRingGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.TorusGeometry(0.46, 0.03, 6, 20)));
-    const innerRingGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(new THREE.TorusGeometry(0.36, 0.02, 6, 16)));
+    const tmpOuterTorus = new THREE.TorusGeometry(0.46, 0.03, 6, 20);
+    const outerRingGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(tmpOuterTorus));
+    tmpOuterTorus.dispose();
+    const tmpInnerTorus = new THREE.TorusGeometry(0.36, 0.02, 6, 16);
+    const innerRingGeo = this.tracker.trackGeometry(new THREE.EdgesGeometry(tmpInnerTorus));
+    tmpInnerTorus.dispose();
 
     for (const marker of [...layout.anchorMarkers, ...extraAnchorMarkers]) {
       const anchorGroup = new THREE.Group();
@@ -888,11 +967,17 @@ export class ModularFacilityKit {
     const geo = new THREE.BoxGeometry(box.size.x, box.size.y, box.size.z);
     if (box.material === 'wall' || box.material === 'corridor') {
       const uv = geo.attributes.uv;
-      if (uv) {
-        const horizScale = Math.max(box.size.x, box.size.z) / 10;
-        const vertScale = box.size.y / 5;
+      const normal = geo.attributes.normal;
+      if (uv && normal) {
+        // Per-face horizontal scaling preserves uniform texel density on end-caps;
+        // vertical V stays in [0, 1] so 6m walls never wrap the bottom kickplate onto the ceiling.
+        const scaleX = Math.max(0.2, box.size.x / 10);
+        const scaleZ = Math.max(0.2, box.size.z / 10);
         for (let i = 0; i < uv.count; i++) {
-          uv.setXY(i, uv.getX(i) * horizScale, uv.getY(i) * vertScale);
+          const nx = Math.abs(normal.getX(i));
+          const ny = Math.abs(normal.getY(i));
+          const horizScale = ny > 0.5 ? scaleX : nx > 0.5 ? scaleZ : scaleX;
+          uv.setXY(i, uv.getX(i) * horizScale, uv.getY(i));
         }
         uv.needsUpdate = true;
       }

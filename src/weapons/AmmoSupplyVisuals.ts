@@ -182,10 +182,18 @@ export class AmmoSupplyVisuals {
     optic.position.set(-0.02, 0.085, 0);
     this.armoryRifleRig.add(optic);
 
-    this.armoryRifleRig.position.set(0, 1.24, 0);
+    // Raised to y = 1.30 so tilted curved magazine clears the y = 1.00 pedestal deck across full bob range
+    this.armoryRifleRig.position.set(0, 1.3, 0);
     this.armoryRifleRig.visible = false;
     this.armoryRoot.add(this.armoryRifleRig);
     this.group.add(this.armoryRoot);
+  }
+
+  /** Reset armory display idle animation across New Campaign resets. */
+  reset(): void {
+    this.elapsed = 0;
+    this.armoryRifleRig.position.set(0, 1.3, 0);
+    this.armoryRifleRig.rotation.set(0, 0, 0);
   }
 
   update(
@@ -194,10 +202,12 @@ export class AmmoSupplyVisuals {
     isBossActive: boolean,
     armoryAvailable: boolean,
     getStationCooldown: (stationId: string) => number,
+    reducedMotion = false,
   ): void {
     if (this.disposed) return;
-    if (deltaSeconds > 0) {
-      this.elapsed += deltaSeconds;
+    const dt = Math.min(0.05, Math.max(0, deltaSeconds));
+    if (dt > 0) {
+      this.elapsed += dt;
     }
 
     const renderedMode = currentReality === 'RENDERED';
@@ -214,11 +224,13 @@ export class AmmoSupplyVisuals {
       }
     }
 
-    this.armoryRifleRig.visible = armoryAvailable;
+    this.armoryRoot.visible = renderedMode;
+    this.armoryRifleRig.visible = renderedMode && armoryAvailable;
     this.armoryBeacon.material = armoryAvailable ? this.armoryBeaconMat : this.lockedLedMat;
-    if (armoryAvailable && deltaSeconds > 0) {
-      this.armoryRifleRig.position.y = 1.24 + Math.sin(this.elapsed * 2.4) * 0.035;
-      this.armoryRifleRig.rotation.y = Math.sin(this.elapsed * 0.9) * 0.14;
+    if (renderedMode && armoryAvailable && dt > 0) {
+      const motionScale = reducedMotion ? 0.15 : 1.0;
+      this.armoryRifleRig.position.y = 1.3 + Math.sin(this.elapsed * 2.4) * 0.03 * motionScale;
+      this.armoryRifleRig.rotation.y = Math.sin(this.elapsed * 0.9) * 0.14 * motionScale;
     }
   }
 

@@ -189,8 +189,11 @@ export class RenderSystem {
 
   private readonly handleResize = (): void => {
     if (this.disposed) return;
-    const width = Math.max(1, window.innerWidth);
-    const height = Math.max(1, window.innerHeight);
+    const vp = typeof window !== 'undefined' ? window.visualViewport : null;
+    const rawW = vp && vp.width > 0 ? vp.width : window.innerWidth;
+    const rawH = vp && vp.height > 0 ? vp.height : window.innerHeight;
+    const width = Math.max(1, Math.round(rawW));
+    const height = Math.max(1, Math.round(rawH));
 
     this.applyEffectivePixelRatio();
     if (width !== this.lastWidth || height !== this.lastHeight) {

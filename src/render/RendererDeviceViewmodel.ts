@@ -431,12 +431,15 @@ export class RendererDeviceViewmodel {
     rearLens.position.set(0, 0.118, 0.091);
     this.ak47Group.add(rearLens);
 
-    const reticleHGeo = this.trackGeo(new THREE.BoxGeometry(0.032, 0.0014, 0.001));
-    const reticleVGeo = this.trackGeo(new THREE.BoxGeometry(0.0014, 0.032, 0.001));
+    // Separate H and V reticle bars in Z to prevent coplanar crosshair Z-fighting at center
+    const reticleHGeo = this.trackGeo(new THREE.BoxGeometry(0.032, 0.0014, 0.0008));
+    const reticleVGeo = this.trackGeo(new THREE.BoxGeometry(0.0014, 0.032, 0.0008));
     const reticleH = new THREE.Mesh(reticleHGeo, this.scopeReticleMat);
     reticleH.position.set(0, 0.118, 0.092);
+    reticleH.renderOrder = 3;
     const reticleV = new THREE.Mesh(reticleVGeo, this.scopeReticleMat);
-    reticleV.position.set(0, 0.118, 0.092);
+    reticleV.position.set(0, 0.118, 0.0932);
+    reticleV.renderOrder = 4;
     this.ak47Group.add(reticleH, reticleV);
 
     // Rifle muzzle flash
@@ -468,7 +471,10 @@ export class RendererDeviceViewmodel {
   }
 
   setAspect(width: number, height: number): void {
-    this.camera.aspect = width / Math.max(1, height);
+    const aspect = width / Math.max(1, height);
+    this.camera.aspect = aspect;
+    // Widen vertical FOV modestly on narrow portrait viewports so hip-fire viewmodel never clips off-screen
+    this.camera.fov = aspect < 1.0 ? Math.min(76, 58 / Math.pow(Math.max(0.35, aspect), 0.28)) : 58;
     this.camera.updateProjectionMatrix();
   }
 

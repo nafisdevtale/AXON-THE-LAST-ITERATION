@@ -84,6 +84,7 @@ export class PlayerController {
   private jumpBufferRemaining = 0;
   private landingTimer = 0;
   private landingIntensity = 0;
+  private previousLandingCompression = 0;
   private jumpedInCurrentAirborne = false;
   private maxFallSpeedBeforeLand = 0;
 
@@ -130,6 +131,13 @@ export class PlayerController {
     }
     const progress = this.landingTimer / this.config.landingDurationSeconds;
     return Math.sin(progress * Math.PI) * this.landingIntensity;
+  }
+
+  /** Sub-step interpolated landing compression for silky >60 Hz camera dip smoothing. */
+  getInterpolatedLandingCompression(alpha: number): number {
+    const t = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
+    const current = this.landingCompression;
+    return this.previousLandingCompression + (current - this.previousLandingCompression) * t;
   }
 
   get isSprinting(): boolean {
@@ -231,6 +239,7 @@ export class PlayerController {
     this.previousPosition.z = this.currentPosition.z;
     this.previousFootY = this.currentFootY;
     this.previousFootToEyeHeight = this.smoothedFootToEyeHeight;
+    this.previousLandingCompression = this.landingCompression;
   }
 
   /**

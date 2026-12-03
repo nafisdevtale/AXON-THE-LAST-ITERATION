@@ -588,12 +588,22 @@ describe('Phase 28 — Critical Progression Audit & Collision-Resolved Gate Trav
       .getAllEnemies()
       .filter((e) => e.encounterId === 'encounter-01-security-breach')) {
       for (let s = 0; s < 15 && !drone.isDead; s++) {
-        if (
-          Math.hypot(
-            drone.position.x - h.controller.bodyPosition.x,
-            drone.position.z - h.controller.bodyPosition.z,
-          ) > 6.0
-        ) {
+        const distToDrone = Math.hypot(
+          drone.position.x - h.controller.bodyPosition.x,
+          drone.position.z - h.controller.bodyPosition.z,
+        );
+        const behindElevatedPlatform =
+          drone.position.x < -3.6 &&
+          drone.position.z < -14.0 &&
+          h.controller.bodyPosition.z > -14.2;
+        if (behindElevatedPlatform) {
+          // Walk cleanly north around platform-elevated (x in [-10.6, -4.0], z in [-14.0, -8.0]) for unobstructed LOS
+          h.walkTo({ x: -2.2, z: -15.5 }, { maxSteps: 140, tolerance: 0.9, sprint: true });
+          h.walkTo(
+            { x: Math.min(-2.2, drone.position.x + 2.8), z: -15.5 },
+            { maxSteps: 120, tolerance: 1.2, sprint: true },
+          );
+        } else if (distToDrone > 6.0) {
           h.walkTo(
             { x: drone.position.x, z: Math.min(-1.0, drone.position.z + 3.2) },
             { maxSteps: 120, tolerance: 1.5, sprint: true },

@@ -109,7 +109,9 @@ export class ParadoxEchoManager {
     this.group.name = 'aetherion-paradox-echoes';
 
     this.shellGeo = new THREE.OctahedronGeometry(0.95, 0);
-    this.ringGeo = new THREE.EdgesGeometry(new THREE.TorusGeometry(1.28, 0.05, 6, 16));
+    const tmpTorus = new THREE.TorusGeometry(1.28, 0.05, 6, 16);
+    this.ringGeo = new THREE.EdgesGeometry(tmpTorus);
+    tmpTorus.dispose();
 
     const maxEchoes = Math.max(1, options.maxEchoes ?? PARADOX_ABILITY_BALANCING.maxEchoes);
     for (let i = 0; i < maxEchoes; i++) {
@@ -123,11 +125,13 @@ export class ParadoxEchoManager {
         wireframe: true,
         transparent: true,
         opacity: 0.72,
+        depthWrite: false,
       });
       const ringMat = new THREE.LineBasicMaterial({
         color: 0x58e2ff,
         transparent: true,
         opacity: 0.55,
+        depthWrite: false,
       });
       const shellMesh = new THREE.Mesh(this.shellGeo, shellMat);
       const ringMesh = new THREE.LineSegments(this.ringGeo, ringMat);
@@ -210,6 +214,9 @@ export class ParadoxEchoManager {
     slot.flashRemaining = 0;
     slot.target.reset();
 
+    slot.shellMat.color.setHex(slot.reality === 'DIAGNOSTIC' ? 0x45e6ff : 0xb455ff);
+    slot.shellMat.opacity = 0.72;
+    slot.ringMat.opacity = 0.62;
     slot.group.position.set(slot.pos.x, slot.pos.y, slot.pos.z);
     slot.group.rotation.y = slot.yaw;
     slot.group.visible = true;

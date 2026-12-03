@@ -487,6 +487,12 @@ export class CausalityController {
     this.mainMachineryState = 'OPERATIONAL';
     if (this.backupPowerState === 'ACTIVE') {
       this.backupPowerState = 'TRANSFERRED_TO_MAIN';
+      this.enqueueTranslation(
+        CAUSALITY_BACKUP_PISTON_ID,
+        this.backupPistonPosition,
+        CAUSALITY_PISTON_POSITIONS.stowed,
+        CAUSALITY_PISTON_POSITIONS.durationSeconds,
+      );
     }
     this.enqueueTranslation(
       CAUSALITY_MAIN_SHUTTLE_ID,

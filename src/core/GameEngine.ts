@@ -347,8 +347,6 @@ export class GameEngine {
   private readonly hudWidthCache = new WeakMap<HTMLElement, string>();
   private readonly hudFlagCache = new WeakMap<HTMLElement, Map<string, boolean>>();
   private physicsTimeMsAccum = 0;
-  private lastShadowPlayerX = 0;
-  private lastShadowPlayerZ = 0;
   private reticleScanAccum = 0;
   private lockedGatePromptActive = false;
   private lastNavArrowTransform = '';
@@ -448,8 +446,9 @@ export class GameEngine {
       const startRegion = this.regionRegistry.updatePlayerPosition(CAMPAIGN_INITIAL_SPAWN);
       if (startRegion.activeRegionId) {
         this.visitedRegions.add(startRegion.activeRegionId);
-        this.sceneManager.applyRegionLightingProfile(startRegion.activeRegionId, this.realityManager.mode);
+        this.sceneManager.applyRegionLightingProfile(startRegion.activeRegionId, this.realityManager.mode, true);
       }
+      this.sceneManager.updateShadowAnchor(CAMPAIGN_INITIAL_SPAWN);
       this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
 
       this.uiScreenController?.setLoadingStage('physics');
@@ -1121,8 +1120,7 @@ export class GameEngine {
     this.dom.hudTarget.classList.add('hidden');
     this.dom.hudCores.textContent = 'GUARDIAN CORES // 0/3';
     this.dom.hudCores.classList.remove('is-completed');
-    this.sceneManager.setDashFovActive(false);
-    this.sceneManager.setAimFovDelta(0);
+    this.sceneManager.resetTransientEffects();
     this.input.setTransientSensitivityMultiplier(1.0);
     this.input.resetCrouchToggle();
     this.dom.hudScopeOverlay?.classList.add('hidden');
@@ -1130,6 +1128,10 @@ export class GameEngine {
     this.dom.hudStatus.classList.remove('is-crouched');
     this.combatEffects.reset();
     this.viewmodel.reset();
+    this.recoveryStationVisuals?.reset();
+    this.unrenderPowerStationVisuals?.reset();
+    this.ammoSupplyVisuals?.reset();
+    this.archiveBeacons?.reset();
     this.anchorInteraction?.clearTarget();
     this.abilityController.resetAll();
     this.bossManager?.resetAll();
@@ -1154,8 +1156,9 @@ export class GameEngine {
     const startSnap = this.regionRegistry?.updatePlayerPosition(CAMPAIGN_INITIAL_SPAWN);
     if (startSnap?.activeRegionId) {
       this.visitedRegions.add(startSnap.activeRegionId);
-      this.sceneManager.applyRegionLightingProfile(startSnap.activeRegionId, 'RENDERED');
+      this.sceneManager.applyRegionLightingProfile(startSnap.activeRegionId, 'RENDERED', true);
     }
+    this.sceneManager.updateShadowAnchor(CAMPAIGN_INITIAL_SPAWN);
     if (this.regionRegistry) {
       this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
     }
@@ -1203,8 +1206,7 @@ export class GameEngine {
     this.dom.damageFx.classList.remove('is-hit');
     this.dom.hudBoss.classList.add('hidden');
     this.dom.hudTarget.classList.add('hidden');
-    this.sceneManager.setDashFovActive(false);
-    this.sceneManager.setAimFovDelta(0);
+    this.sceneManager.resetTransientEffects();
     this.input.setTransientSensitivityMultiplier(1.0);
     this.input.resetCrouchToggle();
     this.dom.hudScopeOverlay?.classList.add('hidden');
@@ -1212,6 +1214,10 @@ export class GameEngine {
     this.dom.hudStatus.classList.remove('is-crouched');
     this.combatEffects.reset();
     this.viewmodel.reset();
+    this.recoveryStationVisuals?.reset();
+    this.unrenderPowerStationVisuals?.reset();
+    this.ammoSupplyVisuals?.reset();
+    this.archiveBeacons?.reset();
     this.anchorInteraction?.clearTarget();
     this.abilityController.resetAll();
     this.enemyProjectiles.clearAll();
@@ -1225,6 +1231,9 @@ export class GameEngine {
       (this.bossManager.coreManager.hasCore('sentinel-core') ||
         this.bossManager.sentinel.fsm.state === 'DEFEATED');
     this.weaponController?.restoreForCheckpoint(sentinelClearedForBossCk);
+    if (this.weaponController) {
+      this.viewmodel.setActiveWeapon(this.weaponController.activeWeaponId);
+    }
     this.ammoSupplyManager?.resetCooldownsForCheckpoint(
       sentinelClearedForBossCk,
       this.weaponController?.inventory.hasWeapon('aether-ak47') ?? false,
@@ -1239,11 +1248,12 @@ export class GameEngine {
     this.physics.setActiveReality('RENDERED');
     this.sceneManager.applyRealityMode('RENDERED', false);
     this.playerController.resetTo(ck.safePlayerPosition, ck.safePlayerYaw);
+    this.sceneManager.updateShadowAnchor(ck.safePlayerPosition);
     this.regionRegistry?.updatePlayerPosition(ck.safePlayerPosition);
     if (this.regionRegistry) {
       const ckRegion = this.regionRegistry.getActiveRegionId();
       if (ckRegion) {
-        this.sceneManager.applyRegionLightingProfile(ckRegion, 'RENDERED');
+        this.sceneManager.applyRegionLightingProfile(ckRegion, 'RENDERED', true);
       }
       this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
     }
@@ -1281,8 +1291,7 @@ export class GameEngine {
     this.dom.damageFx.classList.remove('is-hit');
     this.dom.hudBoss.classList.add('hidden');
     this.dom.hudTarget.classList.add('hidden');
-    this.sceneManager.setDashFovActive(false);
-    this.sceneManager.setAimFovDelta(0);
+    this.sceneManager.resetTransientEffects();
     this.input.setTransientSensitivityMultiplier(1.0);
     this.input.resetCrouchToggle();
     this.dom.hudScopeOverlay?.classList.add('hidden');
@@ -1290,6 +1299,10 @@ export class GameEngine {
     this.dom.hudStatus.classList.remove('is-crouched');
     this.combatEffects.reset();
     this.viewmodel.reset();
+    this.recoveryStationVisuals?.reset();
+    this.unrenderPowerStationVisuals?.reset();
+    this.ammoSupplyVisuals?.reset();
+    this.archiveBeacons?.reset();
     this.anchorInteraction?.clearTarget();
     this.abilityController.resetAll();
     this.encounterManager?.resetActiveEncounters();
@@ -1304,6 +1317,9 @@ export class GameEngine {
       (this.bossManager?.coreManager.hasCore('sentinel-core') ?? false) ||
       this.bossManager?.sentinel.fsm.state === 'DEFEATED';
     this.weaponController?.restoreForCheckpoint(sentinelClearedForCampaignCk);
+    if (this.weaponController) {
+      this.viewmodel.setActiveWeapon(this.weaponController.activeWeaponId);
+    }
     this.ammoSupplyManager?.resetCooldownsForCheckpoint(
       sentinelClearedForCampaignCk,
       this.weaponController?.inventory.hasWeapon('aether-ak47') ?? false,
@@ -1315,11 +1331,12 @@ export class GameEngine {
     this.physics.setActiveReality('RENDERED');
     this.sceneManager.applyRealityMode('RENDERED', false);
     this.playerController.resetTo(ck.safePosition, ck.safeYawRad);
+    this.sceneManager.updateShadowAnchor(ck.safePosition);
     this.regionRegistry?.updatePlayerPosition(ck.safePosition);
     if (this.regionRegistry) {
       const ckRegion = this.regionRegistry.getActiveRegionId();
       if (ckRegion) {
-        this.sceneManager.applyRegionLightingProfile(ckRegion, 'RENDERED');
+        this.sceneManager.applyRegionLightingProfile(ckRegion, 'RENDERED', true);
       }
       this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
     }
@@ -1961,7 +1978,11 @@ export class GameEngine {
         this.visitedRegions.add(regionId);
       }),
       this.eventBus.on('world:regionChanged', ({ to, displayName }) => {
-        this.sceneManager.applyRegionLightingProfile(to, this.realityManager.mode);
+        this.sceneManager.applyRegionLightingProfile(
+          to,
+          this.realityManager.mode,
+          !this.stateMachine.isPlaying(),
+        );
         if (this.regionRegistry) {
           this.sceneManager.setVisibleRegions(this.regionRegistry.getVisibleRegionSet());
         }
@@ -2259,17 +2280,13 @@ export class GameEngine {
     this.updateDashHud();
     this.updateWeaponHud();
 
-    const movedSq =
-      (bodyPos.x - this.lastShadowPlayerX) * (bodyPos.x - this.lastShadowPlayerX) +
-      (bodyPos.z - this.lastShadowPlayerZ) * (bodyPos.z - this.lastShadowPlayerZ);
+    // Only dirty the shadow map when dynamic shadow-casting actors or machinery move;
+    // player anchor shifts already mark shadows dirty inside SceneManager.updateShadowAnchor().
     if (
-      movedSq > 0.002 ||
       isBossActive ||
       (this.enemyManager?.activeCount ?? 0) > 0 ||
       this.causalityController?.hasActiveMachineryMotion
     ) {
-      this.lastShadowPlayerX = bodyPos.x;
-      this.lastShadowPlayerZ = bodyPos.z;
       this.sceneManager.markShadowsDirty();
     }
     this.physicsTimeMsAccum += performance.now() - simStartMs;
@@ -2304,6 +2321,7 @@ export class GameEngine {
       this.sceneManager.update(frameDelta, decorativeCadenceHz);
       this.combatEffects.update(frameDelta);
       this.enemyManager?.updateVisuals(frameDelta, this.realityManager.mode, alpha);
+      this.enemyProjectiles.syncInterpolatedVisuals(alpha);
       this.bossManager?.updateVisuals(frameDelta, this.realityManager.mode, true, alpha);
       this.archiveBeacons?.update(
         frameDelta,
@@ -2319,6 +2337,9 @@ export class GameEngine {
         frameDelta,
         this.unrenderController.getSnapshot(),
         this.bossManager?.hasActiveBoss ?? false,
+        (id) =>
+          id !== CAUSALITY_EMERGENCY_STATION_ID ||
+          (this.causalityController?.isEmergencyRechargeAvailable ?? false),
       );
       this.ammoSupplyVisuals?.update(
         frameDelta,
@@ -2326,6 +2347,7 @@ export class GameEngine {
         this.bossManager?.hasActiveBoss ?? false,
         this.ammoSupplyManager?.isArmoryActive ?? false,
         (id) => this.ammoSupplyManager?.getStationCooldown(id) ?? 0,
+        this.cachedUserSettings.accessibility.reducedMotion,
       );
       this.physicalSystemsVisuals?.update(
         this.realityManager.mode,
@@ -2377,10 +2399,23 @@ export class GameEngine {
       this.setHudFlag(this.dom.hudReticle, 'is-scoped', false);
       this.enemyManager?.updateVisuals(0, this.realityManager.mode, 1);
       this.bossManager?.updateVisuals(0, this.realityManager.mode, false, 1);
+      this.archiveBeacons?.update(
+        0,
+        this.realityManager.mode,
+        (id) => this.narrativeManager?.getArchiveManager().isDiscovered(id) ?? false,
+      );
+      this.recoveryStationVisuals?.update(
+        0,
+        (this.healingController?.remainingCharges ?? 3) >= (this.healingController?.maxCharges ?? 3),
+        this.bossManager?.hasActiveBoss ?? false,
+      );
       this.unrenderPowerStationVisuals?.update(
         0,
         this.unrenderController.getSnapshot(),
         this.bossManager?.hasActiveBoss ?? false,
+        (id) =>
+          id !== CAUSALITY_EMERGENCY_STATION_ID ||
+          (this.causalityController?.isEmergencyRechargeAvailable ?? false),
       );
       this.ammoSupplyVisuals?.update(
         0,
@@ -2388,6 +2423,11 @@ export class GameEngine {
         this.bossManager?.hasActiveBoss ?? false,
         this.ammoSupplyManager?.isArmoryActive ?? false,
         (id) => this.ammoSupplyManager?.getStationCooldown(id) ?? 0,
+        this.cachedUserSettings.accessibility.reducedMotion,
+      );
+      this.physicalSystemsVisuals?.update(
+        this.realityManager.mode,
+        (id) => this.physicalSystemsManager?.isActivated(id) ?? false,
       );
       this.viewmodel.update(0, {
         isMoving: false,
@@ -2473,7 +2513,7 @@ export class GameEngine {
     const landDip =
       a11y.reducedMotion || a11y.reducedCameraShake
         ? 0
-        : this.playerController.landingCompression * 0.065;
+        : this.playerController.getInterpolatedLandingCompression(alpha) * 0.065;
     this.sceneManager.camera.position.set(
       pose.position.x,
       pose.position.y - landDip,

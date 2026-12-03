@@ -22,6 +22,7 @@ export class RecoveryStationVisuals {
   private readonly entries = new Map<string, StationVisualEntry>();
   private readonly sharedGeometries: THREE.BufferGeometry[] = [];
   private readonly sharedMaterials: THREE.Material[] = [];
+  private disposed = false;
 
   constructor(
     definitions: readonly RecoveryStationDefinition[],
@@ -50,6 +51,7 @@ export class RecoveryStationVisuals {
       metalness: 0.1,
       transparent: true,
       opacity: 0.42,
+      depthWrite: false,
     });
     this.sharedMaterials.push(ceramicMat, steelMat, rubberMat, glassMat);
 
@@ -58,9 +60,9 @@ export class RecoveryStationVisuals {
     const hoodGeo = new THREE.BoxGeometry(0.76, 0.16, 0.48);
     const sideRailGeo = new THREE.BoxGeometry(0.06, 1.48, 0.46);
     const screenGeo = new THREE.BoxGeometry(0.46, 0.44, 0.03);
-    const glassGeo = new THREE.BoxGeometry(0.5, 0.48, 0.02);
-    const crossHGeo = new THREE.BoxGeometry(0.18, 0.05, 0.02);
-    const crossVGeo = new THREE.BoxGeometry(0.05, 0.18, 0.02);
+    const glassGeo = new THREE.BoxGeometry(0.5, 0.48, 0.012);
+    const crossHGeo = new THREE.BoxGeometry(0.18, 0.05, 0.012);
+    const crossVGeo = new THREE.BoxGeometry(0.05, 0.18, 0.012);
     const handleGeo = new THREE.BoxGeometry(0.32, 0.06, 0.08);
     this.sharedGeometries.push(
       plinthGeo,
@@ -122,17 +124,19 @@ export class RecoveryStationVisuals {
       screen.position.set(0, 1.32, 0.215);
       root.add(screen);
 
-      const glass = new THREE.Mesh(glassGeo, glassMat);
-      glass.position.set(0, 1.32, 0.235);
-      root.add(glass);
-
+      // Separated Z layers eliminate coplanar cross-center & glass/screen Z-fighting
       const crossH = new THREE.Mesh(crossHGeo, indicatorMat);
-      crossH.position.set(0, 1.32, 0.236);
+      crossH.position.set(0, 1.32, 0.237);
       root.add(crossH);
 
       const crossV = new THREE.Mesh(crossVGeo, indicatorMat);
-      crossV.position.set(0, 1.32, 0.236);
+      crossV.position.set(0, 1.32, 0.241);
       root.add(crossV);
+
+      const glass = new THREE.Mesh(glassGeo, glassMat);
+      glass.position.set(0, 1.32, 0.256);
+      glass.renderOrder = 2;
+      root.add(glass);
 
       const dockHandle = new THREE.Mesh(handleGeo, steelMat);
       dockHandle.position.set(0, 0.88, 0.23);
@@ -163,11 +167,20 @@ export class RecoveryStationVisuals {
     }
   }
 
+  /** Reset transient pulse animations (e.g. on session reset or checkpoint restore). */
+  reset(): void {
+    for (const entry of this.entries.values()) {
+      entry.pulseTimer = 0;
+    }
+  }
+
   /** Update subtle clinical status coloration without noisy constant flashing. */
   update(dt: number, chargesFull: boolean, isBossActive: boolean): void {
+    if (this.disposed) return;
+    const safeDt = Math.min(0.05, Math.max(0, dt));
     for (const entry of this.entries.values()) {
-      if (entry.pulseTimer > 0) {
-        entry.pulseTimer = Math.max(0, entry.pulseTimer - dt);
+      if (entry.pulseTimer > 0 && safeDt > 0) {
+        entry.pulseTimer = Math.max(0, entry.pulseTimer - safeDt);
       }
 
       const boost = entry.pulseTimer > 0 ? (entry.pulseTimer / 0.65) * 0.45 : 0;
@@ -191,6 +204,9 @@ export class RecoveryStationVisuals {
   }
 
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.group.clear();
     for (const geo of this.sharedGeometries) {
       geo.dispose();
     }

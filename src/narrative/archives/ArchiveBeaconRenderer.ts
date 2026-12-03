@@ -20,6 +20,7 @@ export class ArchiveBeaconRenderer {
   private readonly diagnosticMaterial: THREE.MeshBasicMaterial;
   private readonly geometry: THREE.OctahedronGeometry;
   private timeSeconds = 0;
+  private disposed = false;
 
   public constructor(
     scene: THREE.Scene,
@@ -57,6 +58,8 @@ export class ArchiveBeaconRenderer {
       const mesh = new THREE.Mesh(this.geometry, mat);
       const baseY = entry.terminalPosition.y + 0.55;
       mesh.position.set(entry.terminalPosition.x, baseY, entry.terminalPosition.z);
+      // Diagnostic-only archive beacons stay hidden initially in default RENDERED mode
+      mesh.visible = entry.requiredReality !== 'DIAGNOSTIC';
       this.group.add(mesh);
       this.visuals.push({ entry, mesh, baseY });
     }
@@ -64,14 +67,29 @@ export class ArchiveBeaconRenderer {
     scene.add(this.group);
   }
 
+  public reset(): void {
+    if (this.disposed) return;
+    this.timeSeconds = 0;
+    for (const item of this.visuals) {
+      item.mesh.rotation.set(0, 0, 0);
+      item.mesh.position.y = item.baseY;
+      item.mesh.visible = item.entry.requiredReality !== 'DIAGNOSTIC';
+      item.mesh.material =
+        item.entry.requiredReality === 'DIAGNOSTIC'
+          ? this.diagnosticMaterial
+          : this.undiscoveredMaterial;
+    }
+  }
+
   public update(
     dtSeconds: number,
     realityMode: RealityMode,
     isDiscovered: (archiveId: string) => boolean,
   ): void {
+    if (this.disposed) return;
     const advancing = dtSeconds > 0;
     if (advancing) {
-      this.timeSeconds += dtSeconds;
+      this.timeSeconds += Math.min(0.05, dtSeconds);
     }
     for (let i = 0; i < this.visuals.length; i += 1) {
       const item = this.visuals[i]!;
@@ -96,7 +114,11 @@ export class ArchiveBeaconRenderer {
   }
 
   public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.group.clear();
     this.group.removeFromParent();
+    this.visuals.length = 0;
     this.geometry.dispose();
     this.undiscoveredMaterial.dispose();
     this.discoveredMaterial.dispose();

@@ -15,11 +15,11 @@ import type { WorldSectorDefinition } from '../WorldTypes';
  */
 export function createDimensionalSector(): WorldSectorDefinition {
   const boxes: LabBoxDefinition[] = [
-    // 11. GUARDIAN CHAMBER 03 — CONTINUITY CONTROL (z in [-138.7, -96.0], x in [-16.0, 16.0])
+    // 11. GUARDIAN CHAMBER 03 — CONTINUITY CONTROL (z in [-139.5, -96.0], x in [-16.0, 16.0])
     {
       id: 'paradox-chamber-floor',
-      center: { x: 0, y: -0.5, z: -117.5 },
-      size: { x: 32.0, y: 1.0, z: 43.0 },
+      center: { x: 0, y: -0.5, z: -117.75 },
+      size: { x: 32.0, y: 1.0, z: 43.5 },
       material: 'floor',
     },
     // Trimmed north-end at z = -99.1 to open a 3.3m west portal (z in [-99.1, -95.8]) into Dimensional Wing
@@ -73,8 +73,8 @@ export function createDimensionalSector(): WorldSectorDefinition {
     },
     {
       id: 'paradox-final-corridor-west',
-      center: { x: -3.5, y: 3.0, z: -135.4 },
-      size: { x: 1.0, y: 6.0, z: 5.4 },
+      center: { x: -3.5, y: 3.0, z: -135.15 },
+      size: { x: 1.0, y: 6.0, z: 4.9 },
       material: 'corridor',
     },
     // Trimmed south-end at z = -137.4 to open 3.4m east portal (z in [-140.8, -137.4]) into Core Access Atrium
@@ -104,11 +104,11 @@ export function createDimensionalSector(): WorldSectorDefinition {
       material: 'platform',
     },
 
-    // West Dimensional Research & Split-Reality Wing (x in [-28.6, -1.8], z in [-102.2, -92.6])
+    // West Dimensional Research & Split-Reality Wing (butt-joined at x = -16.0 to avoid floor Z-fighting)
     {
       id: 'dimensional-wing-floor',
-      center: { x: -15.2, y: -0.5, z: -97.4 },
-      size: { x: 26.8, y: 1.0, z: 9.6 },
+      center: { x: -22.3, y: -0.5, z: -97.4 },
+      size: { x: 12.6, y: 1.0, z: 9.6 },
       material: 'floor',
     },
     {
@@ -353,7 +353,7 @@ export function createDimensionalSector(): WorldSectorDefinition {
         id: 'prop-dimensional-console',
         regionId: 'dimensional-sector',
         kind: 'ARCHIVE_CONSOLE',
-        position: { x: -13.2, y: 1.1, z: -99.6 },
+        position: { x: -13.2, y: 1.14, z: -99.6 },
         size: { x: 2.0, y: 1.4, z: 0.9 },
         visibility: 'BOTH',
         collidable: false,
@@ -399,7 +399,7 @@ export function createDimensionalSector(): WorldSectorDefinition {
         title: 'DIMENSIONAL RESEARCH // SPLIT REALITY',
         subtitle: 'CHAPTER 03 — THE COLLAPSE',
         accentHex: '#b28cff',
-        position: { x: -3.2, y: 3.8, z: -97.4 },
+        position: { x: -3.44, y: 4.75, z: -97.4 },
         rotationYRad: Math.PI * 0.5,
         width: 3.1,
         height: 0.9,
@@ -421,7 +421,7 @@ export function createDimensionalSector(): WorldSectorDefinition {
         title: '<- CONTINUITY STABILIZER BRIDGE',
         subtitle: 'DIAGNOSTIC MODE [Q] REQUIRED',
         accentHex: '#b28cff',
-        position: { x: -16.0, y: 3.7, z: -101.14 },
+        position: { x: -18.2, y: 3.7, z: -101.14 },
         rotationYRad: 0,
         width: 3.1,
         height: 0.85,

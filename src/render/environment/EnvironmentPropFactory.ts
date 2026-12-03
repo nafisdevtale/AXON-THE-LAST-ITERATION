@@ -27,46 +27,74 @@ function resolvePropMaterials(
   kind: WorldPropKind,
   materials: FacilityMaterialPalette,
   diagnostic: DiagnosticMaterialPalette,
-): { rendered: THREE.Material; diagnostic: THREE.Material; useCylinder?: boolean } {
+): {
+  rendered: THREE.Material;
+  diagnostic: THREE.Material;
+  batchKey: string;
+  useCylinder?: boolean;
+  castShadow?: boolean;
+} {
   switch (kind) {
     case 'CONDUIT_PYLON':
+      return {
+        rendered: materials.darkStructuralBeam,
+        diagnostic: diagnostic.wireframeCyan,
+        batchKey: 'beam-wire-cyl',
+        useCylinder: true,
+        castShadow: true,
+      };
     case 'CRYOGENIC_CELL_FRAME':
       return {
         rendered: materials.darkStructuralBeam,
         diagnostic: diagnostic.wireframeCyan,
-        useCylinder: kind === 'CONDUIT_PYLON',
+        batchKey: 'beam-wire-box',
+        castShadow: true,
       };
     case 'OBSERVATION_WINDOW':
       return {
         rendered: materials.glassPartition,
         diagnostic: diagnostic.wireframeCyan,
+        batchKey: 'glass-wire',
+        castShadow: false,
       };
     case 'FLOATING_SHARD':
       return {
         rendered: materials.platformDeck,
         diagnostic: diagnostic.wireframeCyan,
+        batchKey: 'floating-shard',
+        castShadow: false,
       };
     case 'WORKSTATION':
     case 'ARCHIVE_CONSOLE':
       return {
         rendered: materials.darkStructuralBeam,
         diagnostic: diagnostic.darkPlatform,
+        batchKey: 'console-dark',
+        castShadow: true,
       };
     case 'DATA_RACK':
     case 'STORAGE_CABINET':
+      return {
+        rendered: materials.paintedMetal,
+        diagnostic: diagnostic.darkSurface,
+        batchKey: 'metal-floor',
+        castShadow: true,
+      };
     case 'STRUCTURAL_GANTRY':
     case 'OVERHEAD_BEAM':
     default:
       return {
         rendered: materials.paintedMetal,
         diagnostic: diagnostic.darkSurface,
+        batchKey: 'metal-overhead',
+        castShadow: false,
       };
   }
 }
 
 /**
  * Instanced prop builder that groups non-blocking decorative AETHERION world props
- * by shape, visibility policy, and shared material palette to minimize draw calls.
+ * by region, shape, visibility policy, and shared material palette to minimize draw calls.
  */
 export function buildSectorDecorativeProps(
   root: THREE.Group,
@@ -83,12 +111,12 @@ export function buildSectorDecorativeProps(
   const unitBoxGeo = tracker.trackGeometry(new THREE.BoxGeometry(1, 1, 1));
   const unitCylGeo = tracker.trackGeometry(new THREE.CylinderGeometry(0.5, 0.5, 1, 12));
 
-  // Bucket props into deterministic render batches: (regionId, useCylinder, visibility, kind)
-  // Region bucketing lets whole non-adjacent sector prop batches be hidden with zero CPU cost.
+  // Bucket props into deterministic render batches: (regionId, visibility, batchKey)
+  // Merges identical-material props per sector while keeping region culling O(batches).
   const buckets = new Map<string, WorldDecorativePropDefinition[]>();
   for (const prop of props) {
     const resolved = resolvePropMaterials(prop.kind, materials, diagnosticMaterials);
-    const key = `${prop.regionId}|${resolved.useCylinder ? 'cyl' : 'box'}|${prop.visibility}|${prop.kind}`;
+    const key = `${prop.regionId}|${prop.visibility}|${resolved.batchKey}`;
     const list = buckets.get(key);
     if (list) {
       list.push(prop);
@@ -113,7 +141,7 @@ export function buildSectorDecorativeProps(
 
     const instanced = new THREE.InstancedMesh(geometry, resolved.rendered, groupProps.length);
     instanced.name = `aetherion-sector-props-${batchIndex++}-${key}`;
-    instanced.castShadow = false;
+    instanced.castShadow = resolved.castShadow ?? false;
     instanced.receiveShadow = true;
 
     for (let i = 0; i < groupProps.length; i++) {
@@ -174,9 +202,7 @@ export function buildSectorDecorativeProps(
       for (const [regionId, meshes] of regionMeshes.entries()) {
         const show = visibleRegions.has(regionId);
         for (let i = 0; i < meshes.length; i++) {
-          const m = meshes[i]!;
-          m.userData.__regionHidden = !show;
-          m.visible = show && (m.userData.__realityVisible ?? true);
+          realityRegistry.setObjectRegionHidden(meshes[i]!, !show);
         }
       }
     },

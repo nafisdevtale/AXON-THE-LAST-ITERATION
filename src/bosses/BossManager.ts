@@ -536,6 +536,7 @@ export class BossManager {
     for (const entry of this.bosses.values()) {
       entry.boss.updateVisuals(isPlaying ? frameDelta : 0, currentReality, alpha);
     }
+    this.projectiles.syncInterpolatedVisuals(isPlaying ? alpha : 1);
     if (isPlaying) {
       this.coreManager.updateVisuals(frameDelta);
     }

@@ -138,7 +138,7 @@ export function createResearchSector(): WorldSectorDefinition {
     {
       id: 'corridor-ceiling',
       center: { x: 8.1, y: 4.75, z: -4.0 },
-      size: { x: 5.4, y: 0.5, z: 15.2 },
+      size: { x: 3.8, y: 0.5, z: 15.2 },
       material: 'trim',
     },
 
@@ -170,11 +170,11 @@ export function createResearchSector(): WorldSectorDefinition {
       material: 'trim',
     },
 
-    // 9. GUARDIAN CHAMBER 01 — ACCESS CONTROL (z in [-56.8, -20.5], x in [-16.0, 16.0])
+    // 9. GUARDIAN CHAMBER 01 — ACCESS CONTROL (z in [-56.7, -20.0], x in [-16.0, 16.0])
     {
       id: 'sentinel-chamber-floor',
-      center: { x: 0, y: -0.5, z: -38.8 },
-      size: { x: 32.0, y: 1.0, z: 37.6 },
+      center: { x: 0, y: -0.5, z: -38.35 },
+      size: { x: 32.0, y: 1.0, z: 36.7 },
       material: 'floor',
     },
     {
@@ -474,7 +474,7 @@ export function createResearchSector(): WorldSectorDefinition {
         id: 'prop-research-sentinel-pylon-w',
         regionId: 'research-sector',
         kind: 'CONDUIT_PYLON',
-        position: { x: -4.2, y: 2.4, z: -21.2 },
+        position: { x: -4.2, y: 2.4, z: -19.2 },
         size: { x: 0.9, y: 4.8, z: 0.9 },
         visibility: 'BOTH',
         collidable: false,
@@ -483,7 +483,7 @@ export function createResearchSector(): WorldSectorDefinition {
         id: 'prop-research-sentinel-pylon-e',
         regionId: 'research-sector',
         kind: 'CONDUIT_PYLON',
-        position: { x: 4.2, y: 2.4, z: -21.2 },
+        position: { x: 4.2, y: 2.4, z: -19.2 },
         size: { x: 0.9, y: 4.8, z: 0.9 },
         visibility: 'BOTH',
         collidable: false,
@@ -496,8 +496,8 @@ export function createResearchSector(): WorldSectorDefinition {
         title: 'PROLOGUE // AWAKENING SECTOR',
         subtitle: 'CONTAINMENT WING NK-07',
         accentHex: '#4fd1ff',
-        position: { x: -14.0, y: 3.8, z: 19.9 },
-        rotationYRad: 0,
+        position: { x: -14.0, y: 4.55, z: 19.88 },
+        rotationYRad: Math.PI,
         width: 3.1,
         height: 0.9,
       },
@@ -507,7 +507,7 @@ export function createResearchSector(): WorldSectorDefinition {
         title: 'GUARDIAN CHAMBER 01 // SENTINEL',
         subtitle: 'ACCESS CONTROL PROTOCOL',
         accentHex: '#ffaa44',
-        position: { x: 0, y: 3.9, z: -19.9 },
+        position: { x: 0, y: 4.55, z: -19.88 },
         rotationYRad: 0,
         width: 3.3,
         height: 0.95,

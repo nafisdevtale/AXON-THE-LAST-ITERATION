@@ -7,6 +7,7 @@ export interface FacilityTextureSet {
   readonly wallPanelBump: THREE.CanvasTexture;
   readonly wallPanelRoughness: THREE.CanvasTexture;
   readonly concreteAlbedo: THREE.CanvasTexture;
+  readonly concreteBump: THREE.CanvasTexture;
   readonly treadAlbedo: THREE.CanvasTexture;
   readonly hazardStripe: THREE.CanvasTexture;
   readonly ventLouvers: THREE.CanvasTexture;
@@ -205,6 +206,39 @@ export function createFacilityTextures(): FacilityTextureSet {
   const concreteAlbedo = makeTexture(concCan, THREE.SRGBColorSpace, 4, 2);
   allTextures.push(concreteAlbedo);
 
+  // 3d. Dedicated Poured-Concrete Bump Map (formwork seams + recessed tie-rod sockets)
+  const [concBumpCan, cbCtx] = createCanvas(512, 512);
+  cbCtx.fillStyle = '#929292';
+  cbCtx.fillRect(0, 0, 512, 512);
+  cbCtx.fillStyle = '#a0a0a0';
+  cbCtx.fillRect(6, 6, 500, 244);
+  cbCtx.fillRect(6, 260, 500, 246);
+  cbCtx.strokeStyle = '#363636';
+  cbCtx.lineWidth = 6;
+  cbCtx.strokeRect(4, 4, 504, 248);
+  cbCtx.strokeRect(4, 258, 504, 250);
+  cbCtx.fillStyle = '#7c7c7c';
+  for (let i = 0; i < 64; i++) {
+    const x = (i * 73) % 496;
+    const y = (i * 41) % 496;
+    cbCtx.fillRect(x, y, 22 + (i % 18), 4);
+  }
+  cbCtx.fillStyle = '#282828';
+  for (const [tx, ty] of [
+    [64, 64],
+    [448, 64],
+    [64, 192],
+    [448, 192],
+    [64, 320],
+    [448, 320],
+    [64, 448],
+    [448, 448],
+  ] as const) {
+    cbCtx.fillRect(tx - 4, ty - 4, 8, 8);
+  }
+  const concreteBump = makeTexture(concBumpCan, THREE.NoColorSpace, 4, 2);
+  allTextures.push(concreteBump);
+
   // 4. Brushed Aluminium / Stainless Ramp & Step Metallic Tread Texture
   const [treadCan, tCtx] = createCanvas(256, 256);
   tCtx.fillStyle = '#8a95a0';
@@ -301,6 +335,7 @@ export function createFacilityTextures(): FacilityTextureSet {
     wallPanelBump,
     wallPanelRoughness,
     concreteAlbedo,
+    concreteBump,
     treadAlbedo,
     hazardStripe,
     ventLouvers,

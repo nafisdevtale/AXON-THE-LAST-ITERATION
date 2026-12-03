@@ -93,6 +93,7 @@ export class AxonFinalSequence {
       color: 0xc2f2ff,
       transparent: true,
       opacity: 0.25,
+      depthWrite: false,
     });
     this.ringMesh = new THREE.Mesh(this.ringGeo, this.ringMat);
     this.ringMesh.position.set(this.terminalPos.x, this.terminalPos.y - 0.15, this.terminalPos.z);
@@ -235,7 +236,8 @@ export class AxonFinalSequence {
     if (this.disposed || !isPlaying || deltaSeconds <= 0) return;
 
     this.beaconMesh.rotation.y += deltaSeconds * (this.currentState === 'READY' ? 2.6 : 1.0);
-    this.ringMesh.rotation.z += deltaSeconds * (this.currentState === 'ACTIVATING' ? 5.0 : 1.4);
+    // Spin horizontally around Y so the XZ-baked ring never slices vertically through the pedestal
+    this.ringMesh.rotation.y += deltaSeconds * (this.currentState === 'ACTIVATING' ? 5.0 : 1.4);
 
     if (this.currentState === 'READY') {
       this.beaconMat.color.setHex(0xd4f6ff);
@@ -255,6 +257,11 @@ export class AxonFinalSequence {
       ) {
         this.completionCommitted = true;
         this.currentState = 'COMPLETED';
+        // Apply post-overload dimmed resting visuals immediately before activeBossId clears
+        this.beaconMat.color.setHex(0x6da6bf);
+        this.beaconMat.emissive.setHex(0x1f5f7a);
+        this.beaconMat.emissiveIntensity = 0.25;
+        this.ringMat.opacity = 0.2;
         onCommittedCompletion();
         this.eventBus?.emit('coreOverload:completed', { bossId: 'axon' });
         this.eventBus?.emit('story:finaleRequested', {
