@@ -2,7 +2,7 @@ import { TimeManager } from './TimeManager';
 
 export interface GameLoopCallbacks {
   onFixedUpdate: (fixedDt: number) => void;
-  onRender: (alpha: number, frameDelta: number) => void;
+  onRender: (alpha: number, frameDelta: number, presentationDelta: number) => void;
   isPaused?: () => boolean;
 }
 
@@ -53,7 +53,7 @@ export class GameLoop {
   tick(nowMs: number): void {
     if (this.lastTimestampMs === null) {
       this.lastTimestampMs = nowMs;
-      this.callbacks.onRender(0, 0);
+      this.callbacks.onRender(0, 0, 0);
       return;
     }
 
@@ -67,7 +67,7 @@ export class GameLoop {
       this.callbacks.onFixedUpdate(this.time.fixedDt);
     }
 
-    this.callbacks.onRender(plan.alpha, plan.clampedDelta);
+    this.callbacks.onRender(plan.alpha, plan.clampedDelta, plan.presentationDelta);
   }
 
   /** Reset frame timestamp history so next frame produces zero delta spike. */
