@@ -352,6 +352,7 @@ export class GameEngine {
   private reticleScanAccum = 0;
   private lockedGatePromptActive = false;
   private lastNavArrowTransform = '';
+  private wasDocumentHidden = false;
   private disposed = false;
 
   constructor(dom: EngineUIDom) {
@@ -416,7 +417,8 @@ export class GameEngine {
     this.loop = new GameLoop(
       {
         onFixedUpdate: (dt) => this.handleFixedUpdate(dt),
-        onRender: (alpha, frameDelta) => this.handleRender(alpha, frameDelta),
+        onRender: (alpha, frameDelta, presentationDelta) =>
+          this.handleRender(alpha, frameDelta, presentationDelta),
         isPaused: () => !this.stateMachine.isPlaying(),
       },
       this.timeManager,
@@ -2273,7 +2275,7 @@ export class GameEngine {
     this.physicsTimeMsAccum += performance.now() - simStartMs;
   }
 
-  private handleRender(alpha: number, frameDelta: number): void {
+  private handleRender(alpha: number, frameDelta: number, presentationDelta: number): void {
     const renderStartMs = performance.now();
     const isPlaying = this.stateMachine.isPlaying();
     this.notifications.update();
@@ -2396,20 +2398,30 @@ export class GameEngine {
         activeWeaponId: this.weaponController?.activeWeaponId ?? 'aether-p01',
       });
       const pausedByHiddenTab = typeof document !== 'undefined' && document.hidden;
+      let safePresentationDelta = 0;
+      if (pausedByHiddenTab) {
+        this.wasDocumentHidden = true;
+      } else if (this.wasDocumentHidden) {
+        // Absorb the first resumed frame after hidden-tab recovery to prevent catch-up jumps.
+        this.wasDocumentHidden = false;
+      } else {
+        safePresentationDelta = presentationDelta;
+      }
+
       if (this.stateMachine.state === 'COMPLETED') {
         if (!pausedByHiddenTab) {
-          this.narrativeManager?.update(frameDelta);
-          this.subtitleController?.update(frameDelta);
-          this.audioManager?.update(frameDelta);
-          this.musicManager?.update(frameDelta);
+          this.narrativeManager?.update(safePresentationDelta);
+          this.subtitleController?.update(safePresentationDelta);
+          this.audioManager?.update(safePresentationDelta);
+          this.musicManager?.update(safePresentationDelta);
         }
-        this.endingPresentation?.update(frameDelta, pausedByHiddenTab);
+        this.endingPresentation?.update(safePresentationDelta, pausedByHiddenTab);
       } else if (this.cinematicCredits?.isActive && !pausedByHiddenTab) {
-        this.audioManager?.update(frameDelta);
-        this.musicManager?.update(frameDelta);
+        this.audioManager?.update(safePresentationDelta);
+        this.musicManager?.update(safePresentationDelta);
       }
       if (this.cinematicCredits?.isActive) {
-        this.cinematicCredits.update(frameDelta, pausedByHiddenTab);
+        this.cinematicCredits.update(safePresentationDelta, pausedByHiddenTab);
         if (this.cinematicCredits.getPhase() !== 'FADE_TO_BLACK') {
           this.dom.completeOverlay.classList.add('hidden');
           this.dom.hud.classList.add('hidden');
@@ -3246,6 +3258,7 @@ export class GameEngine {
 
   private readonly handleVisibilityChange = (): void => {
     if (typeof document === 'undefined') return;
+    this.wasDocumentHidden = document.hidden;
     if (document.hidden) {
       this.loop.resetClock();
       this.input.clearState();
@@ -3572,6 +3585,9 @@ export class GameEngine {
 
     if (source === 'MAIN_MENU') {
       void this.audioManager?.initialize().then(() => {
+        if (!this.cinematicCredits?.isActive || this.cinematicCredits.getSource() !== 'MAIN_MENU') {
+          return;
+        }
         this.musicManager?.startCreditsCue('main_menu_credits');
         void this.audioManager?.resume();
       });
@@ -3603,6 +3619,7 @@ export class GameEngine {
     if (activeReg) {
       this.musicManager?.stateController.setRegion(activeReg);
     }
+    this.audioManager?.setGameplayPaused(this.stateMachine.state === 'READY');
     this.musicManager?.setPaused(this.stateMachine.state === 'READY');
     this.input.setGameplayActionsSuspended(false);
     this.dom.overlay.classList.remove('hidden');
