@@ -68,4 +68,56 @@ describe('GameLoop & TimeManager fixed-timestep behaviour', () => {
     loop.tick(220); // 20 ms -> 1 step only, no backlog from paused period
     expect(onFixedUpdate).toHaveBeenCalledTimes(1);
   });
+
+  it('delivers bounded positive presentationDelta while gameplay simulation is paused and resets cleanly on resetClock', () => {
+    let paused = true;
+    const onFixedUpdate = vi.fn();
+    const renderEvents: Array<{ alpha: number; frameDelta: number; presentationDelta: number }> = [];
+
+    const loop = new GameLoop(
+      {
+        onFixedUpdate,
+        onRender: (alpha, frameDelta, presentationDelta) => {
+          renderEvents.push({ alpha, frameDelta, presentationDelta });
+        },
+        isPaused: () => paused,
+      },
+      new TimeManager({ fixedDt: 1 / 60, maxFrameDelta: 0.05, maxSubStepsPerFrame: 4 }),
+    );
+
+    // Baseline tick produces zero deltas
+    loop.tick(1000);
+    expect(renderEvents[0]).toEqual({ alpha: 0, frameDelta: 0, presentationDelta: 0 });
+
+    // Normal 16ms frame while paused: simulation delta stays 0, presentation delta is 0.016s
+    loop.tick(1016);
+    expect(onFixedUpdate).not.toHaveBeenCalled();
+    expect(renderEvents[1]!.frameDelta).toBe(0);
+    expect(renderEvents[1]!.presentationDelta).toBeCloseTo(0.016, 6);
+
+    // Huge 10-second gap while paused clamps presentationDelta to maxFrameDelta (0.05s)
+    loop.tick(11016);
+    expect(onFixedUpdate).not.toHaveBeenCalled();
+    expect(renderEvents[2]!.frameDelta).toBe(0);
+    expect(renderEvents[2]!.presentationDelta).toBeCloseTo(0.05, 6);
+
+    // resetClock() (e.g. hidden-tab recovery) absorbs the next timestamp with zero catch-up jump
+    loop.resetClock();
+    loop.tick(45000);
+    expect(renderEvents[3]).toEqual({ alpha: 0, frameDelta: 0, presentationDelta: 0 });
+
+    // Subsequent frame resumes smoothly
+    loop.tick(45020);
+    expect(renderEvents[4]!.frameDelta).toBe(0);
+    expect(renderEvents[4]!.presentationDelta).toBeCloseTo(0.02, 6);
+    expect(loop.time.simulationTime).toBe(0);
+    expect(loop.time.fixedStepCount).toBe(0);
+
+    // Unpausing runs simulation cleanly with no paused-period backlog
+    paused = false;
+    loop.tick(45040); // 20 ms -> 1 fixed step
+    expect(onFixedUpdate).toHaveBeenCalledTimes(1);
+    expect(renderEvents[5]!.frameDelta).toBeCloseTo(0.02, 6);
+    expect(renderEvents[5]!.presentationDelta).toBeCloseTo(0.02, 6);
+  });
 });
