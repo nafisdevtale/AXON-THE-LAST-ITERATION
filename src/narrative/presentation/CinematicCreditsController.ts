@@ -345,7 +345,13 @@ export class CinematicCreditsController {
   }
 
   public update(frameDeltaSeconds: number, isDocumentHidden = false): void {
-    if (this.disposed || this.phase === 'IDLE' || isDocumentHidden || frameDeltaSeconds <= 0) {
+    if (
+      this.disposed ||
+      this.phase === 'IDLE' ||
+      isDocumentHidden ||
+      !Number.isFinite(frameDeltaSeconds) ||
+      frameDeltaSeconds <= 0
+    ) {
       return;
     }
 
