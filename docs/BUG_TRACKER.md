@@ -1,6 +1,6 @@
 # Defect & Bug Tracker — AXON: THE LAST ITERATION
 
-**Last Updated:** 2026-11-29  
+**Last Updated:** 2026-12-03
 **Open P0 Defects:** `0`  
 **Open P1 Defects:** `0`  
 **Open P2 Defects (External/Environment):** `1` (`QA-BLOCK-01` — Chrome Remote Debugging / Manual Desktop Playtest Gate)
@@ -14,7 +14,8 @@
 | `BUG-005` | P2 | **FIXED & VERIFIED** | `RenderSystem` lacked explicit player-facing WebGL unavailability error and `webglcontextlost` / `webglcontextrestored` handling |
 | `BUG-006` | P2 | **FIXED & VERIFIED** | Monolithic `5.68 MB` JS bundle bundled Rapier WASM synchronously and shipped `9.81 MB` public `.js.map` in `dist/` |
 | `BUG-007` | P0 | **FIXED & VERIFIED** | Per-frame redundant gate `world.step()`/visual thrashing, disabled static barrier `wouldColliderEmbedPlayer()` blind spot, duplicate `mason-entrance-gate` lock, checkpoint puzzle omission, and gate UX/test gaps |
-| `QA-BLOCK-01` | P2 (Gate) | **OPEN (MANUAL ACTION)** | Live Chrome DevTools automation blocked by missing `DevToolsActivePort` (`chrome://inspect/#remote-debugging` disabled) and subagent `RESOURCE_EXHAUSTED` quota limit; manual desktop browser & listening QA required prior to v1.0.0 public release |
+| `BUG-008` | P0 | **FIXED & VERIFIED** | Clicking `CREDITS` from Main Menu produced a blank frozen screen and `COMPLETED` ending presentation risked freezing because `TimeManager.consumeFrame()` returned `clampedDelta: 0` while gameplay simulation was paused |
+| `QA-BLOCK-01` | P2 (Gate) | **OPEN (MANUAL ACTION)** | Live Chrome DevTools automation (including Phase 29 local preview credits walkthrough) blocked by missing `DevToolsActivePort` (`chrome://inspect/#remote-debugging` disabled); manual desktop browser & listening QA required prior to v1.0.0 public release |
 
 ---
 
@@ -83,10 +84,19 @@
 - **Regression Test:** `tests/CampaignFullProgression.test.ts` (`2/2`), `tests/Phase28ProgressionAuditAndGateTraversal.test.ts` (`3/3`); full `59`-file (`169`-test) suite passing.
 - **Verification Status:** **VERIFIED**.
 
+### `BUG-008` — Frozen Blank Credits & Ending Presentation Under Paused Simulation Clock (P0 — FIXED)
+- **Reproduction Steps:** From the Main Menu (`READY` state), click `CREDITS`, or complete the campaign (`COMPLETED` state) and wait for ending beats/dialogue and cinematic credits to advance.
+- **Expected Behaviour:** Cinematic credits smoothly transition from `FADE_TO_BLACK` → `TITLE_CARD` (`AXON: THE LAST ITERATION`) → `SCROLLING` (or `PAGINATED` in Reduced Motion) → `PRE_REVEAL_BLACK` → `DEV_REVEAL` (`DEVELOPED BY` / `Nafis Devtale` & `Keshiraj Dhamanse`) → `CLOSING` (~72s total) with ending music and independent pause/resume/skip/return controls while gameplay physics stays paused; `COMPLETED` ending dialogue, beats, and audio advance cleanly and trigger credits once.
+- **Actual Behaviour:** Main Menu hid and `#cinematic-credits-overlay` stayed frozen on a blank screen in `FADE_TO_BLACK` at `t = 0`; `COMPLETED` ending beats, narrative dialogue, subtitles, audio/music updates, and credits all received `0` delta.
+- **Root Cause:** `TimeManager.consumeFrame()` returned `clampedDelta: 0` whenever `paused` was `true` (`!stateMachine.isPlaying()`), and `GameLoop` forwarded that zero `clampedDelta` to `GameEngine.handleRender()`, which passed `0` into `CinematicCreditsController.update()`, `EndingPresentationController.update()`, `NarrativeManager.update()`, `SubtitleController.update()`, `AudioManager.update()`, and `MusicManager.update()`.
+- **Fix:** Added bounded `presentationDelta` to `FrameStepPlan` in `src/core/TimeManager.ts` (independent from simulation `steps` and `clampedDelta`), propagated `(alpha, frameDelta, presentationDelta)` through `src/core/GameLoop.ts`, and updated `GameEngine.handleRender()` (`src/core/GameEngine.ts`) to drive credits, ending presentation, ending narrative/subtitles, and audio/music updates from hidden-tab-safe `presentationDelta` while preserving zero simulation steps, zero simulation `frameDelta`, accumulator safety, and zero hidden-tab catch-up jumps (`visibilitychange` `resetClock()` + `wasDocumentHidden` recovery absorption). Added non-finite delta guards in `CinematicCreditsController.ts` and `EndingPresentationController.ts`, async Main Menu audio exit guard, and `AudioManager` gameplay-pause restoration on return to Main Menu.
+- **Regression Test:** `tests/GameLoop.test.ts` (`4/4`), `tests/Phase23PerformanceOptimization.test.ts` (`7/7`), `tests/Phase27CinematicCredits.test.ts` (`4/4`), `tests/Phase29PresentationClockAndCredits.test.ts` (`5/5`); full `60`-file (`175`-test) suite passing.
+- **Verification Status:** **VERIFIED (AUTOMATED)**; live browser verification remains gated by `QA-BLOCK-01` (**BLOCKED** locally).
+
 ### `QA-BLOCK-01` — Live Graphical Browser Verification Pending (External Environment Blocker)
-- **Reproduction Steps:** Invoke `browser` subagent (`chrome_devtools` MCP `list_pages`) against production (`https://axon-the-last-iteration.vercel.app`) / local preview.
-- **Expected Behaviour:** Attach to live Chrome tab for WebGL, Pointer Lock, walkthrough, and audio QA.
-- **Actual Behaviour:** Initial attempt failed with `ENOENT: ~/Library/Application Support/Google/Chrome/DevToolsActivePort`; retry subagent failed to start with `RESOURCE_EXHAUSTED (code 429): Individual quota reached`.
-- **Root Cause:** Remote debugging (`chrome://inspect/#remote-debugging`) is not enabled on the local user's Chrome instance and subagent model quota was exhausted during retry.
+- **Reproduction Steps:** Invoke `browser` subagent (`chrome_devtools` MCP `list_pages`) against production (`https://axon-the-last-iteration.vercel.app`) / local production preview (`http://127.0.0.1:4173/`).
+- **Expected Behaviour:** Attach to live Chrome tab for WebGL, Pointer Lock, walkthrough, cinematic credits, and audio QA.
+- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (both previously and during Phase 29 local production preview credits verification).
+- **Root Cause:** Remote debugging (`chrome://inspect/#remote-debugging`) is not enabled on the local user's Chrome instance.
 - **Resolution Path:** User manual desktop playtest per `docs/MANUAL_PLAYTEST_GUIDE.md` OR user enables `chrome://inspect/#remote-debugging` prior to promoting to `v1.0.0`.
 - **Verification Status:** **OPEN (EXPLICIT RELEASE BLOCKER FOR v1.0.0)**.
