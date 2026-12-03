@@ -5,8 +5,13 @@ export interface TimeManagerConfig {
 }
 
 export interface FrameStepPlan {
+  /** Number of fixed-timestep simulation steps to execute this frame (0 while simulation is paused). */
   steps: number;
+  /** Bounded simulation frame delta in seconds (0 while gameplay simulation is paused). */
   clampedDelta: number;
+  /** Bounded wall-clock presentation delta in seconds (remains positive while simulation is paused). */
+  presentationDelta: number;
+  /** Interpolation fraction [0, 1) within the fixed simulation timestep. */
   alpha: number;
 }
 
@@ -54,22 +59,24 @@ export class TimeManager {
 
   /**
    * Consume raw elapsed seconds for one frame and compute how many fixed
-   * simulation steps should execute.
+   * simulation steps should execute, while preserving a bounded presentation
+   * delta for non-simulation UI/cinematic timelines when gameplay is paused.
    */
   consumeFrame(rawDeltaSeconds: number, paused = false): FrameStepPlan {
     const safeRaw = Number.isFinite(rawDeltaSeconds) && rawDeltaSeconds > 0 ? rawDeltaSeconds : 0;
-    const clampedDelta = Math.min(safeRaw, this.maxFrameDelta);
-    this.realTime += clampedDelta;
+    const presentationDelta = Math.min(safeRaw, this.maxFrameDelta);
+    this.realTime += presentationDelta;
 
     if (paused) {
       return {
         steps: 0,
         clampedDelta: 0,
+        presentationDelta,
         alpha: this.accumulator / this.fixedDt,
       };
     }
 
-    this.accumulator += clampedDelta;
+    this.accumulator += presentationDelta;
 
     let steps = Math.floor(this.accumulator / this.fixedDt);
     if (steps > this.maxSubStepsPerFrame) {
@@ -85,7 +92,8 @@ export class TimeManager {
 
     return {
       steps,
-      clampedDelta,
+      clampedDelta: presentationDelta,
+      presentationDelta,
       alpha: this.accumulator / this.fixedDt,
     };
   }
