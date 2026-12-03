@@ -1,8 +1,18 @@
+import type {
+  InputModePreference,
+  TouchJoystickMode,
+  TouchSprintMode,
+} from '../player/input/InputTypes';
+import type { DesktopKeybindingMap } from '../player/input/KeybindingConfig';
+import type { TouchLayoutProfile } from '../player/input/TouchLayoutConfig';
+
 export type GraphicsPreset = 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA' | 'AUTO';
 
 export type EffectsQualityLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export type SubtitleSizeMode = 'STANDARD' | 'LARGE';
+
+export type HudDisplayMode = 'MINIMAL' | 'DETAILED' | 'IMMERSIVE';
 
 export type SettingsTabId = 'AUDIO' | 'GRAPHICS' | 'CONTROLS' | 'ACCESSIBILITY';
 
@@ -36,22 +46,32 @@ export interface GraphicsSettingsSnapshot {
   readonly particleDensity: number;
   readonly effectsQuality: EffectsQualityLevel;
   readonly fov: number;
+  readonly showPerformanceStats?: boolean;
 }
 
 export interface ControlsSettingsSnapshot {
   readonly mouseSensitivity: number;
   readonly invertY: boolean;
   readonly toggleCrouch: boolean;
+  readonly inputModePreference?: InputModePreference;
+  readonly touchSensitivity?: number;
+  readonly touchJoystickMode?: TouchJoystickMode;
+  readonly touchSprintMode?: TouchSprintMode;
+  readonly keybindings?: DesktopKeybindingMap;
+  readonly touchLayout?: TouchLayoutProfile;
 }
 
 export interface AccessibilitySettingsSnapshot {
   readonly subtitlesEnabled: boolean;
   readonly subtitleSize: SubtitleSizeMode;
   readonly subtitleOpacity: number;
+  readonly subtitleCompact?: boolean;
+  readonly subtitleShowSpeaker?: boolean;
   readonly highContrast: boolean;
   readonly reducedMotion: boolean;
   readonly reducedCameraShake: boolean;
   readonly reducedScreenFlash: boolean;
+  readonly hudMode?: HudDisplayMode;
 }
 
 export interface UserSettingsSnapshot {
@@ -72,11 +92,23 @@ export interface JournalCoreStatusItem {
   readonly collected: boolean;
 }
 
+export interface JournalCausalitySummary {
+  readonly activeInFoundry: boolean;
+  readonly circuitStatus: string;
+  readonly gridStatus: string;
+  readonly routeStatus: string;
+  readonly latestConsequence: string;
+  readonly consequenceLog: readonly string[];
+}
+
 export interface JournalContextData {
   readonly chapterLabel: string;
   readonly chapterSummary: string;
   readonly objectiveTitle: string;
   readonly objectiveDetail: string;
+  readonly destinationLabel?: string;
+  readonly navigationHint?: string;
   readonly discoveredRecords: readonly JournalRecordItem[];
   readonly cores: readonly JournalCoreStatusItem[];
+  readonly causality?: JournalCausalitySummary;
 }

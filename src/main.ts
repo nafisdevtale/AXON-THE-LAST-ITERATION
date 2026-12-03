@@ -1,5 +1,8 @@
 import './styles/main.css';
 import { GameEngine, type EngineUIDom } from './core/GameEngine';
+import type { CinematicCreditsDom } from './narrative/presentation/CinematicCreditsController';
+import type { MobileControlsDom } from './ui/mobile/MobileControlsOverlay';
+import type { TouchLayoutEditorDom } from './ui/mobile/TouchLayoutEditor';
 import type { UIScreenDomElements } from './ui/UIScreenController';
 import type { JournalTabId, SettingsTabId } from './ui/UITypes';
 
@@ -9,6 +12,11 @@ function queryRequiredElement<T extends HTMLElement>(id: string): T {
     throw new Error(`Missing required DOM element: #${id}`);
   }
   return el as T;
+}
+
+function queryOptionalElement<T extends HTMLElement>(id: string): T | undefined {
+  const el = document.getElementById(id);
+  return (el as T | null) ?? undefined;
 }
 
 const settingsTabs = Array.from(
@@ -57,6 +65,8 @@ const uiScreenDom: UIScreenDomElements = {
   pauseJournalBtn: queryRequiredElement<HTMLButtonElement>('pause-journal-btn'),
   pauseHowToPlayBtn: queryRequiredElement<HTMLButtonElement>('pause-how-to-play-btn'),
   pauseTitleBtn: queryRequiredElement<HTMLButtonElement>('pause-title-btn'),
+  pauseFullscreenBtn: queryRequiredElement<HTMLButtonElement>('pause-fullscreen-btn'),
+  pauseSubtitle: queryRequiredElement<HTMLElement>('pause-subtitle'),
 
   settingsModal: queryRequiredElement<HTMLElement>('settings-modal'),
   settingsCloseBtn: queryRequiredElement<HTMLButtonElement>('settings-close-btn'),
@@ -73,18 +83,36 @@ const uiScreenDom: UIScreenDomElements = {
   gfxEffectsSelect: queryRequiredElement<HTMLSelectElement>('gfx-effects-select'),
   gfxFovSlider: queryRequiredElement<HTMLInputElement>('gfx-fov-slider'),
   gfxFovValue: queryRequiredElement<HTMLElement>('gfx-fov-value'),
+  gfxShowPerfToggle: queryRequiredElement<HTMLInputElement>('gfx-show-perf-toggle'),
   gfxResetBtn: queryRequiredElement<HTMLButtonElement>('gfx-reset-btn'),
 
   ctrlInvertYToggle: queryRequiredElement<HTMLInputElement>('ctrl-invert-y'),
   ctrlToggleCrouchToggle: queryRequiredElement<HTMLInputElement>('ctrl-toggle-crouch'),
+  ctrlInputModeSelect: queryRequiredElement<HTMLSelectElement>('ctrl-input-mode'),
+  ctrlTouchSensitivitySlider: queryRequiredElement<HTMLInputElement>('ctrl-touch-sensitivity'),
+  ctrlTouchSensitivityValue: queryRequiredElement<HTMLElement>('ctrl-touch-sensitivity-value'),
+  ctrlJoystickModeSelect: queryRequiredElement<HTMLSelectElement>('ctrl-joystick-mode'),
+  ctrlSprintModeSelect: queryRequiredElement<HTMLSelectElement>('ctrl-sprint-mode'),
+  ctrlCustomizeTouchBtn: queryOptionalElement<HTMLButtonElement>('ctrl-customize-touch-btn'),
+  ctrlKeybindingsList: queryOptionalElement<HTMLElement>('ctrl-keybindings-list'),
+  ctrlKeybindStatus: queryOptionalElement<HTMLElement>('ctrl-keybind-status'),
+  ctrlConflictBar: queryOptionalElement<HTMLElement>('ctrl-conflict-bar'),
+  ctrlConflictText: queryOptionalElement<HTMLElement>('ctrl-conflict-text'),
+  ctrlConflictSwapBtn: queryOptionalElement<HTMLButtonElement>('ctrl-conflict-swap-btn'),
+  ctrlConflictOverrideBtn: queryOptionalElement<HTMLButtonElement>('ctrl-conflict-override-btn'),
+  ctrlConflictCancelBtn: queryOptionalElement<HTMLButtonElement>('ctrl-conflict-cancel-btn'),
+  ctrlResetTutorialsBtn: queryRequiredElement<HTMLButtonElement>('ctrl-reset-tutorials-btn'),
   ctrlResetBtn: queryRequiredElement<HTMLButtonElement>('ctrl-reset-btn'),
 
   a11yOpacitySlider: queryRequiredElement<HTMLInputElement>('a11y-opacity-slider'),
   a11yOpacityValue: queryRequiredElement<HTMLElement>('a11y-opacity-value'),
+  a11ySubtitleCompactToggle: queryOptionalElement<HTMLInputElement>('a11y-subtitle-compact'),
+  a11ySubtitleSpeakerToggle: queryOptionalElement<HTMLInputElement>('a11y-subtitle-speaker'),
   a11yHighContrastToggle: queryRequiredElement<HTMLInputElement>('a11y-high-contrast'),
   a11yReducedMotionToggle: queryRequiredElement<HTMLInputElement>('a11y-reduced-motion'),
   a11yReducedShakeToggle: queryRequiredElement<HTMLInputElement>('a11y-reduced-shake'),
   a11yReducedFlashToggle: queryRequiredElement<HTMLInputElement>('a11y-reduced-flash'),
+  a11yHudModeSelect: queryRequiredElement<HTMLSelectElement>('a11y-hud-mode'),
   a11yResetBtn: queryRequiredElement<HTMLButtonElement>('a11y-reset-btn'),
 
   journalModal: queryRequiredElement<HTMLElement>('journal-modal'),
@@ -97,6 +125,7 @@ const uiScreenDom: UIScreenDomElements = {
 
   howToPlayModal: queryRequiredElement<HTMLElement>('how-to-play-modal'),
   howToPlayCloseBtn: queryRequiredElement<HTMLButtonElement>('how-to-play-close-btn'),
+  howToPlayDesktopSummary: queryOptionalElement<HTMLElement>('how-to-play-desktop-summary'),
 
   standaloneCreditsModal: queryRequiredElement<HTMLElement>('standalone-credits-modal'),
   standaloneCreditsCloseBtn: queryRequiredElement<HTMLButtonElement>('standalone-credits-close-btn'),
@@ -107,6 +136,91 @@ const uiScreenDom: UIScreenDomElements = {
   confirmAcceptBtn: queryRequiredElement<HTMLButtonElement>('confirm-accept-btn'),
   confirmCancelBtn: queryRequiredElement<HTMLButtonElement>('confirm-cancel-btn'),
 };
+
+const mobileControlsDom: MobileControlsDom = {
+  root: queryRequiredElement<HTMLElement>('mobile-controls'),
+  joystickZone: queryRequiredElement<HTMLElement>('touch-joystick-zone'),
+  joystickBase: queryRequiredElement<HTMLElement>('touch-joystick-base'),
+  joystickKnob: queryRequiredElement<HTMLElement>('touch-joystick-knob'),
+  lookZone: queryRequiredElement<HTMLElement>('touch-look-zone'),
+  fireBtn: queryRequiredElement<HTMLButtonElement>('touch-fire-btn'),
+  aimBtn: queryRequiredElement<HTMLButtonElement>('touch-aim-btn'),
+  interactBtn: queryRequiredElement<HTMLButtonElement>('touch-interact-btn'),
+  jumpBtn: queryRequiredElement<HTMLButtonElement>('touch-jump-btn'),
+  crouchBtn: queryRequiredElement<HTMLButtonElement>('touch-crouch-btn'),
+  dashBtn: queryRequiredElement<HTMLButtonElement>('touch-dash-btn'),
+  unrenderBtn: queryRequiredElement<HTMLButtonElement>('touch-unrender-btn'),
+  sprintBtn: queryRequiredElement<HTMLButtonElement>('touch-sprint-btn'),
+  pauseBtn: queryRequiredElement<HTMLButtonElement>('touch-pause-btn'),
+  moreToggleBtn: queryRequiredElement<HTMLButtonElement>('touch-more-btn'),
+  secondaryTray: queryRequiredElement<HTMLElement>('touch-secondary-tray'),
+  healBtn: queryRequiredElement<HTMLButtonElement>('touch-heal-btn'),
+  reloadBtn: queryRequiredElement<HTMLButtonElement>('touch-reload-btn'),
+  swapWeaponBtn: queryRequiredElement<HTMLButtonElement>('touch-swap-btn'),
+  landscapeHint: document.getElementById('mobile-landscape-hint'),
+  landscapeDismissBtn: document.getElementById(
+    'mobile-landscape-dismiss',
+  ) as HTMLButtonElement | null,
+};
+
+const touchEditorModal = document.getElementById('touch-editor-modal');
+const touchEditorDom: TouchLayoutEditorDom | undefined = touchEditorModal
+  ? {
+      modal: touchEditorModal,
+      canvasStage: queryRequiredElement<HTMLElement>('touch-editor-stage'),
+      orientationBtns: Array.from(
+        document.querySelectorAll<HTMLButtonElement>('[data-editor-orientation]'),
+      ),
+      handednessBtns: Array.from(
+        document.querySelectorAll<HTMLButtonElement>('[data-editor-handedness]'),
+      ),
+      selectedLabel: queryRequiredElement<HTMLElement>('touch-editor-selected-label'),
+      scaleSlider: queryRequiredElement<HTMLInputElement>('touch-editor-scale-slider'),
+      scaleValue: queryRequiredElement<HTMLElement>('touch-editor-scale-value'),
+      opacitySlider: queryRequiredElement<HTMLInputElement>('touch-editor-opacity-slider'),
+      opacityValue: queryRequiredElement<HTMLElement>('touch-editor-opacity-value'),
+      visibleToggle: queryRequiredElement<HTMLInputElement>('touch-editor-visible-toggle'),
+      trayHealToggle: queryRequiredElement<HTMLInputElement>('touch-editor-tray-heal'),
+      trayReloadToggle: queryRequiredElement<HTMLInputElement>('touch-editor-tray-reload'),
+      traySwapToggle: queryRequiredElement<HTMLInputElement>('touch-editor-tray-swap'),
+      resetBtn: queryRequiredElement<HTMLButtonElement>('touch-editor-reset-btn'),
+      cancelBtn: queryRequiredElement<HTMLButtonElement>('touch-editor-cancel-btn'),
+      saveBtn: queryRequiredElement<HTMLButtonElement>('touch-editor-save-btn'),
+    }
+  : undefined;
+
+const cinematicCreditsOverlay = document.getElementById('cinematic-credits-overlay');
+const cinematicCreditsDom: CinematicCreditsDom | undefined = cinematicCreditsOverlay
+  ? {
+      overlay: cinematicCreditsOverlay,
+      curtain: queryRequiredElement<HTMLElement>('cinematic-credits-curtain'),
+      titleStage: queryRequiredElement<HTMLElement>('cinematic-credits-title-stage'),
+      titleMain: queryRequiredElement<HTMLElement>('cinematic-title-main'),
+      titleSub: queryRequiredElement<HTMLElement>('cinematic-title-sub'),
+      titleTagline: queryRequiredElement<HTMLElement>('cinematic-title-tagline'),
+      scrollViewport: queryRequiredElement<HTMLElement>('cinematic-scroll-viewport'),
+      scrollTrack: queryRequiredElement<HTMLElement>('cinematic-scroll-track'),
+      paginatedStage: queryRequiredElement<HTMLElement>('cinematic-paginated-stage'),
+      paginatedHeading: queryRequiredElement<HTMLElement>('cinematic-paginated-heading'),
+      paginatedItems: queryRequiredElement<HTMLElement>('cinematic-paginated-items'),
+      paginatedProgress: queryRequiredElement<HTMLElement>('cinematic-paginated-progress'),
+      devStage: queryRequiredElement<HTMLElement>('cinematic-dev-stage'),
+      devHeading: queryRequiredElement<HTMLElement>('cinematic-dev-heading'),
+      devNamePrimary: queryRequiredElement<HTMLElement>('cinematic-dev-name-primary'),
+      devNameSecondary: queryRequiredElement<HTMLElement>('cinematic-dev-name-secondary'),
+      closingStage: queryRequiredElement<HTMLElement>('cinematic-closing-stage'),
+      closingHeading: queryRequiredElement<HTMLElement>('cinematic-closing-heading'),
+      closingSubheading: queryRequiredElement<HTMLElement>('cinematic-closing-subheading'),
+      returnMenuBtn: queryRequiredElement<HTMLButtonElement>('cinematic-return-menu-btn'),
+      controlsBar: queryRequiredElement<HTMLElement>('cinematic-controls-bar'),
+      pauseBtn: queryRequiredElement<HTMLButtonElement>('cinematic-pause-btn'),
+      skipBtn: queryRequiredElement<HTMLButtonElement>('cinematic-skip-btn'),
+      prevPageBtn: queryRequiredElement<HTMLButtonElement>('cinematic-prev-btn'),
+      nextPageBtn: queryRequiredElement<HTMLButtonElement>('cinematic-next-btn'),
+      pausedBadge: queryRequiredElement<HTMLElement>('cinematic-paused-badge'),
+      keyHint: queryRequiredElement<HTMLElement>('cinematic-key-hint'),
+    }
+  : undefined;
 
 const dom: EngineUIDom = {
   canvas: queryRequiredElement<HTMLCanvasElement>('game-canvas'),
@@ -121,6 +235,11 @@ const dom: EngineUIDom = {
   hudCores: queryRequiredElement<HTMLElement>('hud-cores'),
   hudCampaignChapter: queryRequiredElement<HTMLElement>('hud-campaign-chapter'),
   hudCampaignObjective: queryRequiredElement<HTMLElement>('hud-campaign-objective'),
+  hudNavWaypoint: queryRequiredElement<HTMLElement>('hud-nav-waypoint'),
+  hudNavArrow: queryRequiredElement<HTMLElement>('hud-nav-arrow'),
+  hudNavLabel: queryRequiredElement<HTMLElement>('hud-nav-label'),
+  hudNavDistance: queryRequiredElement<HTMLElement>('hud-nav-distance'),
+  hudNavHint: queryRequiredElement<HTMLElement>('hud-nav-hint'),
   hudCampaignDetail: queryRequiredElement<HTMLElement>('hud-campaign-detail'),
   hudCampaignOptional: queryRequiredElement<HTMLElement>('hud-campaign-optional'),
   hudArchiveCount: queryRequiredElement<HTMLElement>('hud-archive-count'),
@@ -227,6 +346,11 @@ const dom: EngineUIDom = {
   subtitleText: queryRequiredElement<HTMLElement>('subtitle-text'),
   overlayError: queryRequiredElement<HTMLElement>('overlay-error'),
   uiScreenDom,
+  mobileControlsDom,
+  ...(touchEditorDom ? { touchEditorDom } : {}),
+  ...(cinematicCreditsDom ? { cinematicCreditsDom } : {}),
+  hudBottomLeftLegend: document.getElementById('hud-bottom-left-legend'),
+  titleInputModeNote: document.getElementById('title-input-mode-note'),
   hudDifficultyBadge: queryRequiredElement<HTMLElement>('hud-difficulty-badge'),
   defeatHint: queryRequiredElement<HTMLElement>('defeat-hint'),
   defeatTitleButton: queryRequiredElement<HTMLButtonElement>('defeat-title-btn'),

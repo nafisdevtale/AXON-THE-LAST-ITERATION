@@ -2,18 +2,18 @@
   "project": "AXON: THE LAST ITERATION",
   "version": "1.0.0-rc.4",
   "releaseTag": "v1.0.0-rc.4",
-  "generatedAt": "2026-11-29T11:55:16.931Z",
+  "generatedAt": "2026-11-29T17:39:52.265Z",
   "distributionDirectory": "dist",
   "totalDistFiles": 130,
-  "totalDistBytes": 50062438,
+  "totalDistBytes": 50213575,
   "categorySummary": {
-    "javascript": {
-      "count": 3,
-      "bytes": 5860001
-    },
     "css": {
       "count": 1,
-      "bytes": 31113
+      "bytes": 49013
+    },
+    "javascript": {
+      "count": 3,
+      "bytes": 5980390
     },
     "music_audio": {
       "count": 40,
@@ -29,7 +29,7 @@
     },
     "html": {
       "count": 1,
-      "bytes": 37280
+      "bytes": 50128
     }
   },
   "voiceAssetsVerified": 83,
@@ -44,16 +44,16 @@
   ],
   "files": [
     {
-      "path": "assets/index-DoAF4j9t.js",
-      "sizeBytes": 978152,
-      "sha256": "8aa18fd97b7fe9acab35b1804113079d2ba9e22fe990069b59df1d1a363ff54f",
-      "category": "javascript"
+      "path": "assets/index-BHHk9sqa.css",
+      "sizeBytes": 49013,
+      "sha256": "57bcb92282b10101f1a43a11ac66c276cfd4370af798d9a1c96939242564af35",
+      "category": "css"
     },
     {
-      "path": "assets/index-DwTyDy7T.css",
-      "sizeBytes": 31113,
-      "sha256": "bef82e6743386b1944ed6a7940e3d8a23a6a84a3aab6bb2393c603b3c74fc48e",
-      "category": "css"
+      "path": "assets/index-BjufC4-J.js",
+      "sizeBytes": 1098541,
+      "sha256": "c1f362295c8308781059d7d2d9c58fd8510a1c4d8d7ee09ed7cd09cbec43e28e",
+      "category": "javascript"
     },
     {
       "path": "assets/vendor-rapier-BZ8nwG1N.js",
@@ -813,8 +813,8 @@
     },
     {
       "path": "index.html",
-      "sizeBytes": 37280,
-      "sha256": "1c33259a312b19987e60c8cb0e67fdc3d8ce728c79116bec8da80e21cf199189",
+      "sizeBytes": 50128,
+      "sha256": "9920b60205066751a562482b4e5e2114f70b9ac9edca69265b93f952fdef48e8",
       "category": "html"
     },
     {
