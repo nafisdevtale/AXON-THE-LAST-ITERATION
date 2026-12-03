@@ -132,7 +132,12 @@ export class EndingPresentationController {
   }
 
   public update(frameDeltaSeconds: number, isDocumentHidden = false): void {
-    if (this.phase !== 'BEATS' || isDocumentHidden || frameDeltaSeconds <= 0) {
+    if (
+      this.phase !== 'BEATS' ||
+      isDocumentHidden ||
+      !Number.isFinite(frameDeltaSeconds) ||
+      frameDeltaSeconds <= 0
+    ) {
       return;
     }
 
