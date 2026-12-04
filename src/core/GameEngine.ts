@@ -353,6 +353,7 @@ export class GameEngine {
   private lockedGatePromptActive = false;
   private lastNavArrowTransform = '';
   private wasDocumentHidden = false;
+  private pausedVisualsSynced = false;
   private disposed = false;
 
   constructor(dom: EngineUIDom) {
@@ -1052,6 +1053,13 @@ export class GameEngine {
           this.stateMachine.transition('PAUSED');
         }
       });
+      this.input.setPointerLockErrorHandler(() => {
+        if (this.stateMachine.state === 'PAUSED') {
+          this.uiScreenController?.setPauseSubtitle(
+            'Pointer lock temporarily blocked by browser — wait a moment and select Resume again.',
+          );
+        }
+      });
       this.input.setReloadHandler(() => {
         if (this.bossManager?.axonFinalSequence.isActivating) return;
         this.weaponController?.requestReload(
@@ -1384,6 +1392,7 @@ export class GameEngine {
     this.input.setWeaponSlotHandler(undefined);
     this.input.setWeaponCycleHandler(undefined);
     this.input.setPauseHandler(undefined);
+    this.input.setPointerLockErrorHandler(undefined);
     this.input.detach();
     this.mobileControls?.dispose();
     this.mobileControls = null;
@@ -2319,7 +2328,12 @@ export class GameEngine {
       ? this.adaptiveQuality.currentTier.decorativeAnimationCadenceHz
       : 60;
 
+    const isHidden = typeof document !== 'undefined' && document.hidden;
+    const useTitleBackdrop =
+      this.stateMachine.state === 'READY' && !this.cinematicCredits?.isActive;
+
     if (this.playerController && isPlaying) {
+      this.pausedVisualsSynced = false;
       const lookDelta = this.input.consumeLookDelta();
       if (lookDelta.x !== 0 || lookDelta.y !== 0) {
         this.playerController.applyLookDelta(lookDelta);
@@ -2407,47 +2421,56 @@ export class GameEngine {
       }
       this.setHudFlag(this.dom.hudReticle, 'is-aiming', false);
       this.setHudFlag(this.dom.hudReticle, 'is-scoped', false);
-      this.enemyManager?.updateVisuals(0, this.realityManager.mode, 1);
-      this.bossManager?.updateVisuals(0, this.realityManager.mode, false, 1);
-      this.archiveBeacons?.update(
-        0,
-        this.realityManager.mode,
-        (id) => this.narrativeManager?.getArchiveManager().isDiscovered(id) ?? false,
+
+      const creditsOpaqueBeforeUpdate = Boolean(
+        this.cinematicCredits?.isActive &&
+          this.cinematicCredits.getPhase() !== 'FADE_TO_BLACK',
       );
-      this.recoveryStationVisuals?.update(
-        0,
-        (this.healingController?.remainingCharges ?? 3) >= (this.healingController?.maxCharges ?? 3),
-        this.bossManager?.hasActiveBoss ?? false,
-      );
-      this.unrenderPowerStationVisuals?.update(
-        0,
-        this.unrenderController.getSnapshot(),
-        this.bossManager?.hasActiveBoss ?? false,
-        (id) =>
-          id !== CAUSALITY_EMERGENCY_STATION_ID ||
-          (this.causalityController?.isEmergencyRechargeAvailable ?? false),
-      );
-      this.ammoSupplyVisuals?.update(
-        0,
-        this.realityManager.mode,
-        this.bossManager?.hasActiveBoss ?? false,
-        this.ammoSupplyManager?.isArmoryActive ?? false,
-        (id) => this.ammoSupplyManager?.getStationCooldown(id) ?? 0,
-        this.cachedUserSettings.accessibility.reducedMotion,
-      );
-      this.physicalSystemsVisuals?.update(
-        this.realityManager.mode,
-        (id) => this.physicalSystemsManager?.isActivated(id) ?? false,
-      );
-      this.viewmodel.update(0, {
-        isMoving: false,
-        isSprinting: false,
-        isDashing: false,
-        realityMode: this.realityManager.mode,
-        visible: isPlaying,
-        activeWeaponId: this.weaponController?.activeWeaponId ?? 'aether-p01',
-      });
-      const pausedByHiddenTab = typeof document !== 'undefined' && document.hidden;
+      if (!useTitleBackdrop && !creditsOpaqueBeforeUpdate && !this.pausedVisualsSynced) {
+        this.pausedVisualsSynced = true;
+        this.enemyManager?.updateVisuals(0, this.realityManager.mode, 1);
+        this.bossManager?.updateVisuals(0, this.realityManager.mode, false, 1);
+        this.archiveBeacons?.update(
+          0,
+          this.realityManager.mode,
+          (id) => this.narrativeManager?.getArchiveManager().isDiscovered(id) ?? false,
+        );
+        this.recoveryStationVisuals?.update(
+          0,
+          (this.healingController?.remainingCharges ?? 3) >= (this.healingController?.maxCharges ?? 3),
+          this.bossManager?.hasActiveBoss ?? false,
+        );
+        this.unrenderPowerStationVisuals?.update(
+          0,
+          this.unrenderController.getSnapshot(),
+          this.bossManager?.hasActiveBoss ?? false,
+          (id) =>
+            id !== CAUSALITY_EMERGENCY_STATION_ID ||
+            (this.causalityController?.isEmergencyRechargeAvailable ?? false),
+        );
+        this.ammoSupplyVisuals?.update(
+          0,
+          this.realityManager.mode,
+          this.bossManager?.hasActiveBoss ?? false,
+          this.ammoSupplyManager?.isArmoryActive ?? false,
+          (id) => this.ammoSupplyManager?.getStationCooldown(id) ?? 0,
+          this.cachedUserSettings.accessibility.reducedMotion,
+        );
+        this.physicalSystemsVisuals?.update(
+          this.realityManager.mode,
+          (id) => this.physicalSystemsManager?.isActivated(id) ?? false,
+        );
+        this.viewmodel.update(0, {
+          isMoving: false,
+          isSprinting: false,
+          isDashing: false,
+          realityMode: this.realityManager.mode,
+          visible: isPlaying,
+          activeWeaponId: this.weaponController?.activeWeaponId ?? 'aether-p01',
+        });
+      }
+
+      const pausedByHiddenTab = isHidden;
       let safePresentationDelta = 0;
       if (pausedByHiddenTab) {
         this.wasDocumentHidden = true;
@@ -2481,25 +2504,31 @@ export class GameEngine {
       }
     }
 
-    const useTitleBackdrop =
-      this.stateMachine.state === 'READY' && !this.cinematicCredits?.isActive;
-
-    if (!useTitleBackdrop && this.sceneManager.consumeShadowsDirty()) {
-      this.renderSystem.invalidateShadows();
-    }
-
-    this.performanceMonitor.beginGpuFrame();
-    if (useTitleBackdrop) {
-      this.renderSystem.render(this.titleBackdrop.scene, this.titleBackdrop.camera);
-    } else {
-      this.renderSystem.render(
-        this.sceneManager.scene,
-        this.sceneManager.camera,
-        isPlaying ? this.viewmodel.scene : undefined,
-        isPlaying ? this.viewmodel.camera : undefined,
+    const skipWebGLRender =
+      isHidden ||
+      Boolean(
+        this.cinematicCredits?.isActive &&
+          this.cinematicCredits.getPhase() !== 'FADE_TO_BLACK',
       );
+
+    if (!skipWebGLRender) {
+      if (!useTitleBackdrop && this.sceneManager.consumeShadowsDirty()) {
+        this.renderSystem.invalidateShadows();
+      }
+
+      this.performanceMonitor.beginGpuFrame();
+      if (useTitleBackdrop) {
+        this.renderSystem.render(this.titleBackdrop.scene, this.titleBackdrop.camera);
+      } else {
+        this.renderSystem.render(
+          this.sceneManager.scene,
+          this.sceneManager.camera,
+          isPlaying ? this.viewmodel.scene : undefined,
+          isPlaying ? this.viewmodel.camera : undefined,
+        );
+      }
+      this.performanceMonitor.endGpuFrame();
     }
-    this.performanceMonitor.endGpuFrame();
 
     const renderSubmitMs = performance.now() - renderStartMs;
     if (frameDelta > 0) {
@@ -2819,7 +2848,8 @@ export class GameEngine {
       isReady = false;
       widthStr = `${(snap.switchProgress * 100).toFixed(1)}%`;
     } else if (activeAmmo.isEmpty) {
-      stateText = activeAmmo.reserve > 0 ? 'EMPTY // [R] RELOAD' : 'NO AMMO';
+      stateText =
+        activeAmmo.reserve > 0 ? this.formatPrompt('EMPTY // [R] RELOAD') : 'NO AMMO';
       isReady = false;
       widthStr = '0%';
     } else if (snap.isAiming) {
@@ -2878,7 +2908,10 @@ export class GameEngine {
       this.setHudText(this.dom.hudBossObjective, `${snap.syncProgressText}${echoSuffix}`);
       this.setHudFlag(this.dom.hudBossObjective, 'hidden', false);
     } else if (snap.coreOverloadReady) {
-      this.setHudText(this.dom.hudBossObjective, '[E] INITIATE CORE OVERLOAD AT CENTRAL TERMINAL');
+      this.setHudText(
+        this.dom.hudBossObjective,
+        this.formatPrompt('[E] INITIATE CORE OVERLOAD AT CENTRAL TERMINAL'),
+      );
       this.setHudFlag(this.dom.hudBossObjective, 'hidden', false);
     } else if (snap.objectiveText || echoSuffix) {
       this.setHudText(
@@ -2974,6 +3007,7 @@ export class GameEngine {
   }
 
   private updateUIForState(state: GameState): void {
+    this.pausedVisualsSynced = false;
     this.narrativeManager?.setPaused(state !== 'PLAYING' && state !== 'COMPLETED');
     this.audioManager?.setGameplayPaused(state === 'PAUSED' || state === 'DEFEATED' || state === 'READY');
     this.musicManager?.setPaused(state === 'PAUSED' || state === 'DEFEATED' || state === 'READY');
@@ -3495,11 +3529,26 @@ export class GameEngine {
         this.input.setGameplayActionsSuspended(capturing);
       },
       onToggleFullscreen: () => {
-        if (typeof document === 'undefined' || !document.fullscreenEnabled) return;
-        if (document.fullscreenElement) {
-          void document.exitFullscreen?.().catch(() => {});
+        if (typeof document === 'undefined') return;
+        const doc = document as Document & {
+          webkitFullscreenEnabled?: boolean;
+          webkitFullscreenElement?: Element | null;
+          webkitExitFullscreen?: () => Promise<void> | void;
+        };
+        const rootEl = document.documentElement as
+          | (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+          | null;
+        if (!doc.fullscreenEnabled && !doc.webkitFullscreenEnabled) return;
+        if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+          const exitRes = doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.();
+          if (exitRes && typeof (exitRes as Promise<void>).catch === 'function') {
+            void (exitRes as Promise<void>).catch(() => {});
+          }
         } else {
-          void document.documentElement?.requestFullscreen?.().catch(() => {});
+          const reqRes = rootEl?.requestFullscreen?.() ?? rootEl?.webkitRequestFullscreen?.();
+          if (reqRes && typeof (reqRes as Promise<void>).catch === 'function') {
+            void (reqRes as Promise<void>).catch(() => {});
+          }
         }
       },
       getJournalContext: () => this.buildJournalContext(),
@@ -3588,6 +3637,7 @@ export class GameEngine {
   }
 
   private applyUserSettings(snap: UserSettingsSnapshot): void {
+    this.pausedVisualsSynced = false;
     this.cachedUserSettings = snap;
     this.adaptiveQuality.setPreset(snap.graphics.preset);
     const effectiveGraphics = this.adaptiveQuality.buildEffectiveSettings(snap.graphics);

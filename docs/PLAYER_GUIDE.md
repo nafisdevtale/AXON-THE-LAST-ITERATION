@@ -74,4 +74,4 @@ Open **SETTINGS** from the Title Screen or Pause Menu:
 - **WebGL Error on Startup:** Ensure hardware acceleration is enabled in your browser settings and try Chrome, Safari, Firefox, or Edge.
 - **No Sound on First Load:** Tap/click **NEW GAME** or any menu button to satisfy browser autoplay gesture rules, and check `SETTINGS → AUDIO` (`Mute All` unchecked). On iOS Safari, unmute your device ringer/media volume if needed.
 - **Low Frame Rate:** Select `AUTO` or `LOW` under `SETTINGS → GRAPHICS` (disables dynamic shadows and reduces render scale).
-- **Opening From Extracted ZIP:** Always serve the extracted files via a local HTTP server (e.g., `npx serve .`), never via `file://`. Or play online at `https://axon-the-last-iteration.vercel.app`.
+- **Opening From Extracted ZIP:** Always serve the extracted files via a local HTTP server (e.g., `npx serve .`), never via `file://`. Or play online at `https://axon-the-last-iteration-one.vercel.app/`.

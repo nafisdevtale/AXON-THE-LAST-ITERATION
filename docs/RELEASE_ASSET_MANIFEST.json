@@ -2,18 +2,18 @@
   "project": "AXON: THE LAST ITERATION",
   "version": "1.0.0-rc.4",
   "releaseTag": "v1.0.0-rc.4",
-  "generatedAt": "2026-12-04T12:14:35.575Z",
+  "generatedAt": "2026-12-04T12:43:21.427Z",
   "distributionDirectory": "dist",
   "totalDistFiles": 130,
-  "totalDistBytes": 50310137,
+  "totalDistBytes": 50315918,
   "categorySummary": {
     "javascript": {
       "count": 3,
-      "bytes": 6016494
+      "bytes": 6018434
     },
     "css": {
       "count": 1,
-      "bytes": 89342
+      "bytes": 93183
     },
     "music_audio": {
       "count": 40,
@@ -44,15 +44,15 @@
   ],
   "files": [
     {
-      "path": "assets/index-BTpoEh8L.js",
-      "sizeBytes": 1134645,
-      "sha256": "b560a55613558154410afa4eba52da8b7f53ba03d31a954e44bb6530b9ddfd71",
+      "path": "assets/index-COlcv517.js",
+      "sizeBytes": 1136585,
+      "sha256": "a2d4b9b0ef5d3f7c8859847fc93c490b25ee11d9e0e47763fe7ed948e7f0f98e",
       "category": "javascript"
     },
     {
-      "path": "assets/index-rtE8FNC8.css",
-      "sizeBytes": 89342,
-      "sha256": "7b35dbe6b16053245cb04fda9e4b8759635f25695d9f50ff5af942575fa2624b",
+      "path": "assets/index-DeXE8uq9.css",
+      "sizeBytes": 93183,
+      "sha256": "971b28c4b42f7d635dce3bb714c7c88aee0caac1b5ef30f024241dfb3e522690",
       "category": "css"
     },
     {
@@ -814,7 +814,7 @@
     {
       "path": "index.html",
       "sizeBytes": 70257,
-      "sha256": "f5cb15bea7f27b48dbbf95768e4c28ad9f4303b5a7e8437cd34ed8091caf25e1",
+      "sha256": "9b9630ddf6e656270ba404eb84f2e6e4c29d3ae994a45758fd889344ade847fa",
       "category": "html"
     },
     {

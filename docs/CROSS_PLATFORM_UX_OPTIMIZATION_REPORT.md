@@ -1,9 +1,9 @@
 # Cross-Platform Gameplay, UI/UX Refinement & Stabilization Report
 
-**Project:** AXON: THE LAST ITERATION  
-**Active Repository:** `https://github.com/devtalenafis0710/AXON-THE-LAST-ITERATION`  
-**Live Deployment:** `https://axon-the-last-iteration.vercel.app` (`HTTP/2 200` verified)  
-**Date:** 2026-11-29
+- **Project:** AXON: THE LAST ITERATION
+- **Active Repository:** `https://github.com/nafisdevtale/AXON-THE-LAST-ITERATION`
+- **Live Deployment:** `https://axon-the-last-iteration-one.vercel.app/`
+- **Date:** 2026-11-29 (links updated 2026-12-04)
 
 ---
 

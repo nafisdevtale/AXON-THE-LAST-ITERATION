@@ -24,16 +24,17 @@ Complete directory of player guides, game design records, special mechanism docu
 - [Performance Optimization Report](./PERFORMANCE_OPTIMIZATION_REPORT.md) — Phase 23 root-cause fixes (`AUTO` preset, Retina DPR caps, light pooling, shadow dirty flags, sector culling, render interpolation, zero-alloc telemetry)
 - [Cross-Platform UX Optimization Report](./CROSS_PLATFORM_UX_OPTIMIZATION_REPORT.md) — Phase 24 unified desktop/touch input, mobile controls, minimalist HUD, centralized notifications, and mobile rendering/audio stabilization
 - [Developer Guide](./DEVELOPER_GUIDE.md) — Repository layout, init lifecycle, chunk splitting, and build scripts
-- [UI & UX Design](./UI_UX_DESIGN.md) — Palette, HUD hierarchy, Contextual Causality Card, Settings/Journal modals
+- [UI & UX Design](./UI_UX_DESIGN.md) & [UI Design System](./UI_DESIGN_SYSTEM.md) — Industrial graphite/steel/amber design tokens, loading screen, main menu, pause/settings/journal workspaces, and HUD hierarchy
 - [Animation and Effects](./ANIMATION_AND_EFFECTS.md) & [Visual Design Guide](./VISUAL_DESIGN_GUIDE.md) & [Visual Asset Manifest](./VISUAL_ASSET_MANIFEST.md)
 - [Asset Register](./ASSET_REGISTER.md) & [Audio Event Map](./AUDIO_EVENT_MAP.md) & [Audio Design](./AUDIO_DESIGN.md)
 
 ## Special Mechanism — The Domino Protocol
 - [Domino Protocol Implementation Report](../DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md) — Architecture, 7 interconnected systems, Outcome A/B chains, verified Tests A–K, manual instructions
-- [README Special Mechanism Section](../README.md#special-mechanism--the-domino-protocol) — Public competition overview & Mermaid causal flowchart
+- [README Causality Protocol Section](../README.md#the-causality-protocol) — Public overview & Mermaid causal flowchart
 
 ## Testing and Quality Assurance
-- [Regression Test Report](./REGRESSION_TEST_REPORT.md) — Complete `54 / 54` file (`148 / 148` tests) matrix
+- [Final Acceptance Report](./FINAL_ACCEPTANCE_REPORT.md) — Phase 32 visual acceptance, cross-platform compatibility, performance hardening, security audit, manual acceptance checklist, and release readiness assessment
+- [Regression Test Report](./REGRESSION_TEST_REPORT.md) — Complete `64 / 64` file (`192 / 192` tests) matrix
 - [Testing Strategy](./TESTING_STRATEGY.md) & [QA Baseline](./QA_BASELINE.md) & [Bug Tracker](./BUG_TRACKER.md)
 - [Manual Playtest Guide](./MANUAL_PLAYTEST_GUIDE.md) — Step-by-step desktop browser verification checklist
 - [Browser Compatibility Matrix](./BROWSER_COMPATIBILITY_MATRIX.md) & [Performance Benchmarks](./PERFORMANCE_BENCHMARKS.md)

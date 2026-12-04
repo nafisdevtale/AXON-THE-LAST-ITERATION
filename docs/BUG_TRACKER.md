@@ -142,12 +142,48 @@
 - **Regression Test:** `tests/Phase31BUIModernizationAndLoading.test.ts`.
 - **Verification Status:** **VERIFIED (AUTOMATED)**.
 
+### `BUG-014` — `Reduced Screen Flash` Accessibility Setting Stuck Idle FX Overlays at 28% Opacity (P1 — FIXED)
+- **Reproduction Steps:** Enable `SETTINGS → ACCESSIBILITY → Reduced Screen Flash & Glare` and enter gameplay (`PLAYING`).
+- **Expected Behaviour:** Full-screen reality-scan, damage, and dash FX overlays remain completely invisible (`opacity: 0`) at rest and only cap peak opacity at `0.28` while actively triggered.
+- **Actual Behaviour:** `body.a11y-reduced-flash .reality-scan-fx, .damage-fx, .dash-fx` unconditionally applied `opacity: 0.28 !important` on base idle classes, leaving a permanent red/cyan vignette across the viewport.
+- **Root Cause:** Missing active-state class scoping (`.is-sweeping`, `.is-rejected`, `.is-hit`, `.is-active`) on the `opacity: 0.28 !important` rule in `src/styles/main.css`.
+- **Fix:** Scoped `opacity: 0.28 !important` strictly to active FX states while keeping `animation: none !important` on the base classes.
+- **Regression Test:** `tests/Phase32FinalAcceptanceHardening.test.ts`.
+- **Verification Status:** **VERIFIED (AUTOMATED)**.
+
+### `BUG-015` — `RenderSystem` Multi-Pass Telemetry Overwrote World Scene Draw Calls & Triangles (P2 — FIXED)
+- **Reproduction Steps:** Enable `F3` / `Performance Telemetry Overlay` during active gameplay (`PLAYING`) with the viewmodel visible.
+- **Expected Behaviour:** `DC` and `TRI` readouts report combined world scene + viewmodel pass counts.
+- **Actual Behaviour:** `renderer.info.autoReset` remained `true`, so the second `renderer.render(viewmodelScene, viewmodelCamera)` call cleared the world scene counters and reported only the viewmodel pass.
+- **Root Cause:** Two sequential `renderer.render()` calls in `RenderSystem.render()` without manual `renderer.info.reset()`.
+- **Fix:** Set `this.renderer.info.autoReset = false` in `RenderSystem` constructor and call `this.renderer.info.reset()` once at the start of `RenderSystem.render()`.
+- **Regression Test:** `tests/Phase32FinalAcceptanceHardening.test.ts`.
+- **Verification Status:** **VERIFIED (AUTOMATED)**.
+
+### `BUG-016` — Redundant 60 Hz Visual Updates & Opaque Cinematic Credits 3D Facility Rendering (P2 — FIXED)
+- **Reproduction Steps:** Open Title Screen (`READY`), Pause Menu (`PAUSED`), or launch Cinematic Credits (`#000000` opaque overlay).
+- **Expected Behaviour:** Zero 3D WebGL scene rendering behind opaque Cinematic Credits or hidden browser tabs; zero redundant 60 Hz gameplay visual manager updates while on the Title Screen or static Pause Menu.
+- **Actual Behaviour:** `GameEngine.handleRender()` executed all 8 gameplay visual managers at 60 Hz across every non-playing state and rendered the entire 435-mesh AETHERION facility behind the solid-black Cinematic Credits overlay.
+- **Root Cause:** Unconditional `updateVisuals(0, ...)` block and missing opaque-credits / hidden-tab render skip guard in `GameEngine.handleRender()`.
+- **Fix:** Added `pausedVisualsSynced` dirty-gated single-sync logic, skipped `renderSystem.render()` when `document.hidden` or opaque Cinematic Credits are active, and froze static architectural matrices in `TitleBackdropScene`.
+- **Regression Test:** `tests/Phase32FinalAcceptanceHardening.test.ts`.
+- **Verification Status:** **VERIFIED (AUTOMATED)**.
+
+### `BUG-017` — Responsive Viewport Overlaps (`1366×768`, `390×844`, `844×390`), Muted Ink Contrast, Left-Axis Title Indent & Touch Button Specificity (P2 — FIXED)
+- **Reproduction Steps:** Inspect Loading Screen, Title Screen, Pause Menu, Settings/Journal/Touch Editor, and Gameplay HUD across `1366×768`, `390×844`, and `844×390` viewports, plus custom touch layouts and in-game `Reduced Motion`.
+- **Expected Behaviour:** Left-aligned headings align cleanly on the left rail; muted ink meets WCAG 2.1 AA (`>= 4.5:1`); `.hud-boss`, `.hud-tutorial`, `.hud-bottom-left`, and `#axon-dev-perf-overlay` never collide or overflow horizontally; `844×390` modals fit and scroll cleanly; custom touch buttons preserve press scale and contextual/cooldown opacity.
+- **Actual Behaviour:** `.loading-wordmark` and `.pause-title` had positive `text-indent`; `--axon-ink-muted` (`#6c7785`) scored `4.05:1`/`3.66:1`; `1366×768` missed the `max-height: 760px` breakpoint; `.title-scrim` scrolled away on vertical overflow; `.hud-boss` collided with corner HUD at `844×390`; `.pause-rail` stayed `410px` wide for a 2-column landscape grid; `.touch-editor-shell` lacked `overflow-y: auto`; inline `style.transform`/`style.opacity` overrode custom touch button feedback; and `body.a11y-reduced-motion` was missing in `title-screen.css` / `menus-and-modals.css`.
+- **Root Cause:** Uncoordinated breakpoint thresholds, positive centered-style `text-indent` on left-aligned titles, low-luminance muted ink token, and inline style specificity on custom touch controls.
+- **Fix:** Applied targeted CSS/token/overlay fixes across `design-tokens.css`, `loading-screen.css`, `title-screen.css`, `menus-and-modals.css`, `main.css`, and `PerformanceMonitor.ts`, plus Safari `webkitFullscreen*` fallback, journal scroll reset, dynamic prompt formatting (`[R]` / `[E]`), and `pointerlockerror` Pause Menu feedback.
+- **Regression Test:** `tests/Phase32FinalAcceptanceHardening.test.ts`.
+- **Verification Status:** **VERIFIED (AUTOMATED)**.
+
 ### `QA-BLOCK-01` — Live Graphical Browser Verification Pending (External Environment Blocker)
-- **Reproduction Steps:** Invoke `browser` subagent (`chrome_devtools` MCP `list_pages`) against production (`https://axon-the-last-iteration.vercel.app`) / local production preview (`http://127.0.0.1:4173/`).
+- **Reproduction Steps:** Invoke `browser` subagent (`chrome_devtools` MCP `list_pages`) against production (`https://axon-the-last-iteration-one.vercel.app/`) / local production preview (`http://localhost:4173/`).
 - **Expected Behaviour:** Attach to live Chrome tab for WebGL, Pointer Lock, walkthrough, visual screenshots, cinematic credits, and audio QA.
-- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (previously, during Phase 29 credits verification, Phase 30 visual verification, Phase 31 main menu verification, and Phase 31B UI/loading screen verification).
+- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (during Phases 29, 30, 31, 31B, and Phase 32 visual acceptance verification).
 - **Root Cause:** Remote debugging (`chrome://inspect/#remote-debugging`) is not enabled on the local user's Chrome instance.
-- **Resolution Path:** User manual desktop playtest per `docs/MANUAL_PLAYTEST_GUIDE.md` OR user enables `chrome://inspect/#remote-debugging` prior to promoting to `v1.0.0`.
+- **Resolution Path:** User manual desktop/mobile playtest per `docs/FINAL_ACCEPTANCE_REPORT.md` & `docs/MANUAL_PLAYTEST_GUIDE.md` OR user enables `chrome://inspect/#remote-debugging` prior to promoting to `v1.0.0`.
 - **Verification Status:** **OPEN (EXPLICIT RELEASE BLOCKER FOR v1.0.0)**.
 
 ---

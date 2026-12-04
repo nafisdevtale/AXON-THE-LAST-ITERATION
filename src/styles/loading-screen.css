@@ -159,7 +159,7 @@
   font-weight: 300;
   line-height: 0.94;
   letter-spacing: 0.3em;
-  text-indent: 0.3em;
+  text-indent: -0.04em;
   color: var(--axon-ink-primary);
 }
 

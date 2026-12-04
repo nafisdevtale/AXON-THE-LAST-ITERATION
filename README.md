@@ -8,9 +8,9 @@
 
 A first-person, story-driven 3D science-fiction action-puzzle adventure, built for the web.
 
-[![Play AXON](https://img.shields.io/badge/PLAY_AXON-Launch_Game-1596a5?style=for-the-badge&logo=vercel&logoColor=white)](https://axon-the-last-iteration.vercel.app)
+[![Play AXON](https://img.shields.io/badge/PLAY_AXON-Launch_Game-1596a5?style=for-the-badge&logo=vercel&logoColor=white)](https://axon-the-last-iteration-one.vercel.app/)
 
-[![Release validation](https://github.com/devtalenafis0710/AXON-THE-LAST-ITERATION/actions/workflows/ci-release-validation.yml/badge.svg?branch=main)](https://github.com/devtalenafis0710/AXON-THE-LAST-ITERATION/actions/workflows/ci-release-validation.yml)
+[![Release validation](https://github.com/nafisdevtale/AXON-THE-LAST-ITERATION/actions/workflows/ci-release-validation.yml/badge.svg?branch=main)](https://github.com/nafisdevtale/AXON-THE-LAST-ITERATION/actions/workflows/ci-release-validation.yml)
 ![Release](https://img.shields.io/badge/release-v1.0.0--rc.4-467b91)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-222222?logo=threedotjs&logoColor=white)
@@ -38,7 +38,7 @@ AXON blends exploration, environmental puzzles, sci-fi action and an original na
 
 ## Play AXON
 
-**[Launch the game →](https://axon-the-last-iteration.vercel.app)**
+**[Launch the game →](https://axon-the-last-iteration-one.vercel.app/)**
 
 No installation, player account, backend server or runtime API key is required.
 
@@ -204,36 +204,37 @@ flowchart TD
 
 ### Performance design
 
-The engine separates its 60 Hz fixed-step simulation from rendering. Frame interpolation, adaptive graphics, mobile pixel-ratio limits, regional visibility culling, pooled lighting and bounded audio/effect caches help manage frame time. Rapier loads separately from the main application.
+The engine separates its 60 Hz fixed-step simulation from rendering and maintains an independent bounded wall-clock presentation delta (`presentationDelta`) for menus, ending beats, and cinematic credits while gameplay remains paused. Frame interpolation, adaptive graphics (`AUTO`), mobile pixel-ratio limits, regional visibility culling, pooled lighting, frozen static matrices, opaque-credits WebGL render skipping, and bounded audio/effect caches manage runtime frame time. Rapier loads dynamically during stage 3 of the 5-stage cinematic boot sequence.
 
-The optional **F3** desktop overlay or **Show Performance Stats** setting provides runtime telemetry. The rendering target is 60 FPS, not a verified cross-device benchmark.
+The optional **F3** desktop overlay or **Performance Telemetry Overlay** setting provides live runtime telemetry (accumulating world and viewmodel draw calls accurately). The rendering target is 60 FPS on capable desktop hardware, not a fabricated or cross-device-certified benchmark.
 
-[Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Performance report](docs/PERFORMANCE_OPTIMIZATION_REPORT.md) · [Graphics settings](docs/GRAPHICS_SETTINGS.md)
+[Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Performance report](docs/PERFORMANCE_OPTIMIZATION_REPORT.md) · [Graphics settings](docs/GRAPHICS_SETTINGS.md) · [UI design system](docs/UI_DESIGN_SYSTEM.md)
 
 ### Repository map
 
 ```text
 AXON-THE-LAST-ITERATION/
 ├── src/
-│   ├── core/          # Engine, simulation and events
-│   ├── player/        # Movement and unified input
-│   ├── physics/       # Rapier integration
+│   ├── core/          # Engine, fixed-step & presentation clocks, events
+│   ├── player/        # Movement and unified desktop/touch input
+│   ├── physics/       # Rapier integration and safe-return clearance
 │   ├── reality/       # UNRENDER and reality states
 │   ├── anchors/       # Geometry transformations
-│   ├── causality/     # Persistent causal mechanisms
-│   ├── campaign/      # Objectives, navigation and checkpoints
-│   ├── world/         # Sectors and connections
-│   ├── render/        # Scene and visual systems
-│   ├── performance/   # Adaptive quality and telemetry
-│   ├── audio/         # Audio playback and mixing
-│   ├── narrative/     # Dialogue, subtitles and cinematic credits
-│   └── ui/            # HUD, menus, touch layout and settings
-├── public/            # Runtime assets
-├── tests/             # Automated regression coverage
+│   ├── causality/     # Persistent causal mechanisms (Domino Protocol)
+│   ├── campaign/      # Objectives, dynamic navigation, gates and checkpoints
+│   ├── world/         # Five interconnected sectors and signage
+│   ├── render/        # Facility scene, TitleBackdropScene, viewmodels and VFX
+│   ├── performance/   # Adaptive quality and frame telemetry
+│   ├── audio/         # Procedural SFX, voice playback and adaptive music
+│   ├── narrative/     # Dialogue, compact subtitles and cinematic credits
+│   ├── ui/            # HUD, menus, settings, journal and touch layout editor
+│   └── styles/        # Modular industrial design tokens and screen stylesheets
+├── public/            # Runtime assets (83 voice MP3s, 40 music MP3s)
+├── tests/             # Automated regression coverage (64 suites, 192 tests)
 ├── scripts/           # Validation, packaging and asset tools
 ├── audio-production/  # Offline production and provenance
-├── docs/              # Guides, architecture and release records
-└── .github/workflows/ # Continuous integration
+├── docs/              # Guides, architecture, acceptance and release records
+└── .github/workflows/ # Continuous integration (Node 24 Actions runtime)
 ```
 
 ## Local development
@@ -241,7 +242,7 @@ AXON-THE-LAST-ITERATION/
 **Prerequisites:** Node.js 22, npm, Git and a supported browser.
 
 ```bash
-git clone https://github.com/devtalenafis0710/AXON-THE-LAST-ITERATION.git
+git clone https://github.com/nafisdevtale/AXON-THE-LAST-ITERATION.git
 cd AXON-THE-LAST-ITERATION
 npm ci
 npm run dev
@@ -262,19 +263,28 @@ Open the printed preview URL (normally `http://localhost:4173`). Serve the game 
 
 **Release candidate:** `v1.0.0-rc.4`
 
-The [validated Phase 27 baseline (29 November 2026)](https://github.com/devtalenafis0710/AXON-THE-LAST-ITERATION/actions/runs/46280382915), commit [`91b8a94`](https://github.com/devtalenafis0710/AXON-THE-LAST-ITERATION/commit/91b8a944862a17c6826bcdb8c8247813a3dfba91), recorded:
+### Recent engineering milestones (Phases 28–32)
 
-| Quality gate | Verified baseline |
+- **Phase 28 — Campaign Progression Audit & Gate Safety:** Added idempotent gate state diffing, disabled-barrier overlap clearance across reality transitions and boss checkpoints, multi-prerequisite objective wayfinding, and Rapier collision-resolved full-campaign gate traversal tests.
+- **Phase 29 — Independent Presentation Clock & Credits Reliability:** Separated bounded `presentationDelta` from paused fixed-step simulation timing (`TimeManager` / `GameLoop`) with hidden-tab delta absorption, ensuring smooth Main Menu and post-finale Cinematic Credits progression without advancing gameplay ticks.
+- **Phase 30 — Rendering, Geometry & Procedural Animation Overhaul:** Eliminated floor/corridor Z-fighting across all five sectors, added region-culled ceilings and overhead trusses, fixed transparent `depthWrite: false` sorting and smooth lighting cross-fades, mapped 60 Hz → 30 Hz enemy/projectile/machinery interpolation cleanly, unified articulated Guardian rigs, and fixed GPU resource disposal.
+- **Phases 31 & 31B — Industrial UI/UX Modernization & Cinematic Boot:** Introduced a unified graphite/milled-steel/amber design token system (`src/styles/design-tokens.css`), lightweight 3D Containment Atrium title backdrop (`TitleBackdropScene`), full-screen 5-stage architectural loading sequence (`loading-screen.css`), left-rail Pause Menu with gameplay subtitle suppression, two-column Settings and Research Journal workspaces (`menus-and-modals.css`), and structured How to Play with live configured keycaps.
+- **Phase 32 — Final Visual Acceptance & Release Hardening:** Fixed the Reduced Screen Flash idle-overlay opacity leak, WCAG AA muted-ink contrast, loading/pause title typography alignment, laptop (`1366×768`) and mobile landscape (`844×390`) HUD/modal overlaps, custom touch-button press/contextual styling, multi-pass `RenderSystem` draw-call telemetry accuracy, opaque-credits WebGL render skipping, Safari `webkitFullscreen` fallback, pointer-lock cooldown feedback, and GitHub Actions Node 24 runtime upgrades (`actions/checkout@v6`, `actions/setup-node@v6`).
+
+### Verified Phase 32 quality gates (4 December 2026)
+
+| Quality gate | Verified result |
 | --- | --- |
-| Automated tests | 166 passed across 58 test files |
-| TypeScript | No errors |
-| Voice assets | 83/83 checksum validated |
-| Music assets | 40/40 checksum validated |
-| Production build | 239 modules; 130 distribution files |
-| Distribution | 47.89 MB; no forbidden files |
-| Release archive | 43.17 MB; SHA-256 checksums |
+| Automated tests | `192` passed across `64` test files |
+| TypeScript | `0` errors (`tsc --noEmit`) |
+| Dependency security audit | `0` vulnerabilities (`npm audit`) |
+| Voice assets | `83/83` SHA-256 checksum validated |
+| Music assets | `40/40` SHA-256 checksum validated |
+| Production build | `244` modules; `130` distribution files |
+| Distribution (`dist/`) | `47.98 MB`; `0` forbidden files |
+| Release archive | `43.19 MB`; SHA-256 checksums verified |
 
-The live CI badge tracks subsequent workflow results. This table is a dated engineering baseline, not a guarantee of interactive gameplay quality.
+The live CI badge tracks subsequent workflow results. Automated gates verify simulation, rendering invariants, UI logic, assets, and packaging, and do not substitute for live browser visual sign-off (see [Final Acceptance Report](docs/FINAL_ACCEPTANCE_REPORT.md)).
 
 Reproduce the release checks:
 
@@ -292,7 +302,7 @@ The [CI workflow](.github/workflows/ci-release-validation.yml) validates a clean
 
 **Maintenance scope:** keep shared input and simulation contracts intact, add regression tests for behavior changes, validate runtime assets, and update the changelog and relevant guides alongside implementation changes.
 
-**Known limitations:** physical Android/iOS and desktop performance playtesting remains pending in the documented audit; continuation does not survive a page reload; a networked dependency audit and original-source licensing decision remain outstanding. See [known limitations](docs/KNOWN_LIMITATIONS.md) and [browser compatibility](docs/BROWSER_COMPATIBILITY_MATRIX.md).
+**Known limitations:** live browser visual screenshot sign-off (`DevToolsActivePort` unavailable locally), desktop GPU frame-rate profiling, and physical Android/iOS device playtesting remain pending manual execution; campaign continuation is session-only (does not survive a page reload); and an original-source open-source license selection remains outstanding. See [known limitations](docs/KNOWN_LIMITATIONS.md), [browser compatibility](docs/BROWSER_COMPATIBILITY_MATRIX.md), and the [final acceptance report](docs/FINAL_ACCEPTANCE_REPORT.md).
 
 ## Documentation
 
@@ -301,10 +311,10 @@ The [CI workflow](.github/workflows/ci-release-validation.yml) validates a clean
 | Start playing | [Player guide](docs/PLAYER_GUIDE.md) · [Accessibility](docs/ACCESSIBILITY_GUIDE.md) |
 | World and design | [Game design](docs/GAME_DESIGN_DOCUMENT.md) · [Mechanics](docs/GAMEPLAY_MECHANICS.md) · [Level design](docs/LEVEL_DESIGN.md) |
 | Causality | [Domino Protocol report](DOMINO_PROTOCOL_IMPLEMENTATION_REPORT.md) |
-| Engineering | [Architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Developer guide](docs/DEVELOPER_GUIDE.md) |
+| Engineering | [Architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Developer guide](docs/DEVELOPER_GUIDE.md) · [UI design system](docs/UI_DESIGN_SYSTEM.md) |
 | Cross-platform UX | [Optimization report](docs/CROSS_PLATFORM_UX_OPTIMIZATION_REPORT.md) · [UI/UX design](docs/UI_UX_DESIGN.md) |
 | Audio | [Audio design](docs/AUDIO_DESIGN.md) · [Original soundtrack](docs/ORIGINAL_SOUNDTRACK.md) |
-| QA and delivery | [Regression report](docs/REGRESSION_TEST_REPORT.md) · [Manual playtest](docs/MANUAL_PLAYTEST_GUIDE.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md) |
+| QA and delivery | [Final acceptance report](docs/FINAL_ACCEPTANCE_REPORT.md) · [Regression report](docs/REGRESSION_TEST_REPORT.md) · [Manual playtest](docs/MANUAL_PLAYTEST_GUIDE.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md) |
 | History | [Changelog](CHANGELOG.md) · [Release notes](RELEASE_NOTES.md) · [Historical reports](docs/history/README.md) |
 
 [Browse the complete documentation index](docs/README.md).
@@ -329,6 +339,6 @@ Third-party components retain their respective licenses, including Three.js (MIT
 
 *Reality remembers what you change.*
 
-[Play AXON](https://axon-the-last-iteration.vercel.app) · [Return to top](#axon-the-last-iteration)
+[Play AXON](https://axon-the-last-iteration-one.vercel.app/) · [Return to top](#axon-the-last-iteration)
 
 </div>

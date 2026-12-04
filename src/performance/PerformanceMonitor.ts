@@ -88,9 +88,10 @@ export class PerformanceMonitor {
       el.setAttribute('aria-live', 'off');
       el.style.cssText = [
         'position:fixed',
-        'top:10px',
+        'top:max(10px, env(safe-area-inset-top))',
         'left:50%',
         'transform:translateX(-50%)',
+        'max-width:calc(100vw - 20px)',
         'z-index:9999',
         'pointer-events:none',
         'padding:6px 10px',
@@ -99,7 +100,8 @@ export class PerformanceMonitor {
         'border:1px solid rgba(90,198,235,0.45)',
         'color:#d6f1ff',
         'font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace',
-        'white-space:pre',
+        'white-space:pre-wrap',
+        'overflow-wrap:anywhere',
         'display:block',
       ].join(';');
       document.body.appendChild(el);

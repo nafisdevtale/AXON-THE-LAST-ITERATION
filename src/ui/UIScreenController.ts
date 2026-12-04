@@ -415,11 +415,18 @@ export class UIScreenController {
 
   private syncPauseFullscreenButton(): void {
     if (!this.dom.pauseFullscreenBtn) return;
-    const supported =
-      typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
+    const doc =
+      typeof document !== 'undefined'
+        ? (document as Document & {
+            webkitFullscreenEnabled?: boolean;
+            webkitFullscreenElement?: Element | null;
+          })
+        : null;
+    const supported = Boolean(doc && (doc.fullscreenEnabled || doc.webkitFullscreenEnabled));
     this.dom.pauseFullscreenBtn.classList.toggle('hidden', !supported);
-    if (supported) {
-      this.dom.pauseFullscreenBtn.textContent = document.fullscreenElement
+    if (supported && doc) {
+      const isFullscreen = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+      this.dom.pauseFullscreenBtn.textContent = isFullscreen
         ? 'EXIT FULLSCREEN'
         : 'ENTER FULLSCREEN';
     }
@@ -768,6 +775,10 @@ export class UIScreenController {
     for (const [key, panel] of Object.entries(this.dom.journalPanels)) {
       panel.classList.toggle('hidden', key !== tab);
     }
+    const scrollArea = this.dom.journalModal.querySelector?.<HTMLElement>('.journal-scroll-area');
+    if (scrollArea && typeof scrollArea.scrollTop === 'number') {
+      scrollArea.scrollTop = 0;
+    }
   }
 
   public refreshJournalData(): void {
@@ -861,6 +872,7 @@ export class UIScreenController {
     ) {
       this.fullscreenListenerBound = false;
       document.removeEventListener('fullscreenchange', this.handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', this.handleFullscreenChange);
     }
     this.pendingConfirmAction = null;
   }
@@ -1157,6 +1169,7 @@ export class UIScreenController {
           'START NEW ITERATION?',
           'Current session progress will be reset and NK-07 will re-initialize inside Containment Wing NK-07.',
           () => this.callbacks.onNewGame(),
+          this.dom.titleNewGameBtn,
         );
       } else {
         this.callbacks.onNewGame();
@@ -1228,6 +1241,7 @@ export class UIScreenController {
           'RESTART FROM CHECKPOINT?',
           'Returns NK-07 to the latest active campaign or boss checkpoint.',
           () => this.callbacks.onRestartCheckpoint(),
+          this.dom.pauseCheckpointBtn,
         );
       }
     });
@@ -1497,6 +1511,7 @@ export class UIScreenController {
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       this.fullscreenListenerBound = true;
       document.addEventListener('fullscreenchange', this.handleFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', this.handleFullscreenChange);
     }
   }
 

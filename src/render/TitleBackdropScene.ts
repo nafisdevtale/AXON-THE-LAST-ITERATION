@@ -226,6 +226,20 @@ export class TitleBackdropScene {
     this.lights.push(hemiLight, keyLight, rimAmber, coreFill);
     this.scene.add(hemiLight, keyLight, rimAmber, coreFill);
 
+    // Freeze static architectural matrices so only the aperture rings and counterweight baffles update per frame
+    const dynamicMeshes = new Set<THREE.Object3D>([
+      this.outerRing,
+      this.innerRing,
+      this.counterweightLeft,
+      this.counterweightRight,
+    ]);
+    this.scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && !dynamicMeshes.has(obj)) {
+        obj.updateMatrix();
+        obj.matrixAutoUpdate = false;
+      }
+    });
+
     this.applyCameraPose();
   }
 

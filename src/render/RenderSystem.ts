@@ -65,6 +65,7 @@ export class RenderSystem {
     }
 
     this.renderer.autoClear = false;
+    this.renderer.info.autoReset = false;
     this.applyEffectivePixelRatio();
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
@@ -140,6 +141,7 @@ export class RenderSystem {
     viewmodelCamera?: THREE.Camera,
   ): void {
     if (this.disposed || this.contextLost) return;
+    this.renderer.info.reset();
     this.renderer.clear();
     this.renderer.render(scene, camera);
 

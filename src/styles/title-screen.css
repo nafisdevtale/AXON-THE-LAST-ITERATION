@@ -14,7 +14,7 @@
   --title-hairline-strong: rgba(238, 241, 244, 0.24);
   --title-ink-primary: #eef1f4;
   --title-ink-secondary: #9aa5b1;
-  --title-ink-muted: #6c7785;
+  --title-ink-muted: #8794a3;
   --title-accent-amber: #d89b42;
   --title-accent-amber-soft: rgba(216, 155, 66, 0.16);
   --title-accent-cyan: #6ec8de;
@@ -43,7 +43,7 @@
 
 /* Lightweight static architectural fallback (shown automatically if WebGL is unavailable/lost) */
 .title-static-fallback {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
@@ -68,7 +68,7 @@
 
 /* Asymmetrical cinematic scrim: anchors left-rail legibility without obscuring the right-hand 3D atrium */
 .title-scrim {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
@@ -339,11 +339,21 @@
 }
 
 .title-difficulty-select {
+  appearance: none;
+  -webkit-appearance: none;
   flex: 1;
   max-width: 268px;
   min-height: 38px;
-  padding: 7px 12px;
-  background: rgba(16, 21, 28, 0.86);
+  padding: 7px 32px 7px 12px;
+  background-color: rgba(16, 21, 28, 0.86);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--title-ink-secondary) 50%),
+    linear-gradient(135deg, var(--title-ink-secondary) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 50%,
+    calc(100% - 11px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
   color: var(--title-ink-primary);
   border: 1px solid var(--title-hairline-strong);
   border-radius: 2px;
@@ -358,8 +368,9 @@
 .title-difficulty-select:hover,
 .title-difficulty-select:focus-visible {
   border-color: var(--title-accent-amber);
-  background: rgba(24, 31, 40, 0.96);
-  outline: none;
+  background-color: rgba(24, 31, 40, 0.96);
+  outline: 2px solid var(--title-accent-amber);
+  outline-offset: 2px;
 }
 
 .title-difficulty-desc {
@@ -458,7 +469,7 @@
 /* ==========================================================================
    Laptop Compact Height Adaptation (1280x720 / 1366x768)
    ========================================================================== */
-@media (max-height: 760px) and (min-width: 860px) {
+@media (max-height: 780px) and (min-width: 860px) {
   .title-facility-mark {
     margin-bottom: 12px;
   }
@@ -773,4 +784,20 @@ body.a11y-high-contrast .title-difficulty-select {
   .title-static-fallback {
     transition: none !important;
   }
+}
+
+body.a11y-reduced-motion .title-screen.is-entering .title-facility-mark,
+body.a11y-reduced-motion .title-screen.is-entering .title-wordmark,
+body.a11y-reduced-motion .title-screen.is-entering .title-rule,
+body.a11y-reduced-motion .title-screen.is-entering .title-tagline,
+body.a11y-reduced-motion .title-screen.is-entering .title-nav,
+body.a11y-reduced-motion .title-screen.is-entering .title-difficulty-block {
+  animation: none !important;
+  animation-delay: 0ms !important;
+}
+
+body.a11y-reduced-motion .title-nav-item,
+body.a11y-reduced-motion .title-nav-item::before,
+body.a11y-reduced-motion .title-static-fallback {
+  transition: none !important;
 }

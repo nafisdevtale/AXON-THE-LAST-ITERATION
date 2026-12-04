@@ -1,26 +1,29 @@
 # Performance Benchmarks & Resource Audit — AXON: THE LAST ITERATION
 
-**Measurement Date:** 2026-11-29  
-**Host Hardware:** macOS 26.6.2 (`Build 25G83`), Apple Silicon (`arm64`)  
-**Status Classification:** **`PERFORMANCE VERIFICATION PENDING`**  
-**Scope Honesty Notice:** Build/bundle, test-runtime, scene culling, Rapier CPU query timings, VFX pool, and audio memory budgets below are **directly measured / code-verified** in `Phase23PerformanceOptimization.test.ts` and release build tooling. Live GPU frame-rate measurements (`FPS`, `median/p95 frame time`, `GPU` timer query, real draw calls) are **UNVERIFIED** in this environment because `chrome_devtools` remote debugging (`DevToolsActivePort`) is disabled on the host browser; no FPS numbers are fabricated.
+- **Measurement Date:** 2026-12-04 (Phase 32)
+- **Host Hardware:** macOS (Apple Silicon `arm64`)
+- **Status Classification:** **`PERFORMANCE VERIFICATION PENDING`**
+- **Scope Honesty Notice:** Build/bundle, test-runtime, scene culling, Rapier CPU query timings, VFX pool, and audio memory budgets below are **directly measured / code-verified** in `Phase23PerformanceOptimization.test.ts`, `Phase32FinalAcceptanceHardening.test.ts`, and release build tooling. Live GPU frame-rate measurements (`FPS`, `median/p95 frame time`, `GPU` timer query, real draw calls) are **UNVERIFIED** in this environment because `chrome_devtools` remote debugging (`DevToolsActivePort`) is disabled on the host browser; no FPS numbers are fabricated.
 
 ---
 
-## 1. Before vs. After Optimization — Measured Build, Bundle & Test Metrics (`v1.0.0-rc.4` Phase 23)
+## 1. Before vs. After Optimization — Measured Build, Bundle & Test Metrics (`v1.0.0-rc.4` Phase 32)
 
-| Metric | Early Baseline / Pre-Phase 23 | Verified Current (`v1.0.0-rc.4` Phase 23) | Notes |
+| Metric | Early Baseline / Pre-Phase 23 | Verified Current (`v1.0.0-rc.4` Phase 32) | Notes |
 |---|---:|---:|---|
-| Main App JS Chunk (`index.js`) | `5,681.69 kB` (`1,991.29 kB` gzip) | `978.15 kB` (`228.45 kB` gzip) | Async `vendor-rapier` + `vendor-three` split preserved |
-| Initial Pre-Rapier JS Payload (`index` + `vendor-three`) | `5,681.69 kB` (`1,991.29 kB` gzip) | `1,527.18 kB` (`364.57 kB` gzip) | `vendor-three` (`549.03 kB` / `136.12 kB` gzip) isolated |
+| Main App JS Chunk (`index.js`) | `5,681.69 kB` (`1,991.29 kB` gzip) | `1,136.58 kB` (`268.80 kB` gzip) | Includes Phases 24–32 UX, navigation, credits, TitleBackdropScene & hardening |
+| Initial Pre-Rapier JS Payload (`index` + `vendor-three`) | `5,681.69 kB` (`1,991.29 kB` gzip) | `1,685.61 kB` (`404.92 kB` gzip) | `vendor-three` (`549.03 kB` / `136.12 kB` gzip) isolated |
+| Stylesheet Bundle (`index.css`) | Legacy single sheet | `93.18 kB` (`16.70 kB` gzip) | Modular 5-file industrial design system (`src/styles/*`) |
 | Async Physics Chunk (`vendor-rapier`, Stage 3/5) | Bundled synchronously in main JS | `4,332.81 kB` (`1,669.29 kB` gzip) | Deferred until `STAGE 3/5` & long-term cacheable |
 | Public Production Sourcemap in `dist/` | `9,809.76 kB` (`.js.map`) | `0 kB` (`sourcemap: false`) | Clean production output (`130` files total in `dist/`) |
-| Total `dist/` Size (incl. 123 audio MP3s) | `60.96 MB` | `47.74 MB` (`43.14 MB` ZIP) | Verified via `npm run release:package` |
-| Vite Build Time / Modules | `1.02 s` (`202` modules) | `258 ms` (`228` modules) | Strict `tsc --noEmit` + Vite production build |
-| Full Vitest Suite Duration | `5.23 s` (`53` files pre-Phase 23) | `2.98 s` (`54` files / `148` tests) | `-43%` faster even with 7 new Phase 23 tests |
+| Total `dist/` Size (incl. 123 audio MP3s) | `60.96 MB` | `47.98 MB` (`43.19 MB` ZIP) | Verified via `npm run release:package` |
+| Vite Build Time / Modules | `1.02 s` (`202` modules) | `332 ms` (`244` modules) | Strict `tsc --noEmit` + Vite production build |
+| Full Vitest Suite Duration | `5.23 s` (`53` files pre-Phase 23) | `3.15 s` (`64` files / `192` tests) | All 192 tests passing (`0` failed) |
 | Simultaneous Facility `PointLight`s | `12` active globally | `3` pooled regional slots | Zero shader recompile when crossing sectors |
-| Sector Visibility Culling (`393` meshes total) | `393` active globally | `251`–`310` visible (`124` shadow casters) | `active ∪ adjacent` region visibility (`SceneManager`) |
-| Rapier Tick + Raycast + Anti-Embed (300 ticks) | Uncached shapes per query | `0.0374 ms` median / `0.1294 ms` p95 | Reused `scratchRay` & `crouchStandProbeShape` |
+| Sector Visibility Culling (`435` meshes total incl. Phase 30 ceilings/trusses) | `435` active globally | `136`–`331` visible (`150` shadow casters) | `active ∪ adjacent` region visibility (`SceneManager`) |
+| Rapier Tick + Raycast + Anti-Embed (300 ticks) | Uncached shapes per query | `0.0281–0.0584 ms` median / `0.0721–0.1704 ms` p95 | Reused `scratchRay` & `crouchStandProbeShape` |
+| Non-Playing & Opaque Credits GPU Work (Phase 32) | 8 visual managers + full 435-mesh render at 60 Hz | `0` facility renders behind opaque credits / hidden tabs; single-sync pause visuals; `28` static `TitleBackdropScene` matrices frozen | Eliminates wasted CPU/GPU work during menus & 72s credits |
+| Multi-Pass Draw-Call Telemetry (`RenderSystem`, Phase 32) | Viewmodel pass wiped world `renderer.info` | `autoReset = false` + once-per-frame `reset()` | Accurate combined world + viewmodel `DC`/`TRI` in `F3` overlay |
 
 ---
 
@@ -34,7 +37,7 @@
 | Facility Materials (`FacilityMaterials`) | Shared PBR materials | `17` shared materials + instanced structural columns (`23`) | `src/render/environment/FacilityMaterials.ts`, `SectorEnvironmentBuilder.ts` |
 | Audio Decoded Voice Cache (`VoiceAssetLoader`) | Byte-bounded LRU cache | **`24 MB`** (`25,165,824` bytes), active-line pinned | `src/audio/voice/VoiceAssetLoader.ts` |
 | Audio Decoded Music Cache (`MusicAssetLoader`) | Byte-bounded LRU cache | **`96 MB`** (`100,663,296` bytes), max `2` crossfade groups, active-cue pinned | `src/audio/music/MusicConfig.ts`, `MusicAssetLoader.ts` |
-| Procedural SFX Bank (`AudioBufferCache`) | Synthesized SFX cache (134 definitions) | `~16.57 MB` upper bound if all 134 synthesized; lazy on-demand + shared `AudioBuffer` reuse | `src/audio/AudioBufferCache.ts` |
+| Procedural SFX Bank (`AudioBufferCache`) | Synthesized SFX cache (`160` definitions) | Lazy on-demand synthesis + shared `AudioBuffer` reuse | `src/audio/AudioBufferCache.ts` |
 | Graphics Quality Presets | Real GPU scaling knobs | `AUTO` (`0.72`–`1.0x`, `1.5x` desktop / `1.25x` mobile DPR cap), `LOW` (`0.75x`, `1.0x` DPR cap, shadows off), `MEDIUM` (`1.0x`, `1.5x` / `1.25x` DPR cap, `1024px` PCF), `HIGH`, `ULTRA`; mobile defaults to `AUTO` (`0.85x`, `512px`) | `src/performance/PerformanceConfig.ts`, `UserSettingsManager.ts`, `RenderSystem.ts` |
 
 ---

@@ -53,6 +53,7 @@ export class InputManager {
   private weaponSlotHandler: ((slot: WeaponSlotNumber) => void) | undefined;
   private weaponCycleHandler: ((direction: 1 | -1) => void) | undefined;
   private pauseHandler: (() => void) | undefined;
+  private pointerLockErrorHandler: (() => void) | undefined;
 
   private toggleCrouchMode = false;
   private crouchToggled = false;
@@ -271,6 +272,11 @@ export class InputManager {
     this.pauseHandler = handler;
   }
 
+  /** Register a callback invoked when browser Pointer Lock fails or is rejected during cooldown. */
+  setPointerLockErrorHandler(handler: (() => void) | undefined): void {
+    this.pointerLockErrorHandler = handler;
+  }
+
   /** Return true while any Sprint binding is held or touch sprint is active. */
   isSprinting(): boolean {
     return (
@@ -320,6 +326,7 @@ export class InputManager {
     document.addEventListener('wheel', this.handleWheel, { passive: true });
     this.targetElement.addEventListener?.('contextmenu', this.handleContextMenu);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.addEventListener('pointerlockerror', this.handlePointerLockError);
   }
 
   /** Remove all DOM listeners and clear held input state. */
@@ -338,6 +345,7 @@ export class InputManager {
     document.removeEventListener('wheel', this.handleWheel);
     this.targetElement.removeEventListener?.('contextmenu', this.handleContextMenu);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.removeEventListener('pointerlockerror', this.handlePointerLockError);
 
     this.clearState();
   }
@@ -350,6 +358,7 @@ export class InputManager {
     if (result && typeof (result as Promise<void>).catch === 'function') {
       (result as Promise<void>).catch(() => {
         // Browser may reject pointer lock if not triggered from a user gesture or if cancelled quickly.
+        this.pointerLockErrorHandler?.();
       });
     }
   }
@@ -545,5 +554,9 @@ export class InputManager {
       this.clearState();
     }
     this.eventBus?.emit('input:pointerlock', { locked });
+  };
+
+  private readonly handlePointerLockError = (): void => {
+    this.pointerLockErrorHandler?.();
   };
 }

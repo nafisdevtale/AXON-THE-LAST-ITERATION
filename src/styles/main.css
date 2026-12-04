@@ -472,6 +472,8 @@ body,
   position: fixed;
   bottom: 18px;
   left: 20px;
+  max-width: min(360px, 30vw);
+  line-height: 1.85;
   font-size: 11.5px;
   color: var(--axon-ink-secondary);
   background: rgba(12, 16, 22, 0.78);
@@ -574,7 +576,7 @@ body,
 
 .hud-boss {
   position: fixed;
-  top: 18px;
+  top: max(18px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   width: min(460px, calc(100vw - 40px));
@@ -783,10 +785,10 @@ body,
 
 .hud-tutorial {
   position: fixed;
-  bottom: 72px;
+  bottom: max(96px, calc(env(safe-area-inset-bottom) + 88px));
   left: 50%;
   transform: translateX(-50%);
-  max-width: 560px;
+  max-width: min(560px, calc(100vw - 36px));
   text-align: center;
   padding: 9px 18px;
   background: rgba(12, 16, 22, 0.88);
@@ -892,7 +894,7 @@ body,
 .hud-archive-card {
   position: fixed;
   top: 235px;
-  right: 20px;
+  right: max(20px, env(safe-area-inset-right));
   width: min(350px, 34vw);
   max-height: 280px;
   overflow-y: auto;
@@ -1153,8 +1155,13 @@ body.a11y-high-contrast .hud-nav-distance {
 /* Accessibility: High Contrast Mode */
 body.a11y-high-contrast .hud-top-left,
 body.a11y-high-contrast .hud-top-right,
+body.a11y-high-contrast .hud-bottom-left,
 body.a11y-high-contrast .hud-ability-card,
 body.a11y-high-contrast .hud-boss,
+body.a11y-high-contrast .hud-tutorial,
+body.a11y-high-contrast .hud-warning,
+body.a11y-high-contrast .hud-prompt,
+body.a11y-high-contrast .hud-archive-card,
 body.a11y-high-contrast .modal-card {
   background: rgba(4, 7, 12, 0.96) !important;
   border-color: #7eeeff !important;
@@ -1176,12 +1183,18 @@ body.a11y-reduced-motion *::after {
   transition-duration: 0.01ms !important;
 }
 
-/* Accessibility: Reduced Screen Flash */
+/* Accessibility: Reduced Screen Flash (only cap active flash states; keep resting overlays invisible) */
 body.a11y-reduced-flash .reality-scan-fx,
 body.a11y-reduced-flash .damage-fx,
 body.a11y-reduced-flash .dash-fx {
-  opacity: 0.28 !important;
   animation: none !important;
+}
+
+body.a11y-reduced-flash .reality-scan-fx.is-sweeping,
+body.a11y-reduced-flash .reality-scan-fx.is-rejected,
+body.a11y-reduced-flash .damage-fx.is-hit,
+body.a11y-reduced-flash .dash-fx.is-active {
+  opacity: 0.28 !important;
 }
 
 /* Weapon HUD, Ammo Readout & Unlocked Slot Indicators */
@@ -1766,6 +1779,13 @@ body.input-mode-touch .hud-top-right {
 /* ==========================================================================
    Responsive Breakpoints (Mobile Portrait, Mobile Landscape, Tablets)
    ========================================================================== */
+@media (max-width: 1040px) {
+  .hud-boss {
+    width: min(380px, calc(100vw - 24px));
+    top: max(76px, calc(env(safe-area-inset-top) + 68px));
+  }
+}
+
 @media (max-width: 768px) {
   .hud-top-left,
   .hud-top-right {
@@ -1853,12 +1873,42 @@ body.input-mode-touch .hud-top-right {
     max-width: min(380px, 78vw);
     bottom: max(220px, calc(36dvh + env(safe-area-inset-bottom)));
   }
+
+  body.input-mode-touch .hud-tutorial {
+    bottom: max(292px, calc(46dvh + env(safe-area-inset-bottom)));
+  }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
+  .hud-top-left,
+  .hud-top-right {
+    max-width: min(220px, 34vw);
+    padding: 6px 10px;
+  }
+
+  .hud-campaign-detail {
+    display: none;
+  }
+
+  .hud-boss {
+    width: min(340px, calc(100vw - 28px));
+    top: max(62px, calc(env(safe-area-inset-top) + 56px));
+    padding: 8px 12px;
+  }
+
+  .hud-archive-card {
+    top: max(72px, calc(env(safe-area-inset-top) + 66px));
+    max-height: calc(100dvh - 130px);
+    width: min(300px, 42vw);
+  }
+
   body.input-mode-touch .subtitle-panel {
     max-width: min(360px, 38vw);
     bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .touch-editor-stage {
+    max-height: 40dvh;
   }
 }
 
@@ -1875,6 +1925,25 @@ body.input-mode-touch .hud-top-right {
   gap: 8px;
 }
 
+.mobile-controls.is-custom-layout .touch-action-btn.is-pressed,
+.mobile-controls.is-custom-layout .touch-pill-btn.is-pressed {
+  transform: translate(-50%, -50%) scale(0.94) !important;
+}
+
+.mobile-controls.is-custom-layout .touch-interact-btn.is-contextual-idle {
+  opacity: 0.38 !important;
+}
+
+.mobile-controls.is-custom-layout .touch-interact-btn.is-contextual-ready {
+  opacity: 1 !important;
+  transform: translate(-50%, -50%) scale(1.06) !important;
+}
+
+.mobile-controls.is-custom-layout .touch-action-btn.is-cooldown,
+.mobile-controls.is-custom-layout .touch-pill-btn.is-cooldown {
+  opacity: 0.45 !important;
+}
+
 /* Keybinding styles moved to src/styles/menus-and-modals.css */
 
 .touch-editor-modal {
@@ -1885,6 +1954,7 @@ body.input-mode-touch .hud-top-right {
 .touch-editor-shell {
   width: min(920px, 98vw);
   max-height: 96dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2272,7 +2342,11 @@ body.cinematic-credits-active #axon-dev-perf-overlay {
 .cinematic-menu-btn:focus-visible {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.78);
-  outline: none;
+}
+
+.cinematic-menu-btn:focus-visible {
+  outline: 2px solid var(--axon-accent-amber);
+  outline-offset: 2px;
 }
 
 .cinematic-paused-badge {
@@ -2345,7 +2419,11 @@ body.cinematic-credits-active #axon-dev-perf-overlay {
 .cinematic-control-btn:focus-visible:not(:disabled) {
   color: #ffffff;
   background: rgba(255, 255, 255, 0.08);
-  outline: none;
+}
+
+.cinematic-control-btn:focus-visible:not(:disabled) {
+  outline: 2px solid var(--axon-accent-amber);
+  outline-offset: 2px;
 }
 
 .cinematic-control-btn:disabled {
