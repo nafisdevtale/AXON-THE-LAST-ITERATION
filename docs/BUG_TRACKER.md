@@ -19,7 +19,7 @@
 | `BUG-010` | P1 | **FIXED & VERIFIED** | Walkable `Y = 0` floor-on-floor Z-fighting across all 5 sectors, `0.50 m` missing PARADOX → AXON floor gap, `StructuralSector` bounds gap in East Structural Foundry, reversed/wall-buried signage/props, and roofless sector chambers |
 | `BUG-011` | P1 | **FIXED & VERIFIED** | Diagnostic Mode transparency `depthWrite` sorting conflicts, outline Z-fighting, culled-region Diagnostic outline loss on re-entry, abrupt sector lighting pops, aim FOV clobbering, and per-footstep shadow invalidation |
 | `BUG-012` | P1 | **FIXED & VERIFIED** | 30 Hz enemy backward-snap interpolation jitter, `(0,0,0)` spawn streaks, boss hull/core shearing & defeated weak-point persistence, vertical-tumbling core/console rings, stale checkpoint anchor/arena moves, Outcome B → A piston desync, and GPU disposal leaks |
-| `QA-BLOCK-01` | P2 (Gate) | **OPEN (MANUAL ACTION)** | Live Chrome DevTools automation (including Phase 29 credits & Phase 30 visual/screenshot walkthroughs) blocked by missing `DevToolsActivePort` (`chrome://inspect/#remote-debugging` disabled); manual desktop browser & listening QA required prior to v1.0.0 public release |
+| `QA-BLOCK-01` | P2 (Gate) | **OPEN (MANUAL ACTION)** | Live Chrome DevTools automation (including Phase 29 credits, Phase 30 visual walkthrough, and Phase 31 before/after main menu screenshots) blocked by missing `DevToolsActivePort` (`chrome://inspect/#remote-debugging` disabled); manual desktop/mobile browser & listening QA required prior to v1.0.0 public release |
 
 ---
 
@@ -136,7 +136,7 @@
 ### `QA-BLOCK-01` — Live Graphical Browser Verification Pending (External Environment Blocker)
 - **Reproduction Steps:** Invoke `browser` subagent (`chrome_devtools` MCP `list_pages`) against production (`https://axon-the-last-iteration.vercel.app`) / local production preview (`http://127.0.0.1:4173/`).
 - **Expected Behaviour:** Attach to live Chrome tab for WebGL, Pointer Lock, walkthrough, visual screenshots, cinematic credits, and audio QA.
-- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (previously, during Phase 29 credits verification, and during Phase 30 visual screenshot verification).
+- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (previously, during Phase 29 credits verification, Phase 30 visual verification, and Phase 31 main menu screenshot verification).
 - **Root Cause:** Remote debugging (`chrome://inspect/#remote-debugging`) is not enabled on the local user's Chrome instance.
 - **Resolution Path:** User manual desktop playtest per `docs/MANUAL_PLAYTEST_GUIDE.md` OR user enables `chrome://inspect/#remote-debugging` prior to promoting to `v1.0.0`.
 - **Verification Status:** **OPEN (EXPLICIT RELEASE BLOCKER FOR v1.0.0)**.
