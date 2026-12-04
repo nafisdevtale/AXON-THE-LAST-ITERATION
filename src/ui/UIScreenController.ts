@@ -259,7 +259,12 @@ export class UIScreenController {
     HTMLButtonElement
   >();
   private captureListenersBound = false;
+  private fullscreenListenerBound = false;
   private disposed = false;
+
+  private readonly handleFullscreenChange = (): void => {
+    this.syncPauseFullscreenButton();
+  };
 
   public constructor(
     dom: UIScreenDomElements,
@@ -404,17 +409,20 @@ export class UIScreenController {
     this.dom.titleScreen.classList.add('hidden');
     this.dom.pauseScreen.classList.remove('hidden');
     this.setSessionStatus(this.hasActiveSession, this.hasCheckpoint);
-    if (this.dom.pauseFullscreenBtn) {
-      const supported =
-        typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
-      this.dom.pauseFullscreenBtn.classList.toggle('hidden', !supported);
-      if (supported) {
-        this.dom.pauseFullscreenBtn.textContent = document.fullscreenElement
-          ? 'EXIT FULLSCREEN'
-          : 'ENTER FULLSCREEN';
-      }
-    }
+    this.syncPauseFullscreenButton();
     this.focusSafe(this.dom.pauseResumeBtn);
+  }
+
+  private syncPauseFullscreenButton(): void {
+    if (!this.dom.pauseFullscreenBtn) return;
+    const supported =
+      typeof document !== 'undefined' && Boolean(document.fullscreenEnabled);
+    this.dom.pauseFullscreenBtn.classList.toggle('hidden', !supported);
+    if (supported) {
+      this.dom.pauseFullscreenBtn.textContent = document.fullscreenElement
+        ? 'EXIT FULLSCREEN'
+        : 'ENTER FULLSCREEN';
+    }
   }
 
   public setPauseSubtitle(text: string): void {
@@ -846,6 +854,14 @@ export class UIScreenController {
   public dispose(): void {
     this.disposed = true;
     this.cancelKeyCapture();
+    if (
+      this.fullscreenListenerBound &&
+      typeof document !== 'undefined' &&
+      typeof document.removeEventListener === 'function'
+    ) {
+      this.fullscreenListenerBound = false;
+      document.removeEventListener('fullscreenchange', this.handleFullscreenChange);
+    }
     this.pendingConfirmAction = null;
   }
 
@@ -1246,13 +1262,9 @@ export class UIScreenController {
       click();
       this.closeSubModal();
     });
-    for (const btn of this.dom.settingsTabs) {
-      btn.addEventListener('click', () => {
-        click();
-        const t = btn.dataset.tab as SettingsTabId | undefined;
-        if (t) this.selectSettingsTab(t);
-      });
-    }
+    this.bindTablistNavigation(this.dom.settingsTabs, (tab) => {
+      this.selectSettingsTab(tab as SettingsTabId);
+    });
 
     // Graphics controls
     this.dom.gfxPresetSelect.addEventListener('change', () => {
@@ -1443,13 +1455,9 @@ export class UIScreenController {
       click();
       this.closeSubModal();
     });
-    for (const btn of this.dom.journalTabs) {
-      btn.addEventListener('click', () => {
-        click();
-        const t = btn.dataset.tab as JournalTabId | undefined;
-        if (t) this.selectJournalTab(t);
-      });
-    }
+    this.bindTablistNavigation(this.dom.journalTabs, (tab) => {
+      this.selectJournalTab(tab as JournalTabId);
+    });
 
     // How to play / Credits / Confirm
     this.dom.howToPlayCloseBtn.addEventListener('click', () => {
@@ -1470,5 +1478,62 @@ export class UIScreenController {
       this.closeSubModal();
       fn?.();
     });
+
+    // Dismiss non-destructive modals cleanly when clicking the dimmed backdrop directly
+    const dismissibleModals: HTMLElement[] = [
+      this.dom.settingsModal,
+      this.dom.journalModal,
+      this.dom.howToPlayModal,
+      this.dom.standaloneCreditsModal,
+    ];
+    for (const modal of dismissibleModals) {
+      modal.addEventListener('click', (ev) => {
+        if (ev.target !== modal || this.pendingCapture) return;
+        click();
+        this.closeSubModal(true);
+      });
+    }
+
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      this.fullscreenListenerBound = true;
+      document.addEventListener('fullscreenchange', this.handleFullscreenChange);
+    }
+  }
+
+  private bindTablistNavigation(
+    tabs: readonly HTMLButtonElement[],
+    onSelect: (tabId: string) => void,
+  ): void {
+    const click = () => this.callbacks.onUiClickSound?.();
+    for (let i = 0; i < tabs.length; i += 1) {
+      const btn = tabs[i]!;
+      btn.addEventListener('click', () => {
+        click();
+        const t = btn.dataset.tab;
+        if (t) onSelect(t);
+      });
+      btn.addEventListener('keydown', (ev) => {
+        const key = (ev as KeyboardEvent).key;
+        let nextIdx = -1;
+        if (key === 'ArrowDown' || key === 'ArrowRight') {
+          nextIdx = (i + 1) % tabs.length;
+        } else if (key === 'ArrowUp' || key === 'ArrowLeft') {
+          nextIdx = (i - 1 + tabs.length) % tabs.length;
+        } else if (key === 'Home') {
+          nextIdx = 0;
+        } else if (key === 'End') {
+          nextIdx = tabs.length - 1;
+        }
+        if (nextIdx < 0) return;
+        (ev as KeyboardEvent).preventDefault?.();
+        const target = tabs[nextIdx]!;
+        const t = target.dataset.tab;
+        if (t) {
+          onSelect(t);
+          this.focusSafe(target);
+          this.callbacks.onUiHoverSound?.();
+        }
+      });
+    }
   }
 }

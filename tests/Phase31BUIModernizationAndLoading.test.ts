@@ -459,6 +459,21 @@ describe('Phase 31B — UI/UX Modernization, Pause/Settings Redesign, Subtitles 
     expect(raw.panelControls!.classList.contains('hidden')).toBe(false);
     expect(raw.panelAudio!.classList.contains('hidden')).toBe(true);
 
+    // Tablist keyboard navigation (ArrowDown from AUDIO -> GRAPHICS)
+    ui.selectSettingsTab('AUDIO');
+    raw.tabAudio!.dispatch('keydown', { key: 'ArrowDown', preventDefault });
+    expect(ui.getActiveSettingsTab()).toBe('GRAPHICS');
+    expect((document as unknown as { activeElement: unknown }).activeElement).toBe(
+      raw.tabGraphics,
+    );
+
+    // Backdrop click outside card closes Settings cleanly; inner clicks do not
+    raw.settingsModal!.dispatch('click', { target: raw.settingsBody });
+    expect(ui.getActiveSubModal()).toBe('SETTINGS');
+    raw.settingsModal!.dispatch('click', { target: raw.settingsModal });
+    expect(ui.getActiveSubModal()).toBe('NONE');
+    expect(raw.pauseSettingsBtn!.focusCount).toBeGreaterThan(0);
+
     // Custom keybinding dynamically updates How-to-Play keycaps grid & summary
     const rebound = assignDesktopBinding(
       DEFAULT_DESKTOP_KEYBINDINGS,

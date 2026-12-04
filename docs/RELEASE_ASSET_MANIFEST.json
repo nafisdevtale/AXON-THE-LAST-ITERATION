@@ -2,14 +2,14 @@
   "project": "AXON: THE LAST ITERATION",
   "version": "1.0.0-rc.4",
   "releaseTag": "v1.0.0-rc.4",
-  "generatedAt": "2026-12-04T11:49:42.361Z",
+  "generatedAt": "2026-12-04T12:14:35.575Z",
   "distributionDirectory": "dist",
   "totalDistFiles": 130,
-  "totalDistBytes": 50308952,
+  "totalDistBytes": 50310137,
   "categorySummary": {
     "javascript": {
       "count": 3,
-      "bytes": 6015309
+      "bytes": 6016494
     },
     "css": {
       "count": 1,
@@ -44,9 +44,9 @@
   ],
   "files": [
     {
-      "path": "assets/index-CGpcM6jt.js",
-      "sizeBytes": 1133460,
-      "sha256": "d0728065341fb1d815a3eb074cacddbf1b63ef102d595d4d462ff8e65be23f2b",
+      "path": "assets/index-BTpoEh8L.js",
+      "sizeBytes": 1134645,
+      "sha256": "b560a55613558154410afa4eba52da8b7f53ba03d31a954e44bb6530b9ddfd71",
       "category": "javascript"
     },
     {
@@ -814,7 +814,7 @@
     {
       "path": "index.html",
       "sizeBytes": 70257,
-      "sha256": "ae3aa4569434d64d5b6d6eacddb3f84ce7aec4805d8ce34f4a2717a1d7f06592",
+      "sha256": "f5cb15bea7f27b48dbbf95768e4c28ad9f4303b5a7e8437cd34ed8091caf25e1",
       "category": "html"
     },
     {
