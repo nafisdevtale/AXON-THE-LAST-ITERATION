@@ -1,0 +1,776 @@
+/* ==========================================================================
+   AXON: THE LAST ITERATION — Cinematic Main Menu (Phase 31)
+   Industrial architectural sci-fi title presentation, separated cleanly from
+   gameplay HUD styles in main.css.
+   Palette: Graphite, milled steel, off-white, restrained industrial amber
+   and minimal cool-cyan accents. Zero glassmorphism, zero neon glow clutter.
+   ========================================================================== */
+
+:root {
+  --title-bg-deep: #090c10;
+  --title-surface-graphite: #10151c;
+  --title-surface-steel: #181f28;
+  --title-hairline: rgba(238, 241, 244, 0.12);
+  --title-hairline-strong: rgba(238, 241, 244, 0.24);
+  --title-ink-primary: #eef1f4;
+  --title-ink-secondary: #9aa5b1;
+  --title-ink-muted: #6c7785;
+  --title-accent-amber: #d89b42;
+  --title-accent-amber-soft: rgba(216, 155, 66, 0.16);
+  --title-accent-cyan: #6ec8de;
+}
+
+/* Transparent full-bleed host when Title Screen is active so live 3D atrium fills viewport */
+#overlay.is-title-active {
+  background: transparent;
+  padding: 0;
+  overflow: hidden;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.title-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  color: var(--title-ink-primary);
+  isolation: isolate;
+}
+
+/* Lightweight static architectural fallback (shown automatically if WebGL is unavailable/lost) */
+.title-static-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 72% at 68% 46%, rgba(44, 58, 72, 0.42) 0%, rgba(14, 19, 26, 0.85) 58%, #090c10 100%),
+    linear-gradient(180deg, #0b0f15 0%, #090c10 100%);
+  transition: opacity 420ms ease;
+}
+
+.title-screen.is-webgl-live .title-static-fallback {
+  opacity: 0;
+}
+
+.title-fallback-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+}
+
+/* Asymmetrical cinematic scrim: anchors left-rail legibility without obscuring the right-hand 3D atrium */
+.title-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(8, 11, 15, 0.92) 0%,
+      rgba(8, 11, 15, 0.78) 28%,
+      rgba(8, 11, 15, 0.34) 52%,
+      rgba(8, 11, 15, 0.08) 76%,
+      rgba(8, 11, 15, 0.24) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 11, 15, 0.42) 0%,
+      rgba(8, 11, 15, 0) 18%,
+      rgba(8, 11, 15, 0) 80%,
+      rgba(8, 11, 15, 0.72) 100%
+    );
+}
+
+/* Main asymmetrical stage: left architectural rail + open negative space on right */
+.title-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  padding:
+    max(32px, env(safe-area-inset-top))
+    max(36px, env(safe-area-inset-right))
+    16px
+    max(clamp(32px, 6.2vw, 92px), env(safe-area-inset-left));
+}
+
+.title-rail {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0;
+}
+
+/* Facility designation header */
+.title-facility-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--title-ink-secondary);
+  margin-bottom: 18px;
+}
+
+.title-facility-pip {
+  width: 6px;
+  height: 6px;
+  background: var(--title-accent-amber);
+  flex-shrink: 0;
+}
+
+/* Monumental architectural wordmark */
+.title-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  line-height: 1;
+  color: var(--title-ink-primary);
+}
+
+.title-wordmark-main {
+  font-size: clamp(50px, 6.2vw, 76px);
+  font-weight: 300;
+  letter-spacing: 0.28em;
+  text-indent: -0.04em;
+  color: var(--title-ink-primary);
+}
+
+.title-wordmark-colon {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.title-wordmark-sub {
+  margin-top: 10px;
+  font-size: clamp(12px, 1.25vw, 14px);
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  color: var(--title-ink-secondary);
+}
+
+.title-rule {
+  width: 48px;
+  height: 1px;
+  background: var(--title-accent-amber);
+  margin: 20px 0 14px;
+}
+
+.title-tagline {
+  margin: 0 0 32px;
+  font-size: clamp(14px, 1.3vw, 15px);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+  color: #c5cfd9;
+}
+
+/* Architectural navigation list */
+.title-nav {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.title-nav-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--title-hairline);
+  margin: 10px 0;
+}
+
+.title-nav-item {
+  position: relative;
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 16px 11px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--title-ink-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding-left 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.title-nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  background: var(--title-hairline-strong);
+  opacity: 0;
+  transform: scaleY(0.45);
+  transition:
+    opacity 160ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease;
+}
+
+.title-nav-item:hover:not(:disabled),
+.title-nav-item:focus-visible:not(:disabled) {
+  color: var(--title-ink-primary);
+  background: rgba(238, 241, 244, 0.055);
+  border-color: rgba(238, 241, 244, 0.1);
+  padding-left: 24px;
+  outline: none;
+}
+
+.title-nav-item:hover:not(:disabled)::before,
+.title-nav-item:focus-visible:not(:disabled)::before {
+  opacity: 1;
+  transform: scaleY(1);
+  background: var(--title-accent-amber);
+}
+
+.title-nav-item:active:not(:disabled) {
+  background: rgba(238, 241, 244, 0.09);
+}
+
+/* Visually promoted primary action: Continue when active session exists, New Game otherwise */
+.title-nav-item.is-primary-action {
+  min-height: 52px;
+  padding-left: 22px;
+  color: var(--title-ink-primary);
+  background: rgba(24, 31, 40, 0.78);
+  border-color: rgba(238, 241, 244, 0.16);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+.title-nav-item.is-primary-action::before {
+  opacity: 1;
+  transform: scaleY(1);
+  width: 3px;
+  top: 0;
+  bottom: 0;
+  background: var(--title-accent-amber);
+}
+
+.title-nav-item.is-primary-action:hover:not(:disabled),
+.title-nav-item.is-primary-action:focus-visible:not(:disabled) {
+  background: rgba(34, 43, 54, 0.92);
+  border-color: rgba(216, 155, 66, 0.55);
+  padding-left: 26px;
+}
+
+/* Secondary state for New Game when Continue is active */
+.title-nav-item.is-secondary-action {
+  color: #b4bec8;
+}
+
+.title-nav-label {
+  display: inline-block;
+}
+
+.title-nav-meta {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--title-accent-amber);
+  padding: 2px 7px;
+  border: 1px solid rgba(216, 155, 66, 0.38);
+  background: rgba(216, 155, 66, 0.09);
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* Inline architectural difficulty selector */
+.title-difficulty-block {
+  width: 100%;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--title-hairline);
+}
+
+.title-difficulty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.title-difficulty-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--title-ink-muted);
+  white-space: nowrap;
+}
+
+.title-difficulty-select {
+  flex: 1;
+  max-width: 268px;
+  min-height: 38px;
+  padding: 7px 12px;
+  background: rgba(16, 21, 28, 0.86);
+  color: var(--title-ink-primary);
+  border: 1px solid var(--title-hairline-strong);
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.title-difficulty-select:hover,
+.title-difficulty-select:focus-visible {
+  border-color: var(--title-accent-amber);
+  background: rgba(24, 31, 40, 0.96);
+  outline: none;
+}
+
+.title-difficulty-desc {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  letter-spacing: 0.03em;
+  color: var(--title-ink-muted);
+}
+
+/* Transparent session-only notice (shown strictly when an in-memory session can be continued) */
+.title-session-note {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-left: 2px solid rgba(216, 155, 66, 0.55);
+  background: rgba(16, 21, 28, 0.7);
+  font-size: 11px;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  color: var(--title-ink-secondary);
+}
+
+.title-error {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #f08a7e;
+}
+
+/* Unobtrusive architectural footer bar (Input mode left, Build version right) */
+.title-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding:
+    14px
+    max(clamp(28px, 5vw, 72px), env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom))
+    max(clamp(32px, 6.2vw, 92px), env(safe-area-inset-left));
+  border-top: 1px solid rgba(238, 241, 244, 0.08);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--title-ink-muted);
+}
+
+.title-footer-left,
+.title-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.title-meta-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title-build-version {
+  color: #7d8997;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural entrance reveal (disabled automatically in reduced motion) */
+.title-screen.is-entering .title-facility-mark,
+.title-screen.is-entering .title-wordmark,
+.title-screen.is-entering .title-rule,
+.title-screen.is-entering .title-tagline,
+.title-screen.is-entering .title-nav,
+.title-screen.is-entering .title-difficulty-block {
+  animation: title-reveal-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.title-screen.is-entering .title-wordmark { animation-delay: 40ms; }
+.title-screen.is-entering .title-rule { animation-delay: 75ms; }
+.title-screen.is-entering .title-tagline { animation-delay: 100ms; }
+.title-screen.is-entering .title-nav { animation-delay: 135ms; }
+.title-screen.is-entering .title-difficulty-block { animation-delay: 175ms; }
+
+@keyframes title-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   Laptop Compact Height Adaptation (1280x720 / 1366x768)
+   ========================================================================== */
+@media (max-height: 760px) and (min-width: 860px) {
+  .title-facility-mark {
+    margin-bottom: 12px;
+  }
+
+  .title-wordmark-main {
+    font-size: clamp(44px, 5.4vw, 62px);
+  }
+
+  .title-rule {
+    margin: 14px 0 10px;
+  }
+
+  .title-tagline {
+    margin-bottom: 22px;
+  }
+
+  .title-nav-item {
+    min-height: 42px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+
+  .title-nav-item.is-primary-action {
+    min-height: 48px;
+  }
+
+  .title-difficulty-block {
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+}
+
+/* ==========================================================================
+   Mobile & Narrow Portrait Vertical Composition (< 860px)
+   Purpose-built panoramic top window + bottom editorial navigation stack.
+   ========================================================================== */
+@media (max-width: 859px) {
+  .title-screen {
+    overflow-y: auto;
+  }
+
+  .title-scrim {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(8, 11, 15, 0.28) 0%,
+        rgba(8, 11, 15, 0.14) 24%,
+        rgba(8, 11, 15, 0.78) 46%,
+        rgba(8, 11, 15, 0.94) 68%,
+        rgba(8, 11, 15, 0.98) 100%
+      );
+  }
+
+  .title-stage {
+    align-items: flex-end;
+    padding:
+      max(22vh, env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      16px
+      max(20px, env(safe-area-inset-left));
+  }
+
+  .title-rail {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .title-facility-mark {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    margin-bottom: 10px;
+  }
+
+  .title-wordmark-main {
+    font-size: clamp(38px, 11vw, 52px);
+    letter-spacing: 0.22em;
+  }
+
+  .title-wordmark-sub {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.24em;
+  }
+
+  .title-rule {
+    width: 36px;
+    margin: 14px 0 10px;
+  }
+
+  .title-tagline {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .title-nav {
+    gap: 6px;
+  }
+
+  .title-nav-item {
+    min-height: 48px;
+    padding: 12px 16px 12px 18px;
+    background: rgba(16, 21, 28, 0.64);
+    border-color: rgba(238, 241, 244, 0.1);
+  }
+
+  .title-nav-item.is-primary-action {
+    min-height: 54px;
+    background: rgba(24, 31, 40, 0.9);
+    border-color: rgba(216, 155, 66, 0.42);
+  }
+
+  .title-nav-divider {
+    margin: 4px 0;
+  }
+
+  .title-difficulty-block {
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+
+  .title-difficulty-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .title-difficulty-select {
+    max-width: none;
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .title-footer {
+    padding:
+      12px
+      max(20px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    background: rgba(8, 11, 15, 0.92);
+  }
+}
+
+/* ==========================================================================
+   Short Mobile Landscape Adaptation (e.g. phones rotated to landscape)
+   Compact 2-column split so zero controls clip vertically.
+   ========================================================================== */
+@media (max-height: 520px) and (orientation: landscape) {
+  .title-screen {
+    overflow-y: auto;
+  }
+
+  .title-scrim {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(8, 11, 15, 0.92) 0%,
+        rgba(8, 11, 15, 0.84) 58%,
+        rgba(8, 11, 15, 0.42) 100%
+      );
+  }
+
+  .title-stage {
+    align-items: center;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      8px
+      max(20px, env(safe-area-inset-left));
+  }
+
+  .title-rail {
+    width: 100%;
+    max-width: 720px;
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(210px, 1fr) minmax(240px, 1.15fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .title-brand-group {
+    grid-column: 1;
+  }
+
+  .title-controls-group {
+    grid-column: 2;
+  }
+
+  .title-wordmark-main {
+    font-size: 36px;
+    letter-spacing: 0.2em;
+  }
+
+  .title-wordmark-sub {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    margin-top: 6px;
+  }
+
+  .title-rule {
+    margin: 10px 0 8px;
+  }
+
+  .title-tagline {
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .title-nav {
+    gap: 4px;
+  }
+
+  .title-nav-item {
+    min-height: 40px;
+    padding: 8px 12px 8px 16px;
+    font-size: 12px;
+  }
+
+  .title-nav-item.is-primary-action {
+    min-height: 44px;
+  }
+
+  .title-nav-divider {
+    margin: 4px 0;
+  }
+
+  .title-difficulty-block {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+
+  .title-difficulty-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .title-difficulty-desc {
+    display: none;
+  }
+
+  .title-footer {
+    padding:
+      8px
+      max(20px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+  }
+}
+
+/* ==========================================================================
+   Accessibility: High Contrast & Reduced Motion
+   ========================================================================== */
+body.a11y-high-contrast .title-scrim {
+  background: linear-gradient(
+    90deg,
+    rgba(3, 5, 8, 0.97) 0%,
+    rgba(3, 5, 8, 0.92) 48%,
+    rgba(3, 5, 8, 0.65) 100%
+  );
+}
+
+body.a11y-high-contrast .title-facility-mark,
+body.a11y-high-contrast .title-wordmark-sub,
+body.a11y-high-contrast .title-tagline,
+body.a11y-high-contrast .title-difficulty-label,
+body.a11y-high-contrast .title-difficulty-desc,
+body.a11y-high-contrast .title-session-note,
+body.a11y-high-contrast .title-footer {
+  color: #ffffff;
+}
+
+body.a11y-high-contrast .title-nav-item {
+  color: #ffffff;
+  background: rgba(6, 9, 14, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+
+body.a11y-high-contrast .title-nav-item.is-primary-action {
+  background: #0d131c;
+  border: 2px solid #ffd466;
+}
+
+body.a11y-high-contrast .title-nav-item:hover:not(:disabled),
+body.a11y-high-contrast .title-nav-item:focus-visible:not(:disabled) {
+  background: #142030;
+  border-color: #7eeeff;
+  outline: 2px solid #7eeeff;
+  outline-offset: 2px;
+}
+
+body.a11y-high-contrast .title-difficulty-select {
+  background: #06090e;
+  color: #ffffff;
+  border: 1.5px solid #7eeeff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-screen.is-entering .title-facility-mark,
+  .title-screen.is-entering .title-wordmark,
+  .title-screen.is-entering .title-rule,
+  .title-screen.is-entering .title-tagline,
+  .title-screen.is-entering .title-nav,
+  .title-screen.is-entering .title-difficulty-block {
+    animation: none !important;
+  }
+
+  .title-nav-item,
+  .title-nav-item::before,
+  .title-static-fallback {
+    transition: none !important;
+  }
+}
