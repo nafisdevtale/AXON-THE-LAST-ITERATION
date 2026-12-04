@@ -25,3 +25,7 @@ audio-production/music/previews/
 __pycache__/
 *.pyc
 *.log
+
+# Local deployment metadata and tool caches
+.vercel/
+*.tsbuildinfo

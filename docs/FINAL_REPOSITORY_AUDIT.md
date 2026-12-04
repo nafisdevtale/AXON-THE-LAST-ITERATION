@@ -1,5 +1,8 @@
 # FINAL REPOSITORY AUDIT REPORT
 
+> **Historical snapshot:** This report is preserved as evidence of the original development or submission milestone. Its test counts, deployment status and action items are not current. See the [Final Acceptance Report](./FINAL_ACCEPTANCE_REPORT.md) for the latest verified baseline and outstanding manual QA.
+
+
 **Project:** AXON: THE LAST ITERATION  
 **Version:** `v1.0.0-rc.4`  
 **Audit Date:** 2026-11-29  

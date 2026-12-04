@@ -1,10 +1,10 @@
 # Documentation Index — AXON: THE LAST ITERATION
 
-Complete directory of player guides, game design records, special mechanism documentation, technical architecture, QA reports, and historical development milestones.
+Start with the current guides below. The [main README](../README.md) is the project overview; the [maintenance guide](../CONTRIBUTING.md) explains repository ownership and contribution conventions. For current release readiness use the [Phase 32 Final Acceptance Report](./FINAL_ACCEPTANCE_REPORT.md), not older audit snapshots.
 
 ---
 
-## Player Guides
+## Current player guides
 - [Player Guide](./PLAYER_GUIDE.md) — Core loop, controls, UNRENDER usage, Causality Protocol overview, combat, and difficulty modes
 - [Accessibility Guide](./ACCESSIBILITY_GUIDE.md) — Subtitles, high contrast, reduced motion/shake/flash, Hold/Toggle Crouch, Invert-Y
 - [Graphics Settings Guide](./GRAPHICS_SETTINGS.md) — Presets (`LOW`–`ULTRA`), render scaling, shadow quality, FOV
@@ -33,13 +33,11 @@ Complete directory of player guides, game design records, special mechanism docu
 - [README Causality Protocol Section](../README.md#the-causality-protocol) — Public overview & Mermaid causal flowchart
 
 ## Testing and Quality Assurance
-- [Final Acceptance Report](./FINAL_ACCEPTANCE_REPORT.md) — Phase 32 visual acceptance, cross-platform compatibility, performance hardening, security audit, manual acceptance checklist, and release readiness assessment
+- [Final Acceptance Report](./FINAL_ACCEPTANCE_REPORT.md) — Phase 32 hardening, automated evidence, and outstanding manual acceptance checklist
 - [Regression Test Report](./REGRESSION_TEST_REPORT.md) — Complete `64 / 64` file (`192 / 192` tests) matrix
 - [Testing Strategy](./TESTING_STRATEGY.md) & [QA Baseline](./QA_BASELINE.md) & [Bug Tracker](./BUG_TRACKER.md)
 - [Manual Playtest Guide](./MANUAL_PLAYTEST_GUIDE.md) — Step-by-step desktop browser verification checklist
 - [Browser Compatibility Matrix](./BROWSER_COMPATIBILITY_MATRIX.md) & [Performance Benchmarks](./PERFORMANCE_BENCHMARKS.md)
-- [Pre-Release Gap Audit](./PRE_RELEASE_GAP_AUDIT.md) & [Final Repository Audit](./FINAL_REPOSITORY_AUDIT.md)
-- [Competition Evaluation](./COMPETITION_EVALUATION.md) & [Final Submission Checklist](./FINAL_SUBMISSION_CHECKLIST.md)
 
 ## Deployment and Release
 - [Deployment Guide](./DEPLOYMENT_GUIDE.md) — Vercel static hosting, headers, rollback workflow
@@ -53,7 +51,13 @@ Complete directory of player guides, game design records, special mechanism docu
 - [Music Production Workflow](./MUSIC_PRODUCTION_WORKFLOW.md), [Music Asset Licenses](./MUSIC_ASSET_LICENSES.md), [Music Coverage Report](./MUSIC_COVERAGE_REPORT.md), [Music Event Map](./MUSIC_EVENT_MAP.md), [Original Soundtrack](./ORIGINAL_SOUNDTRACK.md), [Music Manifest CSV](./MUSIC_ASSET_MANIFEST.csv)
 - [Sound Effects Catalog](./SOUND_EFFECTS_CATALOG.md) — `160` procedural Web Audio sound definitions
 
-## Historical Development Records
+## Historical development and competition records
+
+These documents describe earlier baselines, not current release readiness. Their original paths and evidence are retained for traceability.
+
+- [Pre-release gap audit](./PRE_RELEASE_GAP_AUDIT.md) — Phases 13–15
+- [Repository audit](./FINAL_REPOSITORY_AUDIT.md) — 29 November 2026
+- [Competition evaluation](./COMPETITION_EVALUATION.md) & [submission checklist](./FINAL_SUBMISSION_CHECKLIST.md) — original competition snapshots
 - [Historical Reports Archive Index](./history/README.md) — Preserved phase completion & milestone reports (`Phase 00` through `v1.0.0-rc.4`)
 - [Original 12-Hour Vertical Slice Scope](./COMPETITION_BUILD_SCOPE.md) *(preserved Phase 00 planning baseline)*
 - [Development Roadmap](./DEVELOPMENT_ROADMAP.md)

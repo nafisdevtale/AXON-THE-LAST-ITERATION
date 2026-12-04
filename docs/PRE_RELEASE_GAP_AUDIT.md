@@ -1,5 +1,8 @@
 # Pre-Release Gap Audit (Phases 13–15) — AXON: THE LAST ITERATION
 
+> **Historical snapshot:** This report is preserved as evidence of the original development or submission milestone. Its test counts, deployment status and action items are not current. See the [Final Acceptance Report](./FINAL_ACCEPTANCE_REPORT.md) for the latest verified baseline and outstanding manual QA.
+
+
 **Audit Date:** 2026-11-29  
 **Baseline Audited:** Reconciled local `main` (`1987680` + uncommitted Phase 15 working tree)
 
