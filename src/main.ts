@@ -1,4 +1,5 @@
 import './styles/main.css';
+import './styles/title-screen.css';
 import { GameEngine, type EngineUIDom } from './core/GameEngine';
 import type { CinematicCreditsDom } from './narrative/presentation/CinematicCreditsController';
 import type { MobileControlsDom } from './ui/mobile/MobileControlsOverlay';
@@ -49,6 +50,7 @@ const uiScreenDom: UIScreenDomElements = {
   loadingRetryBtn: queryRequiredElement<HTMLButtonElement>('loading-retry-btn'),
 
   titleScreen: queryRequiredElement<HTMLElement>('title-screen'),
+  titleNav: queryOptionalElement<HTMLElement>('title-nav'),
   titleNewGameBtn: queryRequiredElement<HTMLButtonElement>('start-btn'),
   titleContinueBtn: queryRequiredElement<HTMLButtonElement>('title-continue-btn'),
   titleSettingsBtn: queryRequiredElement<HTMLButtonElement>('title-settings-btn'),
@@ -57,6 +59,9 @@ const uiScreenDom: UIScreenDomElements = {
   titleDifficultySelect: document.getElementById(
     'title-difficulty-select',
   ) as HTMLSelectElement | null,
+  titleDifficultyDesc: queryOptionalElement<HTMLElement>('title-difficulty-desc'),
+  titleSessionNote: queryOptionalElement<HTMLElement>('title-session-note'),
+  titleBuildVersion: queryOptionalElement<HTMLElement>('title-build-version'),
 
   pauseScreen: queryRequiredElement<HTMLElement>('pause-screen'),
   pauseResumeBtn: queryRequiredElement<HTMLButtonElement>('pause-resume-btn'),
