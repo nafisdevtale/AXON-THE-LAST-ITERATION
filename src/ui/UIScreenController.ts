@@ -31,6 +31,7 @@ import type { UserSettingsManager } from './UserSettingsManager';
 export interface LoadingStageInfo {
   readonly id: LoadingStageId;
   readonly label: string;
+  readonly bootNote: string;
   readonly stageIndex: number;
   readonly totalStages: number;
   readonly estimatedPercent: number;
@@ -38,7 +39,7 @@ export interface LoadingStageInfo {
 }
 
 /**
- * Honest stage-based initialization descriptors (Phase 16 Section 7).
+ * Honest stage-based initialization descriptors (Phase 16 Section 7, Phase 31B).
  * Intermediate values represent discrete engine stages, not measured byte transfers;
  * 100% is displayed only once all required initialization completes.
  */
@@ -46,6 +47,7 @@ export const LOADING_STAGE_MAP: Readonly<Record<LoadingStageId, LoadingStageInfo
   core: {
     id: 'core',
     label: 'STAGE 1/5 — INITIALIZING CORE ENGINE',
+    bootNote: 'Allocating WebGL renderer, viewport scaling, and fixed-step runtime...',
     stageIndex: 1,
     totalStages: 5,
     estimatedPercent: 20,
@@ -54,6 +56,7 @@ export const LOADING_STAGE_MAP: Readonly<Record<LoadingStageId, LoadingStageInfo
   environment: {
     id: 'environment',
     label: 'STAGE 2/5 — CONSTRUCTING AETHERION FACILITY',
+    bootNote: 'Assembling architectural sectors, lighting rigs, and dual-reality meshes...',
     stageIndex: 2,
     totalStages: 5,
     estimatedPercent: 40,
@@ -62,6 +65,7 @@ export const LOADING_STAGE_MAP: Readonly<Record<LoadingStageId, LoadingStageInfo
   physics: {
     id: 'physics',
     label: 'STAGE 3/5 — COMPILING RAPIER 3D PHYSICS',
+    bootNote: 'Building authoritative rigid-body colliders and character kinematics...',
     stageIndex: 3,
     totalStages: 5,
     estimatedPercent: 60,
@@ -70,6 +74,7 @@ export const LOADING_STAGE_MAP: Readonly<Record<LoadingStageId, LoadingStageInfo
   audio: {
     id: 'audio',
     label: 'STAGE 4/5 — REGISTERING AUDIO & VOICE MANIFESTS',
+    bootNote: 'Indexing procedural sound cues, dialogue transcripts, and adaptive music...',
     stageIndex: 4,
     totalStages: 5,
     estimatedPercent: 80,
@@ -78,6 +83,7 @@ export const LOADING_STAGE_MAP: Readonly<Record<LoadingStageId, LoadingStageInfo
   campaign: {
     id: 'campaign',
     label: 'STAGE 5/5 — STABILIZING SUBJECT NK-07',
+    bootNote: 'Synchronizing containment telemetry, checkpoints, and user preferences...',
     stageIndex: 5,
     totalStages: 5,
     estimatedPercent: 95,
@@ -86,6 +92,7 @@ export const LOADING_STAGE_MAP: Readonly<Record<LoadingStageId, LoadingStageInfo
   ready: {
     id: 'ready',
     label: 'SIMULATION READY',
+    bootNote: 'All AETHERION systems nominal. Entering Sector 00.',
     stageIndex: 5,
     totalStages: 5,
     estimatedPercent: 100,
@@ -117,6 +124,8 @@ export interface UIScreenDomElements {
   readonly loadingStageText: HTMLElement;
   readonly loadingBar: HTMLElement;
   readonly loadingPercent: HTMLElement;
+  readonly loadingBootNote?: HTMLElement | undefined;
+  readonly loadingSegments?: readonly HTMLElement[] | undefined;
   readonly loadingError: HTMLElement;
   readonly loadingRetryBtn: HTMLButtonElement;
 
@@ -144,6 +153,7 @@ export interface UIScreenDomElements {
 
   readonly settingsModal: HTMLElement;
   readonly settingsCloseBtn: HTMLButtonElement;
+  readonly settingsBody?: HTMLElement | undefined;
   readonly settingsTabs: readonly HTMLButtonElement[];
   readonly settingsPanels: Readonly<Record<SettingsTabId, HTMLElement>>;
 
@@ -200,6 +210,7 @@ export interface UIScreenDomElements {
   readonly howToPlayModal: HTMLElement;
   readonly howToPlayCloseBtn: HTMLButtonElement;
   readonly howToPlayDesktopSummary?: HTMLElement | undefined;
+  readonly howToPlayKeycapsGrid?: HTMLElement | undefined;
 
   readonly standaloneCreditsModal: HTMLElement;
   readonly standaloneCreditsCloseBtn: HTMLButtonElement;
@@ -283,12 +294,25 @@ export class UIScreenController {
 
   public setLoadingStage(stage: LoadingStageId): void {
     const info = LOADING_STAGE_MAP[stage];
+    this.dom.loadingOverlay.classList.remove('is-error');
     this.dom.loadingStageText.textContent = info.label;
     this.dom.loadingBar.style.width = `${info.estimatedPercent}%`;
     this.dom.loadingBar.classList.toggle('is-indeterminate', !info.isComplete);
     this.dom.loadingPercent.textContent = info.isComplete
       ? '100% READY'
       : `STAGE ${info.stageIndex}/${info.totalStages} (EST. ${info.estimatedPercent}%)`;
+    if (this.dom.loadingBootNote) {
+      this.dom.loadingBootNote.textContent = info.bootNote;
+    }
+    if (this.dom.loadingSegments) {
+      for (const seg of this.dom.loadingSegments) {
+        const stepNum = Number.parseInt(seg.dataset.loadingStep ?? '0', 10);
+        const complete = info.isComplete || (stepNum > 0 && stepNum < info.stageIndex);
+        const active = !info.isComplete && stepNum === info.stageIndex;
+        seg.classList.toggle('is-complete', complete);
+        seg.classList.toggle('is-active', active);
+      }
+    }
     this.dom.loadingError.classList.add('hidden');
     this.dom.loadingRetryBtn.classList.add('hidden');
 
@@ -304,9 +328,14 @@ export class UIScreenController {
   public showLoadingError(message: string): void {
     this.activeMode = 'LOADING';
     this.dom.loadingOverlay.classList.remove('hidden');
+    this.dom.loadingOverlay.classList.add('is-error');
     this.dom.loadingBar.classList.remove('is-indeterminate');
     this.dom.loadingStageText.textContent = 'INITIALIZATION ERROR';
     this.dom.loadingPercent.textContent = 'FAILED';
+    if (this.dom.loadingBootNote) {
+      this.dom.loadingBootNote.textContent =
+        'A required browser runtime subsystem could not initialize. Retry or check WebGL hardware acceleration.';
+    }
     this.dom.loadingError.textContent = message;
     this.dom.loadingError.classList.remove('hidden');
     this.dom.loadingRetryBtn.classList.remove('hidden');
@@ -568,6 +597,56 @@ export class UIScreenController {
     );
   }
 
+  /** Handle ArrowUp / ArrowDown / Home / End keyboard traversal on the architectural pause menu. */
+  public handlePauseKeyDown(event: KeyboardEvent): boolean {
+    if (this.activeMode !== 'PAUSE' || this.activeSubModal !== 'NONE') {
+      return false;
+    }
+    if (
+      event.key !== 'ArrowDown' &&
+      event.key !== 'ArrowUp' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    ) {
+      return false;
+    }
+    const items = this.getVisiblePauseNavButtons();
+    if (items.length === 0) return false;
+    const active =
+      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+    const currentIdx = items.indexOf(active as HTMLButtonElement);
+    let nextIdx = 0;
+    if (event.key === 'Home') {
+      nextIdx = 0;
+    } else if (event.key === 'End') {
+      nextIdx = items.length - 1;
+    } else if (event.key === 'ArrowDown') {
+      nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % items.length;
+    } else {
+      nextIdx = currentIdx <= 0 ? items.length - 1 : currentIdx - 1;
+    }
+    event.preventDefault();
+    this.focusSafe(items[nextIdx]);
+    this.callbacks.onUiHoverSound?.();
+    return true;
+  }
+
+  private getVisiblePauseNavButtons(): HTMLButtonElement[] {
+    const candidates: Array<HTMLButtonElement | undefined> = [
+      this.dom.pauseResumeBtn,
+      this.dom.pauseCheckpointBtn,
+      this.dom.pauseJournalBtn,
+      this.dom.pauseSettingsBtn,
+      this.dom.pauseHowToPlayBtn,
+      this.dom.pauseFullscreenBtn,
+      this.dom.pauseTitleBtn,
+    ];
+    return candidates.filter(
+      (btn): btn is HTMLButtonElement =>
+        Boolean(btn) && !btn!.disabled && !btn!.classList.contains('hidden'),
+    );
+  }
+
   private getActiveModalElement(): HTMLElement | null {
     switch (this.activeSubModal) {
       case 'SETTINGS':
@@ -665,6 +744,9 @@ export class UIScreenController {
     }
     for (const [key, panel] of Object.entries(this.dom.settingsPanels)) {
       panel.classList.toggle('hidden', key !== tab);
+    }
+    if (this.dom.settingsBody && typeof this.dom.settingsBody.scrollTop === 'number') {
+      this.dom.settingsBody.scrollTop = 0;
     }
   }
 
@@ -990,9 +1072,47 @@ export class UIScreenController {
   }
 
   private syncHowToPlayDesktopSummary(kb: DesktopKeybindingMap): void {
-    if (!this.dom.howToPlayDesktopSummary) return;
-    this.dom.howToPlayDesktopSummary.textContent =
-      `Desktop: Move with ${getMovementGroupLabel(kb)}, look with Mouse, fire with ${getPrimaryBindingLabel(kb, 'PRIMARY_FIRE')}, aim with ${getPrimaryBindingLabel(kb, 'SECONDARY_AIM')}, reload with ${getPrimaryBindingLabel(kb, 'RELOAD')}, switch weapons with ${getPrimaryBindingLabel(kb, 'WEAPON_SLOT_1')} / ${getPrimaryBindingLabel(kb, 'WEAPON_SLOT_2')} / Wheel, sprint with ${getPrimaryBindingLabel(kb, 'SPRINT')}, crouch with ${getPrimaryBindingLabel(kb, 'CROUCH')}, jump with ${getPrimaryBindingLabel(kb, 'JUMP')}, Phase Dash with ${getPrimaryBindingLabel(kb, 'PHASE_DASH')}, heal with ${getPrimaryBindingLabel(kb, 'HEAL')}, interact with ${getPrimaryBindingLabel(kb, 'INTERACT')}, and toggle UNRENDER with ${getPrimaryBindingLabel(kb, 'UNRENDER')}.`;
+    if (this.dom.howToPlayDesktopSummary) {
+      this.dom.howToPlayDesktopSummary.textContent =
+        `Desktop: Move with ${getMovementGroupLabel(kb)}, look with Mouse, fire with ${getPrimaryBindingLabel(kb, 'PRIMARY_FIRE')}, aim with ${getPrimaryBindingLabel(kb, 'SECONDARY_AIM')}, reload with ${getPrimaryBindingLabel(kb, 'RELOAD')}, switch weapons with ${getPrimaryBindingLabel(kb, 'WEAPON_SLOT_1')} / ${getPrimaryBindingLabel(kb, 'WEAPON_SLOT_2')} / Wheel, sprint with ${getPrimaryBindingLabel(kb, 'SPRINT')}, crouch with ${getPrimaryBindingLabel(kb, 'CROUCH')}, jump with ${getPrimaryBindingLabel(kb, 'JUMP')}, Phase Dash with ${getPrimaryBindingLabel(kb, 'PHASE_DASH')}, heal with ${getPrimaryBindingLabel(kb, 'HEAL')}, interact with ${getPrimaryBindingLabel(kb, 'INTERACT')}, and toggle UNRENDER with ${getPrimaryBindingLabel(kb, 'UNRENDER')}.`;
+    }
+
+    const grid = this.dom.howToPlayKeycapsGrid;
+    if (!grid || typeof document === 'undefined' || typeof grid.appendChild !== 'function') return;
+    grid.replaceChildren();
+
+    const entries: ReadonlyArray<readonly [string, string]> = [
+      ['Move', getMovementGroupLabel(kb)],
+      ['Fire', getPrimaryBindingLabel(kb, 'PRIMARY_FIRE')],
+      ['Aim / Scope', getPrimaryBindingLabel(kb, 'SECONDARY_AIM')],
+      ['Reload', getPrimaryBindingLabel(kb, 'RELOAD')],
+      [
+        'Weapons',
+        `${getPrimaryBindingLabel(kb, 'WEAPON_SLOT_1')} / ${getPrimaryBindingLabel(kb, 'WEAPON_SLOT_2')}`,
+      ],
+      ['UNRENDER', getPrimaryBindingLabel(kb, 'UNRENDER')],
+      ['Interact', getPrimaryBindingLabel(kb, 'INTERACT')],
+      ['Phase Dash', getPrimaryBindingLabel(kb, 'PHASE_DASH')],
+      ['Sprint', getPrimaryBindingLabel(kb, 'SPRINT')],
+      ['Crouch', getPrimaryBindingLabel(kb, 'CROUCH')],
+      ['Jump', getPrimaryBindingLabel(kb, 'JUMP')],
+      ['Recover', getPrimaryBindingLabel(kb, 'HEAL')],
+      ['Pause', getPrimaryBindingLabel(kb, 'PAUSE')],
+    ];
+
+    for (const [label, keyLabel] of entries) {
+      const item = document.createElement('div');
+      item.className = 'howto-keycap-item';
+      const action = document.createElement('span');
+      action.className = 'howto-keycap-action';
+      action.textContent = label;
+      const cap = document.createElement('kbd');
+      cap.className = 'axon-kbd';
+      cap.textContent = keyLabel;
+      item.appendChild(action);
+      item.appendChild(cap);
+      grid.appendChild(item);
+    }
   }
 
   private focusSafe(el: HTMLElement | null | undefined): void {
@@ -1056,15 +1176,23 @@ export class UIScreenController {
       }
     });
 
-    // Subtle pointer hover cue on title navigation items (desktop/pen only, avoiding touch double-fire)
-    const titleNavButtons: HTMLButtonElement[] = [
+    // Subtle pointer hover cue on title & pause navigation items (desktop/pen only, avoiding touch double-fire)
+    const navHoverButtons: Array<HTMLButtonElement | undefined> = [
       this.dom.titleContinueBtn,
       this.dom.titleNewGameBtn,
       this.dom.titleSettingsBtn,
       this.dom.titleHowToPlayBtn,
       this.dom.titleCreditsBtn,
+      this.dom.pauseResumeBtn,
+      this.dom.pauseCheckpointBtn,
+      this.dom.pauseJournalBtn,
+      this.dom.pauseSettingsBtn,
+      this.dom.pauseHowToPlayBtn,
+      this.dom.pauseFullscreenBtn,
+      this.dom.pauseTitleBtn,
     ];
-    for (const btn of titleNavButtons) {
+    for (const btn of navHoverButtons) {
+      if (!btn) continue;
       btn.addEventListener('pointerenter', (ev) => {
         if ((ev as PointerEvent).pointerType === 'touch') return;
         if (btn.disabled || btn.classList.contains('hidden')) return;

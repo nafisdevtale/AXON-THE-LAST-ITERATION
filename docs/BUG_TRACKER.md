@@ -133,10 +133,19 @@
 - **Regression Test:** `tests/Phase30RenderingAnimationAndVisualFidelity.test.ts`, `tests/Phase14VisualsAndAnimation.test.ts`, `tests/Phase22DominoCausalityProtocol.test.ts`.
 - **Verification Status:** **VERIFIED (AUTOMATED)**.
 
+### `BUG-013` — Active Gameplay Subtitles Remaining Visible Over Pause Menu, Settings & Title Screen (P1 — FIXED)
+- **Reproduction Steps:** Trigger active dialogue during gameplay (`PLAYING`), press `Esc` to enter the Pause Menu (`PAUSED`), open `SETTINGS`, or return to the Title Screen (`READY`).
+- **Expected Behaviour:** Gameplay subtitles must hide immediately while paused (and clear when returning to the Title Screen), never remain frozen over the Pause Menu, Settings, or Title Screen, and restore the exact active subtitle seamlessly upon resuming gameplay.
+- **Actual Behaviour:** `GameEngine.updateUIForState()` did not suppress or clear `SubtitleController` during `PAUSED`, `DEFEATED`, or `READY`, allowing `#subtitle-panel` to stay visibly rendered on top of the Pause Menu, Settings modal, and Title Screen.
+- **Root Cause:** `SubtitleController` lacked a non-destructive visibility suppression flag separate from `clear()`, and `GameEngine.updateUIForState()` did not coordinate subtitle visibility with non-gameplay engine states.
+- **Fix:** Added `SubtitleController.setSuppressed(suppressed)` / `isSuppressed()` in `src/narrative/presentation/SubtitleController.ts` (hiding `#subtitle-panel` without discarding active dialogue state and preventing suppressed settings/events from flashing subtitles), and wired state-driven suppression/clearing in `GameEngine.updateUIForState()` (`READY` clears + suppresses; `PAUSED`/`DEFEATED`/`BOOT`/`ERROR` suppress; `PLAYING`/`COMPLETED` unsuppress).
+- **Regression Test:** `tests/Phase31BUIModernizationAndLoading.test.ts`.
+- **Verification Status:** **VERIFIED (AUTOMATED)**.
+
 ### `QA-BLOCK-01` — Live Graphical Browser Verification Pending (External Environment Blocker)
 - **Reproduction Steps:** Invoke `browser` subagent (`chrome_devtools` MCP `list_pages`) against production (`https://axon-the-last-iteration.vercel.app`) / local production preview (`http://127.0.0.1:4173/`).
 - **Expected Behaviour:** Attach to live Chrome tab for WebGL, Pointer Lock, walkthrough, visual screenshots, cinematic credits, and audio QA.
-- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (previously, during Phase 29 credits verification, Phase 30 visual verification, and Phase 31 main menu screenshot verification).
+- **Actual Behaviour:** Browser automation failed with `ENOENT: /Users/nafisdevtale/Library/Application Support/Google/Chrome/DevToolsActivePort` (previously, during Phase 29 credits verification, Phase 30 visual verification, Phase 31 main menu verification, and Phase 31B UI/loading screen verification).
 - **Root Cause:** Remote debugging (`chrome://inspect/#remote-debugging`) is not enabled on the local user's Chrome instance.
 - **Resolution Path:** User manual desktop playtest per `docs/MANUAL_PLAYTEST_GUIDE.md` OR user enables `chrome://inspect/#remote-debugging` prior to promoting to `v1.0.0`.
 - **Verification Status:** **OPEN (EXPLICIT RELEASE BLOCKER FOR v1.0.0)**.

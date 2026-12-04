@@ -1,5 +1,8 @@
+import './styles/design-tokens.css';
 import './styles/main.css';
+import './styles/loading-screen.css';
 import './styles/title-screen.css';
+import './styles/menus-and-modals.css';
 import { GameEngine, type EngineUIDom } from './core/GameEngine';
 import type { CinematicCreditsDom } from './narrative/presentation/CinematicCreditsController';
 import type { MobileControlsDom } from './ui/mobile/MobileControlsOverlay';
@@ -46,6 +49,8 @@ const uiScreenDom: UIScreenDomElements = {
   loadingStageText: queryRequiredElement<HTMLElement>('loading-stage-text'),
   loadingBar: queryRequiredElement<HTMLElement>('loading-bar'),
   loadingPercent: queryRequiredElement<HTMLElement>('loading-percent'),
+  loadingBootNote: queryOptionalElement<HTMLElement>('loading-boot-note'),
+  loadingSegments: Array.from(document.querySelectorAll<HTMLElement>('[data-loading-step]')),
   loadingError: queryRequiredElement<HTMLElement>('loading-error'),
   loadingRetryBtn: queryRequiredElement<HTMLButtonElement>('loading-retry-btn'),
 
@@ -75,6 +80,7 @@ const uiScreenDom: UIScreenDomElements = {
 
   settingsModal: queryRequiredElement<HTMLElement>('settings-modal'),
   settingsCloseBtn: queryRequiredElement<HTMLButtonElement>('settings-close-btn'),
+  settingsBody: queryOptionalElement<HTMLElement>('settings-body'),
   settingsTabs,
   settingsPanels,
 
@@ -131,6 +137,7 @@ const uiScreenDom: UIScreenDomElements = {
   howToPlayModal: queryRequiredElement<HTMLElement>('how-to-play-modal'),
   howToPlayCloseBtn: queryRequiredElement<HTMLButtonElement>('how-to-play-close-btn'),
   howToPlayDesktopSummary: queryOptionalElement<HTMLElement>('how-to-play-desktop-summary'),
+  howToPlayKeycapsGrid: queryOptionalElement<HTMLElement>('how-to-play-keycaps-grid'),
 
   standaloneCreditsModal: queryRequiredElement<HTMLElement>('standalone-credits-modal'),
   standaloneCreditsCloseBtn: queryRequiredElement<HTMLButtonElement>('standalone-credits-close-btn'),

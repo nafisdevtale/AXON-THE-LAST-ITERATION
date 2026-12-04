@@ -2984,6 +2984,15 @@ export class GameEngine {
       this.archivePresentation?.closeHudCard();
     }
     this.dom.overlay.classList.toggle('is-title-active', state === 'READY');
+    this.dom.overlay.classList.toggle('is-pause-active', state === 'PAUSED');
+    if (state === 'READY') {
+      this.subtitleController?.clear();
+      this.subtitleController?.setSuppressed(true);
+    } else if (state === 'PLAYING' || state === 'COMPLETED') {
+      this.subtitleController?.setSuppressed(false);
+    } else {
+      this.subtitleController?.setSuppressed(true);
+    }
     switch (state) {
       case 'READY':
         this.input.setGameplayActionsSuspended(false);
@@ -3367,6 +3376,9 @@ export class GameEngine {
       return;
     }
     if (this.stateMachine.state === 'READY' && this.uiScreenController?.handleTitleKeyDown(event)) {
+      return;
+    }
+    if (this.stateMachine.state === 'PAUSED' && this.uiScreenController?.handlePauseKeyDown(event)) {
       return;
     }
     if (event.code !== 'Escape') return;

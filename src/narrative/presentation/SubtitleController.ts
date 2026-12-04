@@ -55,6 +55,7 @@ export class SubtitleController {
   private activeSegments: readonly string[] = [];
   private activeDurationSeconds = 0;
   private elapsedSeconds = 0;
+  private visibilitySuppressed = false;
   private unsubscribers: Array<() => void> = [];
 
   public constructor(eventBus: TypedEventBus, dom: SubtitleDomElements) {
@@ -82,11 +83,29 @@ export class SubtitleController {
       ...partial,
     };
     this.applySettingsToDom();
-    if (!this.settings.enabled) {
+    if (!this.settings.enabled || this.visibilitySuppressed) {
       this.hide();
     } else if (this.activeLineId) {
       this.dom.container.classList.remove('hidden');
     }
+  }
+
+  /**
+   * Suppresses subtitle visibility over non-gameplay screens (Pause, Title, Settings, Defeat)
+   * without discarding in-progress dialogue state so resuming gameplay restores the exact line.
+   */
+  public setSuppressed(suppressed: boolean): void {
+    this.visibilitySuppressed = suppressed;
+    if (suppressed) {
+      this.hide();
+    } else if (this.settings.enabled && this.activeLineId) {
+      this.syncSegmentText();
+      this.dom.container.classList.remove('hidden');
+    }
+  }
+
+  public isSuppressed(): boolean {
+    return this.visibilitySuppressed;
   }
 
   /** Set responsive line wrap ceiling (e.g. ~40 chars on compact mobile, 50 on desktop) without truncating text. */
@@ -148,8 +167,10 @@ export class SubtitleController {
         this.dom.speakerLabel.textContent = payload.speakerLabel;
         this.syncSegmentText();
 
-        if (this.settings.enabled) {
+        if (this.settings.enabled && !this.visibilitySuppressed) {
           this.dom.container.classList.remove('hidden');
+        } else {
+          this.hide();
         }
       }),
       this.eventBus.on('voice:playbackStarted', ({ lineId, actualDurationSeconds }) => {

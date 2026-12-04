@@ -283,28 +283,90 @@
       </div>
     </div>
 
-    <!-- LOADING SCREEN OVERLAY -->
+    <!-- FULL-SCREEN CINEMATIC LOADING SCREEN OVERLAY -->
     <div id="loading-overlay" class="overlay loading-overlay" role="status" aria-live="polite">
-      <div class="loading-card">
-        <div class="loading-emblem" aria-hidden="true">
-          <svg viewBox="0 0 120 120" class="core-sigil">
-            <circle cx="60" cy="60" r="46" class="sigil-ring-outer" />
-            <polygon points="60,18 96,60 60,102 24,60" class="sigil-diamond" />
-            <circle cx="60" cy="60" r="14" class="sigil-core" />
-          </svg>
+      <div class="loading-backdrop" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="loading-architecture-svg">
+          <rect width="1440" height="900" fill="#080b0f" />
+          <g stroke="#3a4654" stroke-opacity="0.34" fill="none" stroke-width="1.2">
+            <rect x="640" y="70" width="700" height="760" />
+            <rect x="720" y="140" width="540" height="620" />
+            <rect x="795" y="210" width="390" height="480" />
+            <rect x="865" y="275" width="250" height="350" />
+            <line x1="640" y1="70" x2="865" y2="275" />
+            <line x1="1340" y1="70" x2="1115" y2="275" />
+            <line x1="640" y1="830" x2="865" y2="625" />
+            <line x1="1340" y1="830" x2="1115" y2="625" />
+          </g>
+          <g transform="translate(990 450)" fill="none">
+            <circle r="190" stroke="#5e6d7d" stroke-opacity="0.28" stroke-width="1.5" />
+            <circle r="138" stroke="#d89b42" stroke-opacity="0.34" stroke-width="1.2" stroke-dasharray="10 8" />
+            <line x1="-220" y1="0" x2="-92" y2="0" stroke="#6ec8de" stroke-opacity="0.24" stroke-width="1" />
+            <line x1="92" y1="0" x2="220" y2="0" stroke="#6ec8de" stroke-opacity="0.24" stroke-width="1" />
+            <rect x="-2" y="-76" width="4" height="152" fill="#6ec8de" fill-opacity="0.3" />
+          </g>
+        </svg>
+      </div>
+      <div class="loading-scan-veil" aria-hidden="true"></div>
+
+      <header class="loading-topbar">
+        <div class="loading-facility-tag">
+          <span class="loading-facility-indicator" aria-hidden="true"></span>
+          <span>AETHERION RESEARCH FACILITY // SECTOR 00</span>
         </div>
-        <p class="eyebrow">AETHERION SIMULATION // INITIALIZATION</p>
-        <h1 class="loading-title">AXON: THE LAST ITERATION</h1>
+        <span class="loading-designation">CONTAINMENT PROTOCOL NK-07</span>
+      </header>
+
+      <main class="loading-center-stage">
+        <p class="loading-eyebrow">SIMULATION BOOT SEQUENCE</p>
+        <h1 class="loading-wordmark">AXON</h1>
+        <p class="loading-subtitle-line">THE LAST ITERATION</p>
+        <p class="loading-tagline">Every escape has happened before.</p>
+      </main>
+
+      <footer class="loading-dock">
         <div class="loading-stage-row">
-          <span id="loading-stage-text">STAGE 1/5 — INITIALIZING CORE ENGINE</span>
-          <span id="loading-percent">STAGE 1/5 (EST. 20%)</span>
+          <span id="loading-stage-text" class="loading-stage-text">STAGE 1/5 — INITIALIZING CORE ENGINE</span>
+          <span id="loading-percent" class="loading-percent">STAGE 1/5 (EST. 20%)</span>
         </div>
+
+        <div class="loading-segments" aria-hidden="true">
+          <div class="loading-segment is-active" data-loading-step="1">
+            <div class="loading-segment-bar"></div>
+            <span class="loading-segment-label">01 CORE</span>
+          </div>
+          <div class="loading-segment" data-loading-step="2">
+            <div class="loading-segment-bar"></div>
+            <span class="loading-segment-label">02 FACILITY</span>
+          </div>
+          <div class="loading-segment" data-loading-step="3">
+            <div class="loading-segment-bar"></div>
+            <span class="loading-segment-label">03 PHYSICS</span>
+          </div>
+          <div class="loading-segment" data-loading-step="4">
+            <div class="loading-segment-bar"></div>
+            <span class="loading-segment-label">04 AUDIO</span>
+          </div>
+          <div class="loading-segment" data-loading-step="5">
+            <div class="loading-segment-bar"></div>
+            <span class="loading-segment-label">05 NK-07</span>
+          </div>
+        </div>
+
         <div class="loading-track">
           <div id="loading-bar" class="loading-bar is-indeterminate" style="width: 20%"></div>
         </div>
-        <p id="loading-error" class="error-text hidden"></p>
-        <button id="loading-retry-btn" type="button" class="primary-btn hidden">RETRY INITIALIZATION</button>
-      </div>
+
+        <div class="loading-meta-row">
+          <span id="loading-boot-note" class="loading-boot-note">Allocating WebGL renderer and simulation loop...</span>
+          <span class="loading-session-hint">LOCAL BROWSER RUNTIME // REAL-TIME 3D</span>
+        </div>
+
+        <div class="loading-error-box">
+          <p id="loading-error" class="error-text hidden"></p>
+          <button id="loading-retry-btn" type="button" class="primary-btn hidden">RETRY INITIALIZATION</button>
+        </div>
+      </footer>
     </div>
 
     <!-- MAIN OVERLAY CONTAINER (TITLE SCREEN + PAUSE MENU) -->
@@ -399,276 +461,463 @@
         </footer>
       </section>
 
-      <!-- PAUSE MENU -->
+      <!-- ARCHITECTURAL PAUSE MENU -->
       <section id="pause-screen" class="pause-screen hidden" aria-label="Pause Menu">
-        <div class="overlay-card pause-card">
-          <p class="eyebrow">SIMULATION SUSPENDED</p>
-          <h1 class="pause-title">PAUSED</h1>
-          <p id="pause-subtitle" class="subtitle">Select an action to resume or configure systems.</p>
+        <div class="pause-scrim" aria-hidden="true"></div>
+        <div class="pause-stage">
+          <div class="pause-rail">
+            <header class="pause-header">
+              <p class="pause-facility-tag">AETHERION // SIMULATION SUSPENDED</p>
+              <h1 class="pause-title">PAUSED</h1>
+              <p id="pause-subtitle" class="pause-subtitle">Select an action to resume or configure systems.</p>
+            </header>
 
-          <nav class="menu-button-stack" aria-label="Pause Menu Actions">
-            <button id="pause-resume-btn" type="button" class="primary-btn">RESUME</button>
-            <button id="pause-checkpoint-btn" type="button" class="secondary-btn">RESTART FROM CHECKPOINT</button>
-            <button id="pause-journal-btn" type="button" class="secondary-btn">RESEARCH JOURNAL</button>
-            <button id="pause-settings-btn" type="button" class="secondary-btn">SETTINGS</button>
-            <button id="pause-how-to-play-btn" type="button" class="secondary-btn">HOW TO PLAY</button>
-            <button id="pause-fullscreen-btn" type="button" class="secondary-btn hidden">ENTER FULLSCREEN</button>
-            <button id="pause-title-btn" type="button" class="secondary-btn danger-outline-btn">RETURN TO TITLE</button>
-          </nav>
+            <nav id="pause-nav" class="pause-nav" aria-label="Pause Menu Actions">
+              <div class="pause-nav-group">
+                <button id="pause-resume-btn" type="button" class="pause-nav-item is-primary-action">
+                  <span>RESUME SIMULATION</span>
+                  <span class="pause-nav-hint">ESC</span>
+                </button>
+              </div>
+
+              <div class="pause-nav-group">
+                <button id="pause-checkpoint-btn" type="button" class="pause-nav-item">
+                  <span>RESTART FROM CHECKPOINT</span>
+                </button>
+                <button id="pause-journal-btn" type="button" class="pause-nav-item">
+                  <span>RESEARCH JOURNAL</span>
+                </button>
+              </div>
+
+              <div class="pause-nav-group">
+                <button id="pause-settings-btn" type="button" class="pause-nav-item">
+                  <span>SETTINGS</span>
+                </button>
+                <button id="pause-how-to-play-btn" type="button" class="pause-nav-item">
+                  <span>HOW TO PLAY</span>
+                </button>
+                <button id="pause-fullscreen-btn" type="button" class="pause-nav-item hidden">
+                  <span>ENTER FULLSCREEN</span>
+                </button>
+              </div>
+
+              <div class="pause-nav-group">
+                <button id="pause-title-btn" type="button" class="pause-nav-item is-caution">
+                  <span>RETURN TO TITLE</span>
+                </button>
+              </div>
+            </nav>
+          </div>
         </div>
+
+        <footer class="pause-footer">
+          <span>SIMULATION CLOCK HELD</span>
+          <span>SESSION MEMORY ACTIVE</span>
+        </footer>
       </section>
     </div>
 
-    <!-- UNIFIED TABBED SETTINGS MODAL -->
+    <!-- DEDICATED SETTINGS CONFIGURATION SCREEN -->
     <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
-      <div class="modal-card settings-modal-card">
-        <div class="modal-header">
-          <div>
-            <p class="eyebrow">SYSTEM CONFIGURATION</p>
+      <div class="modal-card settings-shell">
+        <header class="modal-header">
+          <div class="modal-header-text">
+            <p class="eyebrow">AETHERION // SYSTEM CONFIGURATION</p>
             <h2>SETTINGS</h2>
           </div>
           <button id="settings-close-btn" type="button" class="secondary-btn compact-btn">CLOSE</button>
-        </div>
+        </header>
 
-        <div class="tab-bar" role="tablist" aria-label="Settings Categories">
-          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-settings-tab="AUDIO"
-            data-tab="AUDIO">AUDIO</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-settings-tab="GRAPHICS"
-            data-tab="GRAPHICS">GRAPHICS</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-settings-tab="CONTROLS"
-            data-tab="CONTROLS">CONTROLS</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-settings-tab="ACCESSIBILITY"
-            data-tab="ACCESSIBILITY">ACCESSIBILITY</button>
-        </div>
+        <div class="settings-workspace">
+          <aside class="settings-sidebar" role="tablist" aria-label="Settings Categories">
+            <span class="settings-sidebar-label">CATEGORIES</span>
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-settings-tab="AUDIO"
+              data-tab="AUDIO">
+              <span>AUDIO</span>
+              <span class="tab-btn-sub">Mix &amp; voice levels</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-settings-tab="GRAPHICS"
+              data-tab="GRAPHICS">
+              <span>GRAPHICS</span>
+              <span class="tab-btn-sub">Quality, FOV &amp; shadows</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-settings-tab="CONTROLS"
+              data-tab="CONTROLS">
+              <span>CONTROLS</span>
+              <span class="tab-btn-sub">Mouse, keys &amp; touch</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-settings-tab="ACCESSIBILITY"
+              data-tab="ACCESSIBILITY">
+              <span>ACCESSIBILITY</span>
+              <span class="tab-btn-sub">HUD, subtitles &amp; motion</span>
+            </button>
+          </aside>
 
-        <!-- AUDIO TAB -->
-        <div id="settings-panel-audio" class="tab-panel">
-          <div class="panel-toolbar">
-            <label class="checkbox-label">
-              <input id="audio-mute-toggle" type="checkbox" />
-              <span>Mute All Audio</span>
-            </label>
-            <button id="audio-reset-btn" type="button" class="secondary-btn compact-btn">RESET AUDIO</button>
-          </div>
-          <div class="audio-sliders-grid">
-            <label class="audio-slider-row" for="audio-master-slider">
-              <span>Master Volume</span>
-              <input id="audio-master-slider" type="range" min="0" max="100" step="1" value="65" />
-              <span id="audio-master-value">65%</span>
-            </label>
-            <label class="audio-slider-row" for="audio-sfx-slider">
-              <span>Sound Effects</span>
-              <input id="audio-sfx-slider" type="range" min="0" max="100" step="1" value="75" />
-              <span id="audio-sfx-value">75%</span>
-            </label>
-            <label class="audio-slider-row" for="audio-ambience-slider">
-              <span>Ambience</span>
-              <input id="audio-ambience-slider" type="range" min="0" max="100" step="1" value="45" />
-              <span id="audio-ambience-value">45%</span>
-            </label>
-            <label class="audio-slider-row" for="audio-ui-slider">
-              <span>Interface</span>
-              <input id="audio-ui-slider" type="range" min="0" max="100" step="1" value="55" />
-              <span id="audio-ui-value">55%</span>
-            </label>
-            <label class="audio-slider-row" for="audio-dialogue-slider">
-              <span>Voice &amp; Dialogue</span>
-              <input id="audio-dialogue-slider" type="range" min="0" max="100" step="1" value="85" />
-              <span id="audio-dialogue-value">85%</span>
-            </label>
-            <label class="audio-slider-row" for="audio-music-slider">
-              <span>Adaptive Music</span>
-              <input id="audio-music-slider" type="range" min="0" max="100" step="1" value="50" />
-              <span id="audio-music-value">50%</span>
-            </label>
-          </div>
-        </div>
+          <div id="settings-body" class="settings-body">
+            <!-- AUDIO TAB -->
+            <div id="settings-panel-audio" class="tab-panel">
+              <div class="panel-toolbar">
+                <div class="panel-toolbar-meta">
+                  <span class="panel-section-title">AUDIO MIXER</span>
+                  <span class="panel-note">Adjust spatial sound, voice dialogue, and adaptive soundtrack balance.</span>
+                </div>
+                <div class="panel-toolbar-actions">
+                  <label class="checkbox-label">
+                    <input id="audio-mute-toggle" type="checkbox" />
+                    <span>Mute All</span>
+                  </label>
+                  <button id="audio-reset-btn" type="button" class="secondary-btn compact-btn">RESET AUDIO</button>
+                </div>
+              </div>
 
-        <!-- GRAPHICS TAB -->
-        <div id="settings-panel-graphics" class="tab-panel hidden">
-          <div class="panel-toolbar">
-            <span class="panel-note">Live WebGL quality, scaling, and shadow controls.</span>
-            <button id="gfx-reset-btn" type="button" class="secondary-btn compact-btn">RESET GRAPHICS</button>
-          </div>
-          <div class="settings-list">
-            <label class="setting-row" for="gfx-preset-select">
-              <span>Quality Preset</span>
-              <select id="gfx-preset-select" class="ui-select">
-                <option value="AUTO">AUTO (Adaptive 60 FPS)</option>
-                <option value="LOW">LOW (Performance)</option>
-                <option value="MEDIUM" selected>MEDIUM (Balanced)</option>
-                <option value="HIGH">HIGH (Recommended)</option>
-                <option value="ULTRA">ULTRA (Maximum)</option>
-              </select>
-            </label>
-            <label class="setting-row" for="gfx-scale-slider">
-              <span>Render Resolution Scale</span>
-              <input id="gfx-scale-slider" type="range" min="0.5" max="1.25" step="0.05" value="1.0" />
-              <span id="gfx-scale-value" class="setting-val">100%</span>
-            </label>
-            <label class="setting-row" for="gfx-shadows-toggle">
-              <span>Dynamic Shadows</span>
-              <input id="gfx-shadows-toggle" type="checkbox" checked />
-            </label>
-            <label class="setting-row" for="gfx-shadow-size-select">
-              <span>Shadow Map Resolution</span>
-              <select id="gfx-shadow-size-select" class="ui-select">
-                <option value="512">512 px</option>
-                <option value="1024" selected>1024 px</option>
-                <option value="2048">2048 px</option>
-              </select>
-            </label>
-            <label class="setting-row" for="gfx-particles-slider">
-              <span>Particle Density</span>
-              <input id="gfx-particles-slider" type="range" min="0.25" max="1.25" step="0.05" value="0.75" />
-              <span id="gfx-particles-value" class="setting-val">75%</span>
-            </label>
-            <label class="setting-row" for="gfx-effects-select">
-              <span>Visual Effects Quality</span>
-              <select id="gfx-effects-select" class="ui-select">
-                <option value="LOW">LOW</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HIGH" selected>HIGH</option>
-              </select>
-            </label>
-            <label class="setting-row" for="gfx-fov-slider">
-              <span>Field of View (FOV)</span>
-              <input id="gfx-fov-slider" type="range" min="65" max="95" step="1" value="75" />
-              <span id="gfx-fov-value" class="setting-val">75°</span>
-            </label>
-            <label class="setting-row" for="gfx-show-perf-toggle">
-              <span>Show Performance Stats (FPS / Frame Time)</span>
-              <input id="gfx-show-perf-toggle" type="checkbox" />
-            </label>
-          </div>
-        </div>
-
-        <!-- CONTROLS TAB -->
-        <div id="settings-panel-controls" class="tab-panel hidden">
-          <div class="panel-toolbar">
-            <span class="panel-note">Supports keyboard/mouse and multi-touch controls.</span>
-            <div class="panel-toolbar-actions">
-              <button id="ctrl-reset-tutorials-btn" type="button" class="secondary-btn compact-btn">RESET TUTORIALS</button>
-              <button id="ctrl-reset-btn" type="button" class="secondary-btn compact-btn">RESET CONTROLS</button>
-            </div>
-          </div>
-          <div class="settings-list">
-            <label class="setting-row" for="ctrl-input-mode">
-              <span>Input Mode</span>
-              <select id="ctrl-input-mode" class="ui-select">
-                <option value="AUTO" selected>AUTO (Detect Device)</option>
-                <option value="DESKTOP">DESKTOP (Keyboard &amp; Mouse)</option>
-                <option value="TOUCH">TOUCH (On-Screen Controls)</option>
-              </select>
-            </label>
-            <label class="setting-row" for="sensitivity-slider">
-              <span>Mouse Sensitivity</span>
-              <input id="sensitivity-slider" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
-              <span id="sensitivity-value" class="setting-val">1.00x</span>
-            </label>
-            <label class="setting-row" for="ctrl-touch-sensitivity">
-              <span>Touch Look Sensitivity</span>
-              <input id="ctrl-touch-sensitivity" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
-              <span id="ctrl-touch-sensitivity-value" class="setting-val">1.00x</span>
-            </label>
-            <label class="setting-row" for="ctrl-joystick-mode">
-              <span>Touch Joystick Behavior</span>
-              <select id="ctrl-joystick-mode" class="ui-select">
-                <option value="FLOATING" selected>FLOATING (Dynamic Origin)</option>
-                <option value="FIXED">FIXED (Anchored Pad)</option>
-              </select>
-            </label>
-            <label class="setting-row" for="ctrl-sprint-mode">
-              <span>Touch Sprint Control</span>
-              <select id="ctrl-sprint-mode" class="ui-select">
-                <option value="HOLD_BUTTON" selected>SPRINT BUTTON</option>
-                <option value="JOYSTICK_EDGE">JOYSTICK OUTER EDGE</option>
-              </select>
-            </label>
-            <label class="setting-row" for="ctrl-invert-y">
-              <span>Invert Vertical Look (Y-Axis)</span>
-              <input id="ctrl-invert-y" type="checkbox" />
-            </label>
-            <label class="setting-row" for="ctrl-toggle-crouch">
-              <span>Toggle Crouch</span>
-              <input id="ctrl-toggle-crouch" type="checkbox" />
-            </label>
-            <div class="setting-row">
-              <span>Mobile Touch Layout</span>
-              <button id="ctrl-customize-touch-btn" type="button" class="secondary-btn compact-btn">
-                CUSTOMIZE TOUCH CONTROLS
-              </button>
-            </div>
-          </div>
-          <div class="keybindings-section">
-            <div class="keybindings-header">
-              <span>DESKTOP KEYBINDINGS (CLICK TO REBIND · ESC TO CANCEL)</span>
-              <span id="ctrl-keybind-status" class="keybind-status" role="status">READY</span>
-            </div>
-            <div id="ctrl-conflict-bar" class="keybind-conflict-bar hidden" role="alert">
-              <span id="ctrl-conflict-text">Conflict detected.</span>
-              <div class="keybind-conflict-actions">
-                <button id="ctrl-conflict-swap-btn" type="button" class="secondary-btn compact-btn">SWAP</button>
-                <button id="ctrl-conflict-override-btn" type="button" class="secondary-btn compact-btn">REPLACE</button>
-                <button id="ctrl-conflict-cancel-btn" type="button" class="secondary-btn compact-btn">CANCEL</button>
+              <div class="settings-group">
+                <div class="settings-group-heading">CHANNEL LEVELS</div>
+                <div class="audio-sliders-grid">
+                  <label class="audio-slider-row" for="audio-master-slider">
+                    <span>Master Volume</span>
+                    <input id="audio-master-slider" type="range" min="0" max="100" step="1" value="65" />
+                    <span id="audio-master-value">65%</span>
+                  </label>
+                  <label class="audio-slider-row" for="audio-sfx-slider">
+                    <span>Sound Effects</span>
+                    <input id="audio-sfx-slider" type="range" min="0" max="100" step="1" value="75" />
+                    <span id="audio-sfx-value">75%</span>
+                  </label>
+                  <label class="audio-slider-row" for="audio-ambience-slider">
+                    <span>Facility Ambience</span>
+                    <input id="audio-ambience-slider" type="range" min="0" max="100" step="1" value="45" />
+                    <span id="audio-ambience-value">45%</span>
+                  </label>
+                  <label class="audio-slider-row" for="audio-ui-slider">
+                    <span>Interface Cues</span>
+                    <input id="audio-ui-slider" type="range" min="0" max="100" step="1" value="55" />
+                    <span id="audio-ui-value">55%</span>
+                  </label>
+                  <label class="audio-slider-row" for="audio-dialogue-slider">
+                    <span>Voice &amp; Dialogue</span>
+                    <input id="audio-dialogue-slider" type="range" min="0" max="100" step="1" value="85" />
+                    <span id="audio-dialogue-value">85%</span>
+                  </label>
+                  <label class="audio-slider-row" for="audio-music-slider">
+                    <span>Adaptive Music</span>
+                    <input id="audio-music-slider" type="range" min="0" max="100" step="1" value="50" />
+                    <span id="audio-music-value">50%</span>
+                  </label>
+                </div>
               </div>
             </div>
-            <div id="ctrl-keybindings-list" class="keybindings-list"></div>
-          </div>
-        </div>
 
-        <!-- ACCESSIBILITY TAB -->
-        <div id="settings-panel-accessibility" class="tab-panel hidden">
-          <div class="panel-toolbar">
-            <span class="panel-note">Settings persist locally in your browser.</span>
-            <button id="a11y-reset-btn" type="button" class="secondary-btn compact-btn">RESET ACCESSIBILITY</button>
-          </div>
-          <div class="settings-list">
-            <label class="setting-row" for="a11y-hud-mode">
-              <span>HUD Display Mode</span>
-              <select id="a11y-hud-mode" class="ui-select">
-                <option value="MINIMAL" selected>MINIMAL (Clean Immersion)</option>
-                <option value="DETAILED">DETAILED (Full Telemetry)</option>
-                <option value="IMMERSIVE">IMMERSIVE (Essential Warnings Only)</option>
-              </select>
-            </label>
-            <div class="setting-row">
-              <label class="checkbox-label">
-                <input id="subtitle-enabled-toggle" type="checkbox" checked />
-                <span>Subtitles Enabled</span>
-              </label>
-              <button id="subtitle-size-btn" type="button" class="secondary-btn compact-btn">SUBTITLE SIZE:
-                STANDARD</button>
+            <!-- GRAPHICS TAB -->
+            <div id="settings-panel-graphics" class="tab-panel hidden">
+              <div class="panel-toolbar">
+                <div class="panel-toolbar-meta">
+                  <span class="panel-section-title">DISPLAY &amp; RENDERING</span>
+                  <span class="panel-note">Live WebGL quality, resolution scaling, and shadow fidelity.</span>
+                </div>
+                <button id="gfx-reset-btn" type="button" class="secondary-btn compact-btn">RESET GRAPHICS</button>
+              </div>
+
+              <div class="settings-group">
+                <div class="settings-group-heading">QUALITY &amp; SCALING</div>
+                <div class="settings-list">
+                  <label class="setting-row" for="gfx-preset-select">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Quality Preset</span>
+                      <span class="setting-row-desc">Applies a matched baseline for scale, shadows, and effects.</span>
+                    </div>
+                    <select id="gfx-preset-select" class="ui-select">
+                      <option value="AUTO">AUTO (Adaptive 60 FPS)</option>
+                      <option value="LOW">LOW (Performance)</option>
+                      <option value="MEDIUM" selected>MEDIUM (Balanced)</option>
+                      <option value="HIGH">HIGH (Recommended)</option>
+                      <option value="ULTRA">ULTRA (Maximum)</option>
+                    </select>
+                  </label>
+                  <label class="setting-row" for="gfx-scale-slider">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Render Resolution Scale</span>
+                      <span class="setting-row-desc">Adjusts internal 3D pixel density without affecting UI sharpness.</span>
+                    </div>
+                    <div class="setting-control-pair">
+                      <input id="gfx-scale-slider" type="range" min="0.5" max="1.25" step="0.05" value="1.0" />
+                      <span id="gfx-scale-value" class="setting-val">100%</span>
+                    </div>
+                  </label>
+                  <label class="setting-row" for="gfx-fov-slider">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Field of View (FOV)</span>
+                      <span class="setting-row-desc">First-person camera vertical perspective angle.</span>
+                    </div>
+                    <div class="setting-control-pair">
+                      <input id="gfx-fov-slider" type="range" min="65" max="95" step="1" value="75" />
+                      <span id="gfx-fov-value" class="setting-val">75°</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <div class="settings-group-heading">LIGHTING, EFFECTS &amp; TELEMETRY</div>
+                <div class="settings-list">
+                  <label class="setting-row" for="gfx-shadows-toggle">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Dynamic Shadows</span>
+                      <span class="setting-row-desc">Real-time directional shadows across AETHERION sectors.</span>
+                    </div>
+                    <input id="gfx-shadows-toggle" type="checkbox" checked />
+                  </label>
+                  <label class="setting-row" for="gfx-shadow-size-select">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Shadow Map Resolution</span>
+                      <span class="setting-row-desc">Higher resolution sharpens architectural edges.</span>
+                    </div>
+                    <select id="gfx-shadow-size-select" class="ui-select">
+                      <option value="512">512 px</option>
+                      <option value="1024" selected>1024 px</option>
+                      <option value="2048">2048 px</option>
+                    </select>
+                  </label>
+                  <label class="setting-row" for="gfx-particles-slider">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Particle Density</span>
+                      <span class="setting-row-desc">Scales combat impact shards and atmospheric particles.</span>
+                    </div>
+                    <div class="setting-control-pair">
+                      <input id="gfx-particles-slider" type="range" min="0.25" max="1.25" step="0.05" value="0.75" />
+                      <span id="gfx-particles-value" class="setting-val">75%</span>
+                    </div>
+                  </label>
+                  <label class="setting-row" for="gfx-effects-select">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Visual Effects Quality</span>
+                      <span class="setting-row-desc">Controls combat impact rings and reality scan intensity.</span>
+                    </div>
+                    <select id="gfx-effects-select" class="ui-select">
+                      <option value="LOW">LOW</option>
+                      <option value="MEDIUM">MEDIUM</option>
+                      <option value="HIGH" selected>HIGH</option>
+                    </select>
+                  </label>
+                  <label class="setting-row" for="gfx-show-perf-toggle">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Performance Telemetry Overlay</span>
+                      <span class="setting-row-desc">Displays FPS and frame-time readout (toggle anytime with F3).</span>
+                    </div>
+                    <input id="gfx-show-perf-toggle" type="checkbox" />
+                  </label>
+                </div>
+              </div>
             </div>
-            <label class="setting-row" for="a11y-subtitle-compact">
-              <span>Compact Dialogue Bar (Default Bottom-Center)</span>
-              <input id="a11y-subtitle-compact" type="checkbox" checked />
-            </label>
-            <label class="setting-row" for="a11y-subtitle-speaker">
-              <span>Show Speaker Name Label</span>
-              <input id="a11y-subtitle-speaker" type="checkbox" checked />
-            </label>
-            <label class="setting-row" for="a11y-opacity-slider">
-              <span>Subtitle Backdrop Opacity</span>
-              <input id="a11y-opacity-slider" type="range" min="0.45" max="0.98" step="0.05" value="0.72" />
-              <span id="a11y-opacity-value" class="setting-val">72%</span>
-            </label>
-            <label class="setting-row" for="a11y-high-contrast">
-              <span>High-Contrast UI &amp; Borders</span>
-              <input id="a11y-high-contrast" type="checkbox" />
-            </label>
-            <label class="setting-row" for="a11y-reduced-motion">
-              <span>Reduced Motion (FOV Pulses &amp; Sway)</span>
-              <input id="a11y-reduced-motion" type="checkbox" />
-            </label>
-            <label class="setting-row" for="a11y-reduced-shake">
-              <span>Reduced Camera Shake</span>
-              <input id="a11y-reduced-shake" type="checkbox" />
-            </label>
-            <label class="setting-row" for="a11y-reduced-flash">
-              <span>Reduced Screen Flash &amp; Pulse Glare</span>
-              <input id="a11y-reduced-flash" type="checkbox" />
-            </label>
+
+            <!-- CONTROLS TAB -->
+            <div id="settings-panel-controls" class="tab-panel hidden">
+              <div class="panel-toolbar">
+                <div class="panel-toolbar-meta">
+                  <span class="panel-section-title">INPUT &amp; BINDINGS</span>
+                  <span class="panel-note">Configure mouse, keyboard rebindings, and multi-touch controls.</span>
+                </div>
+                <div class="panel-toolbar-actions">
+                  <button id="ctrl-reset-tutorials-btn" type="button" class="secondary-btn compact-btn">RESET TUTORIALS</button>
+                  <button id="ctrl-reset-btn" type="button" class="secondary-btn compact-btn">RESET CONTROLS</button>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <div class="settings-group-heading">AIM &amp; MOVEMENT</div>
+                <div class="settings-list">
+                  <label class="setting-row" for="ctrl-input-mode">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Input Mode</span>
+                      <span class="setting-row-desc">Switch automatically or force Desktop / Touch controls.</span>
+                    </div>
+                    <select id="ctrl-input-mode" class="ui-select">
+                      <option value="AUTO" selected>AUTO (Detect Device)</option>
+                      <option value="DESKTOP">DESKTOP (Keyboard &amp; Mouse)</option>
+                      <option value="TOUCH">TOUCH (On-Screen Controls)</option>
+                    </select>
+                  </label>
+                  <label class="setting-row" for="sensitivity-slider">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Mouse Sensitivity</span>
+                      <span class="setting-row-desc">Multiplier applied to pointer-lock camera rotation.</span>
+                    </div>
+                    <div class="setting-control-pair">
+                      <input id="sensitivity-slider" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+                      <span id="sensitivity-value" class="setting-val">1.00x</span>
+                    </div>
+                  </label>
+                  <label class="setting-row" for="ctrl-invert-y">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Invert Vertical Look (Y-Axis)</span>
+                      <span class="setting-row-desc">Reverses upward and downward camera pitch response.</span>
+                    </div>
+                    <input id="ctrl-invert-y" type="checkbox" />
+                  </label>
+                  <label class="setting-row" for="ctrl-toggle-crouch">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Toggle Crouch</span>
+                      <span class="setting-row-desc">Press once to stay crouched instead of holding the key.</span>
+                    </div>
+                    <input id="ctrl-toggle-crouch" type="checkbox" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <div class="settings-group-heading">TOUCHSCREEN OPTIONS</div>
+                <div class="settings-list">
+                  <label class="setting-row" for="ctrl-touch-sensitivity">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Touch Look Sensitivity</span>
+                      <span class="setting-row-desc">Camera turn speed when dragging on touchscreens.</span>
+                    </div>
+                    <div class="setting-control-pair">
+                      <input id="ctrl-touch-sensitivity" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+                      <span id="ctrl-touch-sensitivity-value" class="setting-val">1.00x</span>
+                    </div>
+                  </label>
+                  <label class="setting-row" for="ctrl-joystick-mode">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Touch Joystick Behavior</span>
+                      <span class="setting-row-desc">Dynamic floating origin or fixed left-thumb anchor.</span>
+                    </div>
+                    <select id="ctrl-joystick-mode" class="ui-select">
+                      <option value="FLOATING" selected>FLOATING (Dynamic Origin)</option>
+                      <option value="FIXED">FIXED (Anchored Pad)</option>
+                    </select>
+                  </label>
+                  <label class="setting-row" for="ctrl-sprint-mode">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Touch Sprint Control</span>
+                      <span class="setting-row-desc">Dedicated sprint button or outer-edge joystick push.</span>
+                    </div>
+                    <select id="ctrl-sprint-mode" class="ui-select">
+                      <option value="HOLD_BUTTON" selected>SPRINT BUTTON</option>
+                      <option value="JOYSTICK_EDGE">JOYSTICK OUTER EDGE</option>
+                    </select>
+                  </label>
+                  <div class="setting-row">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Mobile Touch Layout</span>
+                      <span class="setting-row-desc">Reposition, resize, and adjust opacity of on-screen controls.</span>
+                    </div>
+                    <button id="ctrl-customize-touch-btn" type="button" class="secondary-btn compact-btn">
+                      CUSTOMIZE TOUCH CONTROLS
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="keybindings-section">
+                <div class="keybindings-header">
+                  <span>DESKTOP KEYBINDINGS (CLICK TO REBIND · ESC TO CANCEL)</span>
+                  <span id="ctrl-keybind-status" class="keybind-status" role="status">READY</span>
+                </div>
+                <div id="ctrl-conflict-bar" class="keybind-conflict-bar hidden" role="alert">
+                  <span id="ctrl-conflict-text">Conflict detected.</span>
+                  <div class="keybind-conflict-actions">
+                    <button id="ctrl-conflict-swap-btn" type="button" class="secondary-btn compact-btn">SWAP</button>
+                    <button id="ctrl-conflict-override-btn" type="button" class="secondary-btn compact-btn">REPLACE</button>
+                    <button id="ctrl-conflict-cancel-btn" type="button" class="secondary-btn compact-btn">CANCEL</button>
+                  </div>
+                </div>
+                <div id="ctrl-keybindings-list" class="keybindings-list"></div>
+              </div>
+            </div>
+
+            <!-- ACCESSIBILITY TAB -->
+            <div id="settings-panel-accessibility" class="tab-panel hidden">
+              <div class="panel-toolbar">
+                <div class="panel-toolbar-meta">
+                  <span class="panel-section-title">ACCESSIBILITY &amp; HUD</span>
+                  <span class="panel-note">Preferences persist locally in your browser storage.</span>
+                </div>
+                <button id="a11y-reset-btn" type="button" class="secondary-btn compact-btn">RESET ACCESSIBILITY</button>
+              </div>
+
+              <div class="settings-group">
+                <div class="settings-group-heading">INTERFACE &amp; SUBTITLES</div>
+                <div class="settings-list">
+                  <label class="setting-row" for="a11y-hud-mode">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">HUD Display Mode</span>
+                      <span class="setting-row-desc">Control on-screen telemetry density during gameplay.</span>
+                    </div>
+                    <select id="a11y-hud-mode" class="ui-select">
+                      <option value="MINIMAL" selected>MINIMAL (Clean Immersion)</option>
+                      <option value="DETAILED">DETAILED (Full Telemetry)</option>
+                      <option value="IMMERSIVE">IMMERSIVE (Essential Warnings Only)</option>
+                    </select>
+                  </label>
+                  <div class="setting-row">
+                    <label class="checkbox-label">
+                      <input id="subtitle-enabled-toggle" type="checkbox" checked />
+                      <span>Subtitles Enabled</span>
+                    </label>
+                    <button id="subtitle-size-btn" type="button" class="secondary-btn compact-btn">SUBTITLE SIZE:
+                      STANDARD</button>
+                  </div>
+                  <label class="setting-row" for="a11y-subtitle-compact">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Compact Dialogue Bar</span>
+                      <span class="setting-row-desc">Keeps subtitles concise and anchored near the lower viewport edge.</span>
+                    </div>
+                    <input id="a11y-subtitle-compact" type="checkbox" checked />
+                  </label>
+                  <label class="setting-row" for="a11y-subtitle-speaker">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Show Speaker Name Label</span>
+                      <span class="setting-row-desc">Displays speaker identification above dialogue lines.</span>
+                    </div>
+                    <input id="a11y-subtitle-speaker" type="checkbox" checked />
+                  </label>
+                  <label class="setting-row" for="a11y-opacity-slider">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Subtitle Backdrop Opacity</span>
+                      <span class="setting-row-desc">Adjusts background contrast behind spoken dialogue.</span>
+                    </div>
+                    <div class="setting-control-pair">
+                      <input id="a11y-opacity-slider" type="range" min="0.45" max="0.98" step="0.05" value="0.72" />
+                      <span id="a11y-opacity-value" class="setting-val">72%</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <div class="settings-group-heading">VISUAL COMFORT &amp; MOTION</div>
+                <div class="settings-list">
+                  <label class="setting-row" for="a11y-high-contrast">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">High-Contrast UI &amp; Borders</span>
+                      <span class="setting-row-desc">Strengthens panel outlines and ink legibility across all menus.</span>
+                    </div>
+                    <input id="a11y-high-contrast" type="checkbox" />
+                  </label>
+                  <label class="setting-row" for="a11y-reduced-motion">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Reduced Motion</span>
+                      <span class="setting-row-desc">Disables FOV pulses, menu motion, and uses paginated credits.</span>
+                    </div>
+                    <input id="a11y-reduced-motion" type="checkbox" />
+                  </label>
+                  <label class="setting-row" for="a11y-reduced-shake">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Reduced Camera Shake</span>
+                      <span class="setting-row-desc">Minimizes camera recoil and impact jolts during combat.</span>
+                    </div>
+                    <input id="a11y-reduced-shake" type="checkbox" />
+                  </label>
+                  <label class="setting-row" for="a11y-reduced-flash">
+                    <div class="setting-row-info">
+                      <span class="setting-row-label">Reduced Screen Flash &amp; Glare</span>
+                      <span class="setting-row-desc">Softens reality transitions and hit flash effects.</span>
+                    </div>
+                    <input id="a11y-reduced-flash" type="checkbox" />
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -676,83 +925,156 @@
 
     <!-- SPOILER-PROTECTED RESEARCH JOURNAL MODAL -->
     <div id="journal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Research Journal">
-      <div class="modal-card journal-modal-card">
-        <div class="modal-header">
-          <div>
+      <div class="modal-card journal-shell">
+        <header class="modal-header">
+          <div class="modal-header-text">
             <p class="eyebrow">AETHERION // MEMORY INDEX</p>
             <h2>RESEARCH JOURNAL</h2>
           </div>
           <button id="journal-close-btn" type="button" class="secondary-btn compact-btn">CLOSE</button>
-        </div>
+        </header>
 
-        <div class="tab-bar" role="tablist" aria-label="Journal Sections">
-          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-journal-tab="ARCHIVES"
-            data-tab="ARCHIVES">ARCHIVES</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-journal-tab="RECORDS"
-            data-tab="RECORDS">RECORDS</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-journal-tab="CORES"
-            data-tab="CORES">CORES</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-journal-tab="CHAPTER"
-            data-tab="CHAPTER">CHAPTER</button>
-        </div>
+        <div class="journal-workspace">
+          <aside class="journal-sidebar" role="tablist" aria-label="Journal Sections">
+            <span class="settings-sidebar-label">RECORDS</span>
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-journal-tab="ARCHIVES"
+              data-tab="ARCHIVES">
+              <span>ARCHIVES</span>
+              <span class="tab-btn-sub">Recovered voice logs</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-journal-tab="RECORDS"
+              data-tab="RECORDS">
+              <span>TRANSMISSIONS</span>
+              <span class="tab-btn-sub">Session dialogue log</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-journal-tab="CORES"
+              data-tab="CORES">
+              <span>CORES</span>
+              <span class="tab-btn-sub">Guardian signatures</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-journal-tab="CHAPTER"
+              data-tab="CHAPTER">
+              <span>OBJECTIVE</span>
+              <span class="tab-btn-sub">Sector &amp; causality</span>
+            </button>
+          </aside>
 
-        <div id="journal-panel-archives" class="tab-panel">
-          <div id="pause-archive-section" class="pause-archive-section">
-            <div class="pause-archive-header">
-              <div id="pause-archive-summary" class="pause-archive-summary">DISCOVERED RESEARCH ARCHIVES (0/10)</div>
-              <div class="pause-archive-actions">
-                <button id="archive-play-btn" type="button" class="secondary-btn compact-btn" disabled>PLAY LOG</button>
-                <button id="archive-stop-btn" type="button" class="secondary-btn compact-btn" disabled>STOP</button>
+          <div class="journal-scroll-area">
+            <div id="journal-panel-archives" class="tab-panel">
+              <div id="pause-archive-section" class="pause-archive-section">
+                <div class="pause-archive-header">
+                  <div id="pause-archive-summary" class="pause-archive-summary">DISCOVERED RESEARCH ARCHIVES (0/10)</div>
+                  <div class="pause-archive-actions">
+                    <button id="archive-play-btn" type="button" class="secondary-btn compact-btn" disabled>PLAY LOG</button>
+                    <button id="archive-stop-btn" type="button" class="secondary-btn compact-btn" disabled>STOP</button>
+                  </div>
+                </div>
+                <div class="pause-archive-grid">
+                  <div id="pause-archive-list" class="pause-archive-list"></div>
+                  <div id="pause-archive-reader" class="pause-archive-reader"></div>
+                </div>
               </div>
             </div>
-            <div class="pause-archive-grid">
-              <div id="pause-archive-list" class="pause-archive-list"></div>
-              <div id="pause-archive-reader" class="pause-archive-reader"></div>
+
+            <div id="journal-panel-records" class="tab-panel hidden">
+              <div id="journal-records-list" class="journal-records-list"></div>
+            </div>
+
+            <div id="journal-panel-cores" class="tab-panel hidden">
+              <div id="journal-cores-list" class="journal-cores-list"></div>
+            </div>
+
+            <div id="journal-panel-chapter" class="tab-panel hidden">
+              <div id="journal-chapter-box" class="journal-chapter-box"></div>
             </div>
           </div>
-        </div>
-
-        <div id="journal-panel-records" class="tab-panel hidden">
-          <div id="journal-records-list" class="journal-records-list"></div>
-        </div>
-
-        <div id="journal-panel-cores" class="tab-panel hidden">
-          <div id="journal-cores-list" class="journal-cores-list"></div>
-        </div>
-
-        <div id="journal-panel-chapter" class="tab-panel hidden">
-          <div id="journal-chapter-box" class="journal-chapter-box"></div>
         </div>
       </div>
     </div>
 
-    <!-- HOW TO PLAY MODAL -->
+    <!-- STRUCTURED HOW TO PLAY BRIEFING MODAL -->
     <div id="how-to-play-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="How To Play">
-      <div class="modal-card info-modal-card">
-        <div class="modal-header">
-          <div>
-            <p class="eyebrow">FIELD BRIEFING</p>
+      <div class="modal-card howto-shell">
+        <header class="modal-header">
+          <div class="modal-header-text">
+            <p class="eyebrow">AETHERION // FIELD BRIEFING</p>
             <h2>HOW TO PLAY</h2>
           </div>
           <button id="how-to-play-close-btn" type="button" class="secondary-btn compact-btn">CLOSE</button>
-        </div>
-        <div class="info-sections">
-          <div class="info-block">
-            <h3>DESKTOP &amp; TOUCHSCREEN CONTROLS</h3>
-            <p id="how-to-play-desktop-summary"><strong>Desktop:</strong> Move with <strong>WASD</strong>, look with <strong>Mouse</strong>, fire with <strong>LMB</strong>, aim with <strong>RMB</strong>, reload with <strong>R</strong>, switch weapons with <strong>1 / 2 / Wheel</strong>, sprint with <strong>Shift</strong>, crouch with <strong>Ctrl</strong>, jump with <strong>Space</strong>, Phase Dash with <strong>F</strong>, heal with <strong>H</strong>, interact with <strong>E</strong>, and toggle UNRENDER with <strong>Q</strong>.</p>
-            <p><strong>Touchscreen:</strong> Move with the <strong>left virtual joystick</strong>, drag the <strong>right screen</strong> to look, tap <strong>FIRE / AIM / JUMP / CROUCH / DASH / UNRENDER</strong> on the right, tap <strong>ACT</strong> when interacting with terminals or anchors, and open <strong>MORE</strong> for <strong>HEAL / RELOAD / SWAP</strong>. Switch between Auto, Desktop, and Touch anytime in Settings.</p>
-          </div>
-          <div class="info-block">
-            <h3>UNRENDER — DUAL-REALITY ABILITY</h3>
-            <p><strong>Rendered Mode</strong> is the physical facility (terminals, ammo stations, recovery stations, and solid cover). Activate <strong>UNRENDER</strong> to spend finite energy and reveal <strong>Diagnostic Mode</strong>—stabilizing Geometry Anchors, crossing hidden bridges, breaking shields, and exposing dimensional weak points. Deactivate early to conserve energy, and recharge at Rendered-Mode Reality Energy Terminals.</p>
-          </div>
-          <div class="info-block">
-            <h3>ARSENAL, RECOVERY &amp; CAUSALITY PROTOCOL</h3>
-            <p>Begin with the semi-auto <strong>AETHER P-01</strong> and unlock the full-auto <strong>AETHER AK-47</strong> after defeating SENTINEL. In Chapter 02 (Structural Foundry), repairing or bypassing the hidden Diagnostic circuit changes how the Power Distribution Terminal routes power and unlocks routes.</p>
-          </div>
-          <div class="info-block">
-            <h3>GUARDIANS &amp; CHECKPOINTS</h3>
-            <p>Each Guardian protects a Core needed for the Central Core. Campaign and Guardian checkpoints automatically preserve unlocked weapons, Guardian Cores, and minimum resource floors.</p>
+        </header>
+
+        <div class="modal-scroll-body">
+          <div class="howto-grid">
+            <section class="howto-controls-block" aria-label="Configured Controls">
+              <div class="howto-card-head">
+                <svg class="howto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <rect x="2.5" y="5.5" width="19" height="13" rx="1.5" />
+                  <path d="M6.5 10h2M11 10h2M15.5 10h2M7.5 14.5h9" />
+                </svg>
+                <h3>ACTIVE DESKTOP BINDINGS</h3>
+              </div>
+              <div id="how-to-play-keycaps-grid" class="howto-keycaps-grid"></div>
+              <p id="how-to-play-desktop-summary" class="howto-summary-note">Desktop: Move with WASD, look with Mouse, fire with LMB, aim with RMB, reload with R, switch weapons with 1 / 2 / Wheel, sprint with Shift, crouch with Ctrl, jump with Space, Phase Dash with F, heal with H, interact with E, and toggle UNRENDER with Q.</p>
+            </section>
+
+            <section class="howto-card is-amber">
+              <div class="howto-card-head">
+                <svg class="howto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <polygon points="12,3 21,12 12,21 3,12" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <h3>UNRENDER — DUAL REALITY</h3>
+              </div>
+              <ul class="howto-bullets">
+                <li><strong>Rendered Mode:</strong> Physical facility surfaces, terminals, ammo stations, recovery stations, and solid cover.</li>
+                <li><strong>Diagnostic Mode:</strong> Spend finite UNRENDER energy to reveal hidden paths, stabilize Geometry Anchors, break shields, and expose weak points.</li>
+                <li><strong>Energy Discipline:</strong> Toggle off early to conserve charge; recharge at Rendered-Mode Reality Energy Terminals.</li>
+              </ul>
+            </section>
+
+            <section class="howto-card">
+              <div class="howto-card-head">
+                <svg class="howto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M4 12h16M12 4v16" />
+                  <circle cx="12" cy="12" r="7" />
+                </svg>
+                <h3>ARSENAL &amp; CAUSALITY</h3>
+              </div>
+              <ul class="howto-bullets">
+                <li><strong>Weapons:</strong> Start with the semi-auto <strong>AETHER P-01</strong>; unlock the full-auto <strong>AETHER AK-47</strong> after defeating SENTINEL.</li>
+                <li><strong>Causality Protocol:</strong> In Sector 02 (Structural Foundry), repairing or isolating the hidden Diagnostic circuit alters power routing and unlocked paths.</li>
+                <li><strong>Guardians &amp; Checkpoints:</strong> Recover each Guardian Core to reach the Central Core. Checkpoints preserve unlocked gear and resource floors.</li>
+              </ul>
+            </section>
+
+            <section class="howto-card">
+              <div class="howto-card-head">
+                <svg class="howto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <rect x="6" y="2.5" width="12" height="19" rx="2" />
+                  <line x1="10.5" y1="18.5" x2="13.5" y2="18.5" />
+                </svg>
+                <h3>TOUCHSCREEN CONTROLS</h3>
+              </div>
+              <ul class="howto-bullets">
+                <li><strong>Move &amp; Aim:</strong> Left virtual joystick moves NK-07; drag the right side of the screen to look.</li>
+                <li><strong>Combat &amp; Ability Cluster:</strong> Tap <strong>FIRE / AIM / JUMP / CROUCH / DASH / UNRENDER</strong> on the right; tap <strong>ACT</strong> near terminals or anchors.</li>
+                <li><strong>Secondary Tray:</strong> Open <strong>MORE</strong> for <strong>HEAL / RELOAD / SWAP</strong>, or reposition buttons under Settings → Controls.</li>
+              </ul>
+            </section>
+
+            <section class="howto-card">
+              <div class="howto-card-head">
+                <svg class="howto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M12 4l7 4v5c0 4-3 6.5-7 8-4-1.5-7-4-7-8V8l7-4z" />
+                </svg>
+                <h3>SURVIVAL &amp; RECOVERY</h3>
+              </div>
+              <ul class="howto-bullets">
+                <li><strong>Phase Dash:</strong> Evade Guardian bursts and cross hazardous gaps cleanly.</li>
+                <li><strong>Suit Recovery:</strong> Trigger Recovery Charges when vitality drops, and refill charges at facility Recovery Stations.</li>
+                <li><strong>Rebinding:</strong> Customize any desktop key or mouse button in Settings → Controls; prompts update automatically.</li>
+              </ul>
+            </section>
           </div>
         </div>
       </div>
@@ -761,38 +1083,39 @@
     <!-- STANDALONE CREDITS MODAL -->
     <div id="standalone-credits-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
       aria-label="Credits">
-      <div class="modal-card info-modal-card">
-        <div class="modal-header">
-          <div>
+      <div class="modal-card howto-shell">
+        <header class="modal-header">
+          <div class="modal-header-text">
             <p class="eyebrow">AXON: THE LAST ITERATION</p>
             <h2>CREDITS</h2>
           </div>
           <button id="standalone-credits-close-btn" type="button" class="secondary-btn compact-btn">CLOSE</button>
-        </div>
-        <div class="info-sections">
-          <div class="info-block">
-            <h3>PROJECT &amp; VERSION</h3>
-            <p><strong>AXON: THE LAST ITERATION</strong> — Release Candidate <code>v1.0.0-rc.4</code>. Created and
-              directed by the repository owner (<code>devtalenafis0710</code> / <code>nafisdevtale</code>).</p>
-          </div>
-          <div class="info-block">
-            <h3>TECHNOLOGY ACKNOWLEDGEMENTS</h3>
-            <p>Built with <strong>Three.js</strong> (MIT), <strong>Rapier 3D</strong>
-              (<code>@dimforge/rapier3d-compat</code>, Apache-2.0), TypeScript, Vite, and the Web Audio API. See
-              <code>THIRD_PARTY_NOTICES.md</code> for complete notices.
-            </p>
-          </div>
-          <div class="info-block">
-            <h3>AUDIO, VOICE &amp; ADAPTIVE SOUNDTRACK</h3>
-            <p>160 procedural Web Audio sound effects, 83 character voice recordings produced offline with
-              <strong>Kokoro-82M v1.0</strong> (Apache-2.0), and 40 original procedural soundtrack assets authored
-              specifically for AXON.
-            </p>
-          </div>
-          <div class="info-block">
-            <h3>NARRATIVE &amp; WORLD</h3>
-            <p>AETHERION Research Facility — Prologue through Chapter 04: The Core, Dr. Mira Sen's 10 Research Archives,
-              EVE, SENTINEL, MASON, PARADOX, and AXON.</p>
+        </header>
+        <div class="modal-scroll-body">
+          <div class="howto-grid">
+            <div class="howto-card is-amber">
+              <div class="howto-card-head"><h3>PROJECT &amp; VERSION</h3></div>
+              <p class="panel-note"><strong>AXON: THE LAST ITERATION</strong> — Release Candidate <code>v1.0.0-rc.4</code>. Developed by Nafis Devtale &amp; Keshiraj Dhamanse.</p>
+            </div>
+            <div class="howto-card">
+              <div class="howto-card-head"><h3>TECHNOLOGY ACKNOWLEDGEMENTS</h3></div>
+              <p class="panel-note">Built with <strong>Three.js</strong> (MIT), <strong>Rapier 3D</strong>
+                (<code>@dimforge/rapier3d-compat</code>, Apache-2.0), TypeScript, Vite, and the Web Audio API. See
+                <code>THIRD_PARTY_NOTICES.md</code> for complete notices.
+              </p>
+            </div>
+            <div class="howto-card">
+              <div class="howto-card-head"><h3>AUDIO, VOICE &amp; ADAPTIVE SOUNDTRACK</h3></div>
+              <p class="panel-note">160 procedural Web Audio sound effects, 83 character voice recordings produced offline with
+                <strong>Kokoro-82M v1.0</strong> (Apache-2.0), and 40 original procedural soundtrack assets authored
+                specifically for AXON.
+              </p>
+            </div>
+            <div class="howto-card">
+              <div class="howto-card-head"><h3>NARRATIVE &amp; WORLD</h3></div>
+              <p class="panel-note">AETHERION Research Facility — Prologue through Chapter 04: The Core, Dr. Mira Sen's 10 Research Archives,
+                EVE, SENTINEL, MASON, PARADOX, and AXON.</p>
+            </div>
           </div>
         </div>
       </div>
