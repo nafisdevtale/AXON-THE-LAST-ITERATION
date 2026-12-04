@@ -109,6 +109,7 @@ export interface UIScreenCallbacks {
   readonly onCaptureStateChanged?: (capturing: boolean) => void;
   readonly getJournalContext: () => JournalContextData;
   readonly onUiClickSound?: () => void;
+  readonly onUiHoverSound?: () => void;
 }
 
 export interface UIScreenDomElements {
@@ -120,12 +121,16 @@ export interface UIScreenDomElements {
   readonly loadingRetryBtn: HTMLButtonElement;
 
   readonly titleScreen: HTMLElement;
+  readonly titleNav?: HTMLElement | undefined;
   readonly titleNewGameBtn: HTMLButtonElement;
   readonly titleContinueBtn: HTMLButtonElement;
   readonly titleSettingsBtn: HTMLButtonElement;
   readonly titleHowToPlayBtn: HTMLButtonElement;
   readonly titleCreditsBtn: HTMLButtonElement;
   readonly titleDifficultySelect: HTMLSelectElement | null;
+  readonly titleDifficultyDesc?: HTMLElement | undefined;
+  readonly titleSessionNote?: HTMLElement | undefined;
+  readonly titleBuildVersion?: HTMLElement | undefined;
 
   readonly pauseScreen: HTMLElement;
   readonly pauseResumeBtn: HTMLButtonElement;
@@ -308,13 +313,35 @@ export class UIScreenController {
     this.focusSafe(this.dom.loadingRetryBtn);
   }
 
+  private static readonly DIFFICULTY_DESCRIPTIONS: Readonly<
+    Record<'STORY' | 'STANDARD' | 'HARD', string>
+  > = {
+    STORY: 'Reduced combat lethality with extended reaction windows for narrative exploration.',
+    STANDARD: 'Balanced combat telemetry, enemy pressure, and resource economy.',
+    HARD: 'Escalated security damage, tighter enemy telegraphs, and scarcer reserves.',
+  };
+
   public setSessionStatus(hasSession: boolean, hasCheckpoint: boolean): void {
     this.hasActiveSession = hasSession;
     this.hasCheckpoint = hasCheckpoint;
     this.dom.titleContinueBtn.classList.toggle('hidden', !hasSession);
     this.dom.titleContinueBtn.disabled = !hasSession;
+    this.dom.titleContinueBtn.classList.toggle('is-primary-action', hasSession);
+    this.dom.titleNewGameBtn.classList.toggle('is-primary-action', !hasSession);
+    this.dom.titleNewGameBtn.classList.toggle('is-secondary-action', hasSession);
+    this.dom.titleSessionNote?.classList.toggle('hidden', !hasSession);
     this.dom.pauseCheckpointBtn.disabled = !hasCheckpoint;
     this.dom.pauseCheckpointBtn.classList.toggle('is-disabled', !hasCheckpoint);
+  }
+
+  public setWebGLBackdropLive(live: boolean): void {
+    this.dom.titleScreen.classList.toggle('is-webgl-live', live);
+  }
+
+  public setDifficultyDescription(difficulty: 'STORY' | 'STANDARD' | 'HARD'): void {
+    if (!this.dom.titleDifficultyDesc) return;
+    this.dom.titleDifficultyDesc.textContent =
+      UIScreenController.DIFFICULTY_DESCRIPTIONS[difficulty];
   }
 
   public showTitleScreen(): void {
@@ -323,7 +350,13 @@ export class UIScreenController {
     this.dom.loadingOverlay.classList.add('hidden');
     this.dom.pauseScreen.classList.add('hidden');
     this.dom.titleScreen.classList.remove('hidden');
+    this.dom.titleScreen.classList.remove('is-entering');
+    this.dom.titleScreen.classList.add('is-entering');
     this.setSessionStatus(this.hasActiveSession, this.hasCheckpoint);
+    const diffVal = this.dom.titleDifficultySelect?.value;
+    if (diffVal === 'STORY' || diffVal === 'STANDARD' || diffVal === 'HARD') {
+      this.setDifficultyDescription(diffVal);
+    }
     this.focusSafe(this.hasActiveSession ? this.dom.titleContinueBtn : this.dom.titleNewGameBtn);
   }
 
@@ -483,6 +516,56 @@ export class UIScreenController {
       return true;
     }
     return false;
+  }
+
+  /** Handle ArrowUp / ArrowDown / Home / End keyboard traversal on the main title menu. */
+  public handleTitleKeyDown(event: KeyboardEvent): boolean {
+    if (this.activeMode !== 'TITLE' || this.activeSubModal !== 'NONE') {
+      return false;
+    }
+    if (
+      event.key !== 'ArrowDown' &&
+      event.key !== 'ArrowUp' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    ) {
+      return false;
+    }
+    const items = this.getVisibleTitleNavButtons();
+    if (items.length === 0) return false;
+    const active =
+      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+    if (active === this.dom.titleDifficultySelect) {
+      return false;
+    }
+    const currentIdx = items.indexOf(active as HTMLButtonElement);
+    let nextIdx = 0;
+    if (event.key === 'Home') {
+      nextIdx = 0;
+    } else if (event.key === 'End') {
+      nextIdx = items.length - 1;
+    } else if (event.key === 'ArrowDown') {
+      nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % items.length;
+    } else {
+      nextIdx = currentIdx <= 0 ? items.length - 1 : currentIdx - 1;
+    }
+    event.preventDefault();
+    this.focusSafe(items[nextIdx]);
+    this.callbacks.onUiHoverSound?.();
+    return true;
+  }
+
+  private getVisibleTitleNavButtons(): HTMLButtonElement[] {
+    const candidates: HTMLButtonElement[] = [
+      this.dom.titleContinueBtn,
+      this.dom.titleNewGameBtn,
+      this.dom.titleSettingsBtn,
+      this.dom.titleHowToPlayBtn,
+      this.dom.titleCreditsBtn,
+    ];
+    return candidates.filter(
+      (btn) => !btn.disabled && !btn.classList.contains('hidden'),
+    );
   }
 
   private getActiveModalElement(): HTMLElement | null {
@@ -965,11 +1048,29 @@ export class UIScreenController {
       }
     });
     this.dom.titleDifficultySelect?.addEventListener('change', () => {
+      click();
       const val = this.dom.titleDifficultySelect?.value;
       if (val === 'STORY' || val === 'STANDARD' || val === 'HARD') {
+        this.setDifficultyDescription(val);
         this.callbacks.onDifficultyChange?.(val);
       }
     });
+
+    // Subtle pointer hover cue on title navigation items (desktop/pen only, avoiding touch double-fire)
+    const titleNavButtons: HTMLButtonElement[] = [
+      this.dom.titleContinueBtn,
+      this.dom.titleNewGameBtn,
+      this.dom.titleSettingsBtn,
+      this.dom.titleHowToPlayBtn,
+      this.dom.titleCreditsBtn,
+    ];
+    for (const btn of titleNavButtons) {
+      btn.addEventListener('pointerenter', (ev) => {
+        if ((ev as PointerEvent).pointerType === 'touch') return;
+        if (btn.disabled || btn.classList.contains('hidden')) return;
+        this.callbacks.onUiHoverSound?.();
+      });
+    }
 
     // Pause actions
     this.dom.pauseResumeBtn.addEventListener('click', () => {
