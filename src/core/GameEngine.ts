@@ -90,6 +90,7 @@ import { CombatEffectsManager } from '../render/CombatEffectsManager';
 import { RendererDeviceViewmodel } from '../render/RendererDeviceViewmodel';
 import { RenderSystem } from '../render/RenderSystem';
 import { SceneManager } from '../render/SceneManager';
+import { TitleBackdropScene } from '../render/TitleBackdropScene';
 import { CampaignTelemetry } from '../gameplay/CampaignTelemetry';
 import type { DifficultyId } from '../gameplay/DifficultyConfig';
 import { DifficultyManager } from '../gameplay/DifficultyManager';
@@ -286,6 +287,7 @@ export class GameEngine {
   private readonly dom: EngineUIDom;
   private readonly renderSystem: RenderSystem;
   private readonly sceneManager: SceneManager;
+  private readonly titleBackdrop: TitleBackdropScene;
   private readonly viewmodel: RendererDeviceViewmodel;
   private readonly combatEffects: CombatEffectsManager;
   private readonly enemyVisualFactory = new EnemyVisualFactory();
@@ -362,6 +364,8 @@ export class GameEngine {
 
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     this.sceneManager = new SceneManager(aspect);
+    this.titleBackdrop = new TitleBackdropScene();
+    this.titleBackdrop.setAspect(window.innerWidth, Math.max(1, window.innerHeight));
     this.viewmodel = new RendererDeviceViewmodel(aspect);
     this.combatEffects = new CombatEffectsManager();
     this.sceneManager.scene.add(this.combatEffects.group);
@@ -371,15 +375,18 @@ export class GameEngine {
     this.renderSystem = new RenderSystem(dom.canvas, {
       onResize: (width, height) => {
         this.sceneManager.setAspect(width, height);
+        this.titleBackdrop.setAspect(width, height);
         this.viewmodel.setAspect(width, height);
       },
       onContextLost: () => {
+        this.uiScreenController?.setWebGLBackdropLive(false);
         if (this.stateMachine.state === 'PLAYING') {
           this.stateMachine.transition('PAUSED');
         }
         this.showStatusBanner('WEBGL CONTEXT LOST // ATTEMPTING RECOVERY...');
       },
       onContextRestored: () => {
+        this.uiScreenController?.setWebGLBackdropLive(true);
         this.applyUserSettings(this.userSettings.getSnapshot());
         this.showStatusBanner('WEBGL CONTEXT RESTORED');
       },
@@ -1398,6 +1405,7 @@ export class GameEngine {
     this.dom.subtitleSizeButton.removeEventListener('click', this.handleSubtitleSizeClick);
     window.removeEventListener('keydown', this.handleWindowKeyDown);
     window.removeEventListener('resize', this.handleViewportResize);
+    window.removeEventListener('pointermove', this.handleTitlePointerMove);
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     }
@@ -1436,6 +1444,7 @@ export class GameEngine {
     this.physics.dispose();
     this.combatEffects.dispose();
     this.viewmodel.dispose();
+    this.titleBackdrop.dispose();
     this.sceneManager.dispose();
     this.renderSystem.dispose();
     this.performanceMonitor.dispose();
@@ -1501,6 +1510,7 @@ export class GameEngine {
     this.dom.subtitleSizeButton.addEventListener('click', this.handleSubtitleSizeClick);
     window.addEventListener('keydown', this.handleWindowKeyDown);
     window.addEventListener('resize', this.handleViewportResize);
+    window.addEventListener('pointermove', this.handleTitlePointerMove, { passive: true });
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
     }
@@ -2459,6 +2469,8 @@ export class GameEngine {
       } else if (this.cinematicCredits?.isActive && !pausedByHiddenTab) {
         this.audioManager?.update(safePresentationDelta);
         this.musicManager?.update(safePresentationDelta);
+      } else if (this.stateMachine.state === 'READY' && !this.cinematicCredits?.isActive) {
+        this.titleBackdrop.update(safePresentationDelta);
       }
       if (this.cinematicCredits?.isActive) {
         this.cinematicCredits.update(safePresentationDelta, pausedByHiddenTab);
@@ -2469,17 +2481,24 @@ export class GameEngine {
       }
     }
 
-    if (this.sceneManager.consumeShadowsDirty()) {
+    const useTitleBackdrop =
+      this.stateMachine.state === 'READY' && !this.cinematicCredits?.isActive;
+
+    if (!useTitleBackdrop && this.sceneManager.consumeShadowsDirty()) {
       this.renderSystem.invalidateShadows();
     }
 
     this.performanceMonitor.beginGpuFrame();
-    this.renderSystem.render(
-      this.sceneManager.scene,
-      this.sceneManager.camera,
-      isPlaying ? this.viewmodel.scene : undefined,
-      isPlaying ? this.viewmodel.camera : undefined,
-    );
+    if (useTitleBackdrop) {
+      this.renderSystem.render(this.titleBackdrop.scene, this.titleBackdrop.camera);
+    } else {
+      this.renderSystem.render(
+        this.sceneManager.scene,
+        this.sceneManager.camera,
+        isPlaying ? this.viewmodel.scene : undefined,
+        isPlaying ? this.viewmodel.camera : undefined,
+      );
+    }
     this.performanceMonitor.endGpuFrame();
 
     const renderSubmitMs = performance.now() - renderStartMs;
@@ -2964,6 +2983,7 @@ export class GameEngine {
     if (state !== 'PLAYING') {
       this.archivePresentation?.closeHudCard();
     }
+    this.dom.overlay.classList.toggle('is-title-active', state === 'READY');
     switch (state) {
       case 'READY':
         this.input.setGameplayActionsSuspended(false);
@@ -2975,14 +2995,15 @@ export class GameEngine {
         this.dom.defeatOverlay.classList.add('hidden');
         this.dom.completeOverlay.classList.add('hidden');
         this.dom.overlay.classList.remove('hidden');
-        this.dom.overlayTitle.textContent = 'AXON: THE LAST ITERATION';
         this.dom.overlaySubtitle.textContent = 'Every escape has happened before.';
+        this.uiScreenController?.setWebGLBackdropLive(!this.renderSystem.isContextLost);
         this.uiScreenController?.setSessionStatus(
           this.hasStartedSession,
           this.hasAnyCheckpoint(),
         );
         this.uiScreenController?.showTitleScreen();
         if (!this.uiScreenController) {
+          this.dom.overlayTitle.textContent = 'AXON: THE LAST ITERATION';
           this.dom.startButton.textContent = 'ENTER SIMULATION';
         }
         break;
@@ -3316,6 +3337,21 @@ export class GameEngine {
     this.syncResponsivePresentation();
   };
 
+  private readonly handleTitlePointerMove = (event: PointerEvent): void => {
+    if (
+      this.stateMachine.state !== 'READY' ||
+      this.cinematicCredits?.isActive ||
+      event.pointerType === 'touch'
+    ) {
+      return;
+    }
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const nx = (event.clientX / w) * 2 - 1;
+    const ny = (event.clientY / h) * 2 - 1;
+    this.titleBackdrop.setPointerOffset(nx, ny);
+  };
+
   private readonly handleWindowKeyDown = (event: KeyboardEvent): void => {
     if (this.cinematicCredits?.isActive) {
       this.cinematicCredits.handleKeyDown(event);
@@ -3328,6 +3364,9 @@ export class GameEngine {
     }
     if (event.code === 'Tab' && this.uiScreenController?.getActiveSubModal() !== 'NONE') {
       this.uiScreenController?.handleTabKey(event);
+      return;
+    }
+    if (this.stateMachine.state === 'READY' && this.uiScreenController?.handleTitleKeyDown(event)) {
       return;
     }
     if (event.code !== 'Escape') return;
@@ -3457,6 +3496,9 @@ export class GameEngine {
           this.audioManager?.play('ui.button.activate');
         });
       },
+      onUiHoverSound: () => {
+        this.audioManager?.play('ui.selection.valid');
+      },
     });
   }
 
@@ -3474,10 +3516,11 @@ export class GameEngine {
     this.enemyManager?.setDifficultyTelegraphMultiplier(snap.profile.enemyTelegraphMultiplier);
     this.bossManager?.setDifficultyRecoveryMultiplier(snap.profile.bossRecoveryMultiplier);
     this.campaignTelemetry.setDifficulty(snap.activeDifficulty);
+    const displayedDifficulty = snap.pendingDifficulty ?? snap.activeDifficulty;
     if (this.dom.uiScreenDom?.titleDifficultySelect) {
-      this.dom.uiScreenDom.titleDifficultySelect.value =
-        snap.pendingDifficulty ?? snap.activeDifficulty;
+      this.dom.uiScreenDom.titleDifficultySelect.value = displayedDifficulty;
     }
+    this.uiScreenController?.setDifficultyDescription(displayedDifficulty);
     if (this.dom.hudDifficultyBadge) {
       this.dom.hudDifficultyBadge.textContent = snap.activeDifficulty;
       this.dom.hudDifficultyBadge.classList.toggle('is-story', snap.activeDifficulty === 'STORY');
@@ -3521,8 +3564,8 @@ export class GameEngine {
     this.mobileControls?.setVisible(isTouch && this.stateMachine.isPlaying());
     if (this.dom.titleInputModeNote) {
       this.dom.titleInputModeNote.textContent = isTouch
-        ? 'Touch Controls Active — Switchable anytime in Settings'
-        : 'Keyboard & Mouse Ready — Touch Controls Supported';
+        ? 'TOUCH CONTROLS ACTIVE'
+        : 'KEYBOARD & MOUSE // TOUCH READY';
     }
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.toggle('input-mode-touch', isTouch);
@@ -3580,6 +3623,7 @@ export class GameEngine {
     this.sceneManager.setReducedMotion(
       snap.accessibility.reducedMotion || snap.accessibility.reducedCameraShake,
     );
+    this.titleBackdrop.setReducedMotion(snap.accessibility.reducedMotion);
     this.cinematicCredits?.setReducedMotion(snap.accessibility.reducedMotion);
     this.combatEffects.setReducedScreenFlash(snap.accessibility.reducedScreenFlash);
 
@@ -3663,6 +3707,8 @@ export class GameEngine {
     this.musicManager?.setPaused(this.stateMachine.state === 'READY');
     this.input.setGameplayActionsSuspended(false);
     this.dom.overlay.classList.remove('hidden');
+    this.dom.overlay.classList.add('is-title-active');
+    this.uiScreenController?.setWebGLBackdropLive(!this.renderSystem.isContextLost);
     this.uiScreenController?.showTitleScreen();
   }
 
