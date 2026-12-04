@@ -2,18 +2,18 @@
   "project": "AXON: THE LAST ITERATION",
   "version": "1.0.0-rc.4",
   "releaseTag": "v1.0.0-rc.4",
-  "generatedAt": "2026-12-03T18:37:09.140Z",
+  "generatedAt": "2026-12-04T11:10:08.543Z",
   "distributionDirectory": "dist",
   "totalDistFiles": 130,
-  "totalDistBytes": 50234881,
+  "totalDistBytes": 50257066,
   "categorySummary": {
-    "css": {
-      "count": 1,
-      "bytes": 49013
-    },
     "javascript": {
       "count": 3,
-      "bytes": 6001696
+      "bytes": 6011477
+    },
+    "css": {
+      "count": 1,
+      "bytes": 59068
     },
     "music_audio": {
       "count": 40,
@@ -29,7 +29,7 @@
     },
     "html": {
       "count": 1,
-      "bytes": 50128
+      "bytes": 52477
     }
   },
   "voiceAssetsVerified": 83,
@@ -44,16 +44,16 @@
   ],
   "files": [
     {
-      "path": "assets/index-BHHk9sqa.css",
-      "sizeBytes": 49013,
-      "sha256": "57bcb92282b10101f1a43a11ac66c276cfd4370af798d9a1c96939242564af35",
-      "category": "css"
+      "path": "assets/index-ClH4kPc4.js",
+      "sizeBytes": 1129628,
+      "sha256": "015cb52cc2d874063d9ae6f79bd22acfc785ed516e438593bc8dfd1d5d4243b3",
+      "category": "javascript"
     },
     {
-      "path": "assets/index-DeKsikVH.js",
-      "sizeBytes": 1119847,
-      "sha256": "e449c94ce72322f8c5da7fb825a2d8b55b9b8d8b332a0a88efdea4250fbd46c7",
-      "category": "javascript"
+      "path": "assets/index-CzB905dr.css",
+      "sizeBytes": 59068,
+      "sha256": "fa5a61f0cc38fe5213e15680f0f069b9c64f6375d8628f6ae4976606f4739a98",
+      "category": "css"
     },
     {
       "path": "assets/vendor-rapier-BZ8nwG1N.js",
@@ -813,8 +813,8 @@
     },
     {
       "path": "index.html",
-      "sizeBytes": 50128,
-      "sha256": "bd56dc8724247e698f1f386179d71a917af2fa7eb7ebbf77532a9e8f9a537560",
+      "sizeBytes": 52477,
+      "sha256": "d3d1f77ae35c0b7f92f17dcc618e407448f9c60a4073bc879fb5151372c80921",
       "category": "html"
     },
     {
