@@ -311,48 +311,92 @@
     <div id="overlay" class="overlay hidden">
       <!-- CINEMATIC TITLE SCREEN -->
       <section id="title-screen" class="title-screen" aria-label="Title Screen">
-        <div class="title-backdrop-art" aria-hidden="true">
-          <svg viewBox="0 0 640 420" class="aetherion-architecture-svg">
-            <defs>
-              <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#48D7F2" stop-opacity="0.28" />
-                <stop offset="55%" stop-color="#48D7F2" stop-opacity="0.06" />
-                <stop offset="100%" stop-color="#070B12" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <circle cx="320" cy="210" r="195" fill="url(#coreGlow)" />
-            <circle cx="320" cy="210" r="158" class="arch-ring-outer" />
-            <circle cx="320" cy="210" r="112" class="arch-ring-mid" />
-            <polygon points="320,42 465,210 320,378 175,210" class="arch-frame" />
-            <circle cx="320" cy="210" r="34" class="arch-core" />
+        <!-- Lightweight static architectural fallback (auto-hidden when live 3D backdrop renders) -->
+        <div class="title-static-fallback" aria-hidden="true">
+          <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="title-fallback-svg">
+            <rect width="1440" height="900" fill="#090c10" />
+            <g stroke="#3c4754" stroke-opacity="0.34" fill="none" stroke-width="1.5">
+              <rect x="640" y="90" width="660" height="720" />
+              <rect x="720" y="160" width="500" height="580" />
+              <rect x="795" y="225" width="350" height="450" />
+              <line x1="640" y1="90" x2="795" y2="225" />
+              <line x1="1300" y1="90" x2="1145" y2="225" />
+              <line x1="640" y1="810" x2="795" y2="675" />
+              <line x1="1300" y1="810" x2="1145" y2="675" />
+            </g>
+            <g transform="translate(970 450)" fill="none">
+              <circle r="176" stroke="#6f7c8a" stroke-opacity="0.44" stroke-width="2" />
+              <circle r="132" stroke="#d89b42" stroke-opacity="0.36" stroke-width="1.4" />
+              <rect x="-3" y="-88" width="6" height="176" fill="#6ec8de" fill-opacity="0.34" />
+            </g>
           </svg>
         </div>
 
-        <div class="title-content-card">
-          <p class="eyebrow">AETHERION RESEARCH FACILITY</p>
-          <h1 id="overlay-title" class="title-wordmark">AXON: THE LAST ITERATION</h1>
-          <p id="overlay-subtitle" class="subtitle title-tagline">Every escape has happened before.</p>
+        <div class="title-scrim" aria-hidden="true"></div>
 
-          <div class="title-difficulty-row">
-            <label for="title-difficulty-select" class="difficulty-label">DIFFICULTY</label>
-            <select id="title-difficulty-select" class="ui-select">
-              <option value="STORY">STORY — Narrative Focus</option>
-              <option value="STANDARD" selected>STANDARD — Canonical Balance</option>
-              <option value="HARD">HARD — Escalated Security</option>
-            </select>
+        <div class="title-stage">
+          <div class="title-rail">
+            <div class="title-brand-group">
+              <p class="title-facility-mark">
+                <span class="title-facility-pip" aria-hidden="true"></span>
+                <span>AETHERION // SECTOR 00</span>
+              </p>
+              <h1 id="overlay-title" class="title-wordmark">
+                <span class="title-wordmark-main">AXON</span><span class="title-wordmark-colon">: </span><span class="title-wordmark-sub">THE LAST ITERATION</span>
+              </h1>
+              <div class="title-rule" aria-hidden="true"></div>
+              <p id="overlay-subtitle" class="title-tagline">Every escape has happened before.</p>
+            </div>
+
+            <div class="title-controls-group">
+              <nav id="title-nav" class="title-nav" aria-label="Main Menu">
+                <button id="title-continue-btn" type="button" class="title-nav-item title-nav-continue hidden">
+                  <span class="title-nav-label">CONTINUE</span>
+                  <span class="title-nav-meta">SESSION ONLY</span>
+                </button>
+                <button id="start-btn" type="button" class="title-nav-item title-nav-new-game is-primary-action">
+                  <span class="title-nav-label">NEW GAME</span>
+                </button>
+                <div class="title-nav-divider" aria-hidden="true"></div>
+                <button id="title-settings-btn" type="button" class="title-nav-item">
+                  <span class="title-nav-label">SETTINGS</span>
+                </button>
+                <button id="title-how-to-play-btn" type="button" class="title-nav-item">
+                  <span class="title-nav-label">HOW TO PLAY</span>
+                </button>
+                <button id="title-credits-btn" type="button" class="title-nav-item">
+                  <span class="title-nav-label">CREDITS</span>
+                </button>
+              </nav>
+
+              <div class="title-difficulty-block">
+                <div class="title-difficulty-row">
+                  <label for="title-difficulty-select" class="title-difficulty-label">DIFFICULTY</label>
+                  <select id="title-difficulty-select" class="title-difficulty-select">
+                    <option value="STORY">STORY — Narrative Focus</option>
+                    <option value="STANDARD" selected>STANDARD — Canonical Balance</option>
+                    <option value="HARD">HARD — Escalated Security</option>
+                  </select>
+                </div>
+                <span id="title-difficulty-desc" class="title-difficulty-desc">Balanced combat telemetry, enemy pressure, and resource economy.</span>
+              </div>
+
+              <p id="title-session-note" class="title-session-note hidden" role="note">
+                Session continuation is stored in memory only — closing this tab resets progress.
+              </p>
+              <p id="overlay-error" class="title-error error-text hidden"></p>
+            </div>
           </div>
-
-          <nav class="menu-button-stack" aria-label="Main Menu">
-            <button id="title-continue-btn" type="button" class="primary-btn hidden">CONTINUE (SESSION)</button>
-            <button id="start-btn" type="button" class="primary-btn">NEW GAME</button>
-            <button id="title-settings-btn" type="button" class="secondary-btn">SETTINGS</button>
-            <button id="title-how-to-play-btn" type="button" class="secondary-btn">HOW TO PLAY</button>
-            <button id="title-credits-btn" type="button" class="secondary-btn">CREDITS</button>
-          </nav>
-
-          <p id="overlay-error" class="error-text hidden"></p>
-          <p id="title-input-mode-note" class="input-mode-note">Desktop &amp; Touchscreen Ready</p>
         </div>
+
+        <footer class="title-footer" aria-label="System Metadata">
+          <div class="title-footer-left">
+            <span id="title-input-mode-note" class="title-meta-item">KEYBOARD &amp; MOUSE</span>
+          </div>
+          <div class="title-footer-right">
+            <span id="title-build-version" class="title-meta-item title-build-version">BUILD v1.0.0-rc.4</span>
+          </div>
+        </footer>
       </section>
 
       <!-- PAUSE MENU -->
