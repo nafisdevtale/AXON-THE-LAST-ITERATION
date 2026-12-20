@@ -27,7 +27,8 @@ A story-driven, first-person 3D science-fiction action-puzzle adventure for the 
 <details open>
 <summary><strong>🏆 9th Position — OUT OF BOUNDS Game Development Hackathon</strong></summary>
 
-**Team:** Team Xspark   
+**Team:** Team Xspark  
+**Awarded to:** Nafis Devtale  
 **Organizer:** Code Variant  
 **Date:** 29 November 2026
 
