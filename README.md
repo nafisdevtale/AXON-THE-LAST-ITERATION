@@ -22,6 +22,22 @@ A story-driven, first-person 3D science-fiction action-puzzle adventure for the 
 
 ---
 
+## Competition achievement
+
+<details open>
+<summary><strong>🏆 9th Position — OUT OF BOUNDS Game Development Hackathon</strong></summary>
+
+**Team:** Team Xspark  
+**Awarded to:** Nafis Devtale  
+**Organizer:** Code Variant  
+**Date:** 29 November 2026
+
+AXON: THE LAST ITERATION secured **9th position** at OUT OF BOUNDS, a Game Development Hackathon organized by Code Variant. The recognition is awarded to Nafis Devtale of Team Xspark.
+
+</details>
+
+---
+
 ## Enter AETHERION
 
 You wake up inside a research facility you cannot remember entering. A damaged AI named EVE guides you through its corridors. Behind the physical world lies the hidden architecture of a simulation — and the facility remembers what you change.
